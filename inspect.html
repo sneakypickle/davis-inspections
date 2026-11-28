@@ -887,6 +887,11 @@ For every item:
         }
       } catch (_e) {}
 
+      // 3b. v2.0.29-ai: Rotate synced local drafts (5 mobile / 25 desktop) & pre-download missing recent reports in background
+      if (cloudInspectionsLoaded && navigator.onLine) {
+        setTimeout(() => { syncAndRotateFieldOfflineDrafts().catch(() => {}); }, 2000);
+      }
+
       // 4. Auto-reopen URL inspection or last active inspection (works 100% offline!)
       try {
         const urlId = new URLSearchParams(window.location.search).get('id');
@@ -7112,6 +7117,164 @@ For every item:
       it.roughNotes = it.roughNotes ? (it.roughNotes.trim() + '\n' + noteText) : noteText;
       saveDraftLocally(true);
       toast('Added observation to Field Notes.');
+    }
+
+    async function compressFieldPhotoUrlToDataUrl(url, maxW = 720, quality = 0.62) {
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return '';
+        const blob = await resp.blob();
+        const bmpUrl = URL.createObjectURL(blob);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = reject;
+            im.src = bmpUrl;
+          });
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const cw = Math.max(1, Math.round(img.width * scale));
+          const ch = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          canvas.getContext('2d').drawImage(img, 0, 0, cw, ch);
+          return canvas.toDataURL('image/jpeg', quality);
+        } finally {
+          URL.revokeObjectURL(bmpUrl);
+        }
+      } catch (_e) { return ''; }
+    }
+
+    function parseFieldInspDateMs(insp) {
+      if (!insp) return 0;
+      const raw = (insp.inspection_date || (insp.property_info && insp.property_info.inspectionDate) || insp.created_at || '');
+      const t = Date.parse(String(raw).replace(/\s+at\s+/i, ' '));
+      return isNaN(t) ? (Date.parse(insp.created_at || '') || 0) : t;
+    }
+
+    let fieldOfflineSyncRunning = false;
+    async function syncAndRotateFieldOfflineDrafts() {
+      if (fieldOfflineSyncRunning || !navigator.onLine || !sb) return;
+      fieldOfflineSyncRunning = true;
+      try {
+        const limit = window.innerWidth < 768 ? 5 : 25;
+        const cloudInsps = (state.inspections || [])
+          .filter(i => i && i.id && !String(i.id).startsWith('local-scratch-') && !i._isScratchpad)
+          .slice()
+          .sort((a, b) => parseFieldInspDateMs(b) - parseFieldInspDateMs(a));
+        const targetInsps = cloudInsps.slice(0, limit);
+        const targetIds = new Set(targetInsps.map(i => i.id));
+
+        // 1. Rotate: prune old synced drafts outside top N (never touch dirty/unsynced, scratchpads, or active draft)
+        const existingDrafts = await idbGetAll('drafts');
+        const byId = new Map(existingDrafts.filter(d => d && d.inspectionId).map(d => [d.inspectionId, d]));
+        for (const d of existingDrafts) {
+          if (!d || !d.inspectionId) continue;
+          if (String(d.inspectionId).startsWith('local-scratch-')) continue;
+          if (d.dirty || d.inspectionId === state.activeId) continue;
+          if (!targetIds.has(d.inspectionId)) {
+            await idbDelete('drafts', d.inspectionId).catch(() => {});
+            byId.delete(d.inspectionId);
+          }
+        }
+
+        // 2. Pre-download missing or newer reports from the top N (with compressed offline photos)
+        let downloaded = 0;
+        for (const insp of targetInsps) {
+          if (!navigator.onLine) break;
+          const local = byId.get(insp.id);
+          if (local && local.dirty) continue;
+          const cloudDraft = (insp.draft_data && Array.isArray(insp.draft_data.sections) && insp.draft_data.sections.length) ? insp.draft_data : null;
+          if (local && (!cloudDraft || (local.updatedAt || '') >= (cloudDraft.updatedAt || ''))) continue;
+
+          let nextDraft = null;
+          if (cloudDraft) {
+            nextDraft = JSON.parse(JSON.stringify(cloudDraft));
+          } else {
+            // Build offline draft from published inspection_findings + report_sections
+            const { data: fRows } = await sb.from('inspection_findings').select('*').eq('inspection_id', insp.id).order('item_code', { ascending: true });
+            if (!Array.isArray(fRows) || !fRows.length) continue;
+            const secList = Array.isArray(insp.report_sections) ? insp.report_sections : [];
+            const secMap = new Map();
+            secList.forEach((s, idx) => {
+              const nm = String(s.name || s.section_name || '').trim();
+              if (nm) secMap.set(nm, { num: String(s.num ?? (idx + 1)), name: nm, stylesMaterials: Array.isArray(s.stylesMaterials || s.styles_materials) ? (s.stylesMaterials || s.styles_materials) : [], items: [] });
+            });
+            fRows.forEach((f, idx) => {
+              const sName = String(f.category || f.section_name || 'General').trim() || 'General';
+              if (!secMap.has(sName)) secMap.set(sName, { num: String(f.section_num || (secMap.size + 1)), name: sName, stylesMaterials: [], items: [] });
+              const photos = [];
+              if (Array.isArray(f.photo_paths) && f.photo_paths.length) {
+                f.photo_paths.forEach(p => {
+                  const path = typeof p === 'string' ? p : (p && p.path);
+                  const caption = (typeof p === 'object' && p && p.label) ? p.label : '';
+                  if (path) photos.push({ storagePath: path, caption });
+                });
+              } else if (f.photo_path) {
+                photos.push({ storagePath: f.photo_path, caption: '' });
+              }
+              secMap.get(sName).items.push({
+                id: f.id || ('item-' + idx),
+                code: f.item_code || '',
+                title: f.title || 'Item',
+                statuses: f.severity ? String(f.severity).split(',').map(x => x.trim()).filter(Boolean) : [],
+                status: f.severity || '',
+                narrative: f.narrative || '',
+                photos
+              });
+            });
+            nextDraft = buildBlankDraftFromTemplate(insp);
+            nextDraft.sections = Array.from(secMap.values());
+          }
+
+          ensureDraftMetadata(nextDraft, insp);
+          // Collect and compress cover + item storagePath photos so PDF export works 100% offline
+          const pathSet = new Set();
+          if (nextDraft.propertyInfo && nextDraft.propertyInfo.coverPhotoPath && !nextDraft.propertyInfo.coverPhoto) {
+            pathSet.add(nextDraft.propertyInfo.coverPhotoPath);
+          }
+          (nextDraft.sections || []).forEach(sec => (sec.items || []).forEach(it => (it.photos || []).forEach(p => {
+            if (p && p.storagePath && !p.dataUrl && !p.blob) pathSet.add(p.storagePath);
+          })));
+          const allPaths = Array.from(pathSet);
+          if (allPaths.length) {
+            const pMap = new Map();
+            for (let i = 0; i < allPaths.length; i += 40) {
+              const batch = allPaths.slice(i, i + 40);
+              try {
+                const { data: signed } = await sb.storage.from('reports').createSignedUrls(batch, 600);
+                if (Array.isArray(signed)) {
+                  for (const s of signed) {
+                    if (!s || !s.path || !s.signedUrl) continue;
+                    const dUrl = await compressFieldPhotoUrlToDataUrl(s.signedUrl, 720, 0.62);
+                    if (dUrl) pMap.set(s.path, dUrl);
+                  }
+                }
+              } catch (_e) {}
+            }
+            if (nextDraft.propertyInfo && nextDraft.propertyInfo.coverPhotoPath && pMap.has(nextDraft.propertyInfo.coverPhotoPath)) {
+              nextDraft.propertyInfo.coverPhoto = pMap.get(nextDraft.propertyInfo.coverPhotoPath);
+            }
+            (nextDraft.sections || []).forEach(sec => (sec.items || []).forEach(it => (it.photos || []).forEach(p => {
+              if (p && p.storagePath && !p.dataUrl && pMap.has(p.storagePath)) p.dataUrl = pMap.get(p.storagePath);
+            })));
+          }
+
+          nextDraft.dirty = false;
+          nextDraft.updatedAt = nextDraft.updatedAt || new Date().toISOString();
+          await idbPut('drafts', nextDraft);
+          downloaded++;
+        }
+
+        if (downloaded > 0) {
+          toast(`Synced ${downloaded} recent report${downloaded === 1 ? '' : 's'} to this device for offline use.`);
+          if (!state.activeId) render();
+        }
+      } catch (_e) {
+      } finally {
+        fieldOfflineSyncRunning = false;
+      }
     }
 
     function exportOfflineDraftPDF() {

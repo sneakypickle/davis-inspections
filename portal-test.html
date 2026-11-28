@@ -6559,12 +6559,12 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900">System Health &amp; API Status</h2>
-                <p class="text-xs text-slate-500">Live zero-cost checks across AI models, Helcim payments, Supabase, email, address lookup, Google Photos, and GitHub Pages.${sh.lastRunAt ? ' Last checked: ' + escapeHtml(new Date(sh.lastRunAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })) : ''}</p>
+                <p class="text-xs text-slate-500">Live zero-cost checks across AI models, Helcim payments, Supabase, email, address lookup, Google Photos, and GitHub Pages.${sh.lastRunAt ? ' Last checked: ' + escapeHtml(new Date(sh.lastRunAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })) : ''}${(() => { try { const lc = localStorage.getItem('dhi_admin_offline_last_cached_at'); return lc ? (' &bull; Last offline cache: ' + escapeHtml(new Date(lc).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))) : ''; } catch (_e) { return ''; } })()}</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="w-full sm:w-auto flex flex-wrap items-center gap-2">
                 <button type="button" onclick="dhiOpenOfflineReportsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">View Offline Cache (PDF)</button>
-                <button type="button" id="dhiCacheOfflineBtn" onclick="dhiCacheRecentReportsOffline()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Cache Recent Reports Offline</button>
-                <button type="button" onclick="dhiRunSystemHealthCheck()" ${sh.loading ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition">${sh.loading ? 'Running Checks...' : 'Run Health Check'}</button>
+                <button type="button" id="dhiCacheOfflineBtn" onclick="dhiCacheRecentReportsOffline(false)" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Cache Recent Reports Offline</button>
+                <button type="button" id="dhiRunHealthCheckBtn" onclick="dhiRunSystemHealthCheck()" ${sh.loading ? 'disabled' : ''} class="ml-auto px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition">${sh.loading ? 'Running Checks...' : 'Run Health Check'}</button>
               </div>
             </div>
 
@@ -8225,6 +8225,7 @@
           renderProtoPortal();
           const summaryCount = findings.filter(f => f.isSummary).length;
           protoToastMsg(`Uploaded report archive: ${sections.length} sections, ${findings.length} items (${summaryCount} summary), ${uploadedPathByLow.size} photos!`);
+          setTimeout(() => { if (typeof dhiCacheRecentReportsOffline === 'function') dhiCacheRecentReportsOffline(true); }, 1500);
         } catch (err) {
           console.error('Report archive upload error:', err);
           protoToastMsg('Upload error: ' + (err.message || err));
@@ -14719,6 +14720,7 @@
         dhiRunSystemHealthCheck();
       };
       setTimeout(runIfAdminOnline, 2500);
+      setTimeout(() => { if (typeof dhiMaybeAutoCachePublishedReports === 'function') dhiMaybeAutoCachePublishedReports(); }, 3500);
       setInterval(runIfAdminOnline, 15 * 60 * 1000);
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
@@ -14795,7 +14797,32 @@
       } catch (_e) { return ''; }
     }
 
-    async function dhiCacheRecentReportsOffline() {
+    let dhiOfflineCacheBusy = false;
+    function dhiGetPublishedCacheSignature() {
+      const top = (protoState.inspections || [])
+        .filter(i => !i.isDemo && (i.reportUploaded || i.status === 'Completed' || i.status === 'Report Ready'))
+        .slice()
+        .sort((a, b) => dhiParseInspDateMs(b.date, b.createdAt) - dhiParseInspDateMs(a.date, a.createdAt))
+        .slice(0, 5);
+      return top.map(i => `${i.id}:${i.date || ''}:${i.status || ''}:${i.reportUploaded ? 1 : 0}`).join('|');
+    }
+
+    function dhiMaybeAutoCachePublishedReports() {
+      if (protoState.role !== 'admin' || !dhiIsLiveSession() || !navigator.onLine || dhiOfflineCacheBusy) return;
+      const sig = dhiGetPublishedCacheSignature();
+      if (!sig) return;
+      let prevSig = '';
+      try { prevSig = localStorage.getItem('dhi_admin_offline_last_sig') || ''; } catch (_e) {}
+      if (sig === prevSig) return;
+      setTimeout(() => {
+        if (protoState.role === 'admin' && dhiIsLiveSession() && navigator.onLine && !dhiOfflineCacheBusy) {
+          dhiCacheRecentReportsOffline(true);
+        }
+      }, 4000);
+    }
+
+    async function dhiCacheRecentReportsOffline(isAuto) {
+      if (dhiOfflineCacheBusy) return;
       if (!dhiIsLiveSession() || !dhiSupabase || !navigator.onLine) {
         protoToastMsg('Connect to internet first to cache recent reports for offline access.');
         return;
@@ -14803,6 +14830,7 @@
       const btn = document.getElementById('dhiCacheOfflineBtn');
       const isMobile = window.innerWidth < 768;
       const photoReportLimit = isMobile ? 5 : 15;
+      dhiOfflineCacheBusy = true;
       if (btn) { btn.disabled = true; btn.textContent = 'Caching reports...'; }
       try {
         const sorted = (protoState.inspections || [])
@@ -14876,10 +14904,17 @@
           }
         }
         await dhiSaveAdminOfflineCache('recent_report_photos', photoCache);
-        protoToastMsg(`Cached ${recent.length} recent reports (${photoTargets.length} with ${cachedPhotoCount} offline photos).`);
+        try {
+          localStorage.setItem('dhi_admin_offline_last_cached_at', new Date().toISOString());
+          const sig = dhiGetPublishedCacheSignature();
+          if (sig) localStorage.setItem('dhi_admin_offline_last_sig', sig);
+        } catch (_e) {}
+        if (protoState.adminTab === 'status') renderProtoPortal();
+        protoToastMsg(`${isAuto ? 'Auto-cached' : 'Cached'} ${recent.length} recent reports (${photoTargets.length} with ${cachedPhotoCount} offline photos).`);
       } catch (err) {
-        protoToastMsg('Offline cache error: ' + (err.message || err));
+        if (!isAuto) protoToastMsg('Offline cache error: ' + (err.message || err));
       } finally {
+        dhiOfflineCacheBusy = false;
         if (btn) { btn.disabled = false; btn.textContent = 'Cache Recent Reports Offline'; }
       }
     }
