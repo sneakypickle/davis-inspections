@@ -134,7 +134,7 @@
         <div id="hdrAuthedTools" class="hidden flex items-center gap-1.5">
           <span id="hdrOnlineBadge" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-300/30 text-[11px] font-bold text-emerald-100"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Online</span></span>
           <span id="hdrBackupBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-sky-100">Local save ready</span>
-          <button type="button" onclick="openInstructionsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">AI Rules</button>
+          <button type="button" id="hdrFieldAiRulesBtn" onclick="openInstructionsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">AI Rules</button>
           <button type="button" onclick="openBackupsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">Backups</button>
         </div>
         <button type="button" id="hdrThemeToggleBtn" onclick="toggleFieldDesktopTheme()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition" title="Toggle desktop Dark / Light mode">Light Mode</button>
@@ -148,7 +148,7 @@
     <!-- Mobile Header Dropdown Menu -->
     <div id="dhiFieldMobileHeaderMenu" class="hidden md:hidden border-t border-white/10 bg-[#002440] px-3 py-2.5 space-y-2 text-xs">
       <div id="hdrAuthedToolsMobile" class="hidden grid grid-cols-2 gap-2">
-        <button type="button" onclick="toggleFieldMobileHeaderMenu(false); openInstructionsModal();" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 font-bold text-center">AI Rules</button>
+        <button type="button" id="hdrFieldAiRulesBtnMobile" onclick="toggleFieldMobileHeaderMenu(false); openInstructionsModal();" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 font-bold text-center">AI Rules</button>
         <button type="button" onclick="toggleFieldMobileHeaderMenu(false); openBackupsModal();" class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 font-bold text-center">Backups</button>
       </div>
       <div class="grid grid-cols-2 gap-2">
@@ -230,6 +230,13 @@
       </div>
       <div class="max-h-[55vh] overflow-y-auto space-y-3 pr-1">
         <div class="space-y-1">
+          <div id="fieldAiFallbackBanner" class="hidden rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <strong class="text-rose-800">AI Model Fallback Triggered</strong>
+              <button type="button" onclick="clearFieldAiFallbackAlert()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Clear Alert</button>
+            </div>
+            <div id="fieldAiFallbackText" class="text-[11px] leading-relaxed"></div>
+          </div>
           <label for="globalInstructionsInput" class="block text-xs font-extrabold text-slate-800">Full Residential Report AI Rules (3-Sentence Narratives)</label>
           <textarea id="globalInstructionsInput" rows="7" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono leading-relaxed focus:ring-2 focus:ring-davis-navy focus:outline-none"></textarea>
         </div>
@@ -754,7 +761,7 @@ For every item:
         try {
           const cloudPromise = Promise.all([
             sb.from('inspections').select('*').order('created_at', { ascending: false }),
-            sb.from('app_settings').select('*').in('key', ['ai_narrative_instructions', 'ai_prelisting_instructions', 'ai_model', 'sm_option_usage_counts', 'sm_template_version', 'google_photos_client_id']),
+            sb.from('app_settings').select('*').in('key', ['ai_narrative_instructions', 'ai_prelisting_instructions', 'ai_model', 'sm_option_usage_counts', 'sm_template_version', 'google_photos_client_id', 'ai_fallback_alert_field']),
             sb.from('comment_library').select('*').order('section_name', { ascending: true }),
             sb.from('inspection_templates').select('*').order('name', { ascending: true })
           ]);
@@ -784,6 +791,7 @@ For every item:
               if (row.key === 'ai_prelisting_instructions' && row.value) state.prelistingInstructions = row.value;
               if (row.key === 'ai_model' && row.value) state.aiModel = /^gemini-[12]\./i.test(row.value) ? 'gemini-4-hydrogen' : row.value;
               if (row.key === 'google_photos_client_id' && row.value) { state.googlePhotosClientId = String(row.value).trim(); try { localStorage.setItem('dhi_google_photos_client_id', state.googlePhotosClientId); } catch (_e) {} }
+              if (row.key === 'ai_fallback_alert_field' && row.value) { try { state.fieldFallbackAlert = JSON.parse(row.value); } catch (_e) { state.fieldFallbackAlert = null; } }
               if (row.key === 'sm_option_usage_counts' && row.value) {
                 try {
                   const parsed = JSON.parse(row.value);
@@ -3535,6 +3543,7 @@ For every item:
             images
           }
         });
+        if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
         if (error) {
           let detail = error.message || 'Edge Function error';
           try {
@@ -5181,6 +5190,7 @@ For every item:
               model: state.aiModel || 'gemini-4-hydrogen'
             }
           });
+        if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
           if (error) throw new Error(error.message || 'Scan failed');
           if (!data || !data.ok) throw new Error((data && data.error) || 'Could not read data plate');
 
@@ -5820,6 +5830,7 @@ For every item:
             rawNotes
           }
         });
+        if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
         if (error) throw new Error(error.message || 'Generation failed');
         if (data && data.error) throw new Error(data.error);
         const cats = Array.isArray(data?.categories) ? data.categories : [];
@@ -5892,6 +5903,59 @@ For every item:
       render();
     }
 
+    function updateFieldAiRulesButtonUI() {
+      const hasAlert = Boolean(state.fieldFallbackAlert && state.fieldFallbackAlert.modelUsed);
+      const desk = document.getElementById('hdrFieldAiRulesBtn');
+      const mob = document.getElementById('hdrFieldAiRulesBtnMobile');
+      if (desk) {
+        desk.className = hasAlert
+          ? 'px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition ring-2 ring-rose-300/70'
+          : 'px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition';
+        desk.innerHTML = hasAlert ? 'AI Rules <span class="inline-block w-2 h-2 rounded-full bg-white ml-1 animate-pulse"></span>' : 'AI Rules';
+      }
+      if (mob) {
+        mob.className = hasAlert
+          ? 'px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-center'
+          : 'px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 font-bold text-center';
+        mob.textContent = hasAlert ? 'AI Rules (!)' : 'AI Rules';
+      }
+      const banner = document.getElementById('fieldAiFallbackBanner');
+      const txt = document.getElementById('fieldAiFallbackText');
+      if (banner && txt) {
+        if (hasAlert) {
+          const a = state.fieldFallbackAlert;
+          const whenStr = a.at ? new Date(a.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+          txt.innerHTML = `<strong>${esc(a.requestedModel || 'Selected model')}</strong> failed${whenStr ? ' (' + esc(whenStr) + ')' : ''}, so the app automatically switched to <strong>${esc(a.modelUsed)}</strong>.${a.reason ? '<br/><span class="text-rose-700">Reason: ' + esc(a.reason) + '</span>' : ''}`;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+    }
+
+    function handleFieldAiFallbackResponse(data) {
+      if (!data || !data.fallbackUsed) return;
+      state.fieldFallbackAlert = {
+        at: new Date().toISOString(),
+        requestedModel: data.requestedModel || state.aiModel || 'gemini-4-hydrogen',
+        modelUsed: data.modelUsed || 'fallback model',
+        reason: data.fallbackReason || 'Primary model unavailable'
+      };
+      updateFieldAiRulesButtonUI();
+      toast(`AI Fallback: ${state.fieldFallbackAlert.requestedModel} failed, switched to ${state.fieldFallbackAlert.modelUsed}. Check AI Rules.`);
+    }
+
+    async function clearFieldAiFallbackAlert() {
+      state.fieldFallbackAlert = null;
+      updateFieldAiRulesButtonUI();
+      if (navigator.onLine) {
+        try {
+          await sb.from('app_settings').upsert({ key: 'ai_fallback_alert_field', value: '', updated_at: new Date().toISOString() }, { onConflict: 'key' });
+        } catch (_e) {}
+      }
+      toast('AI fallback alert cleared.');
+    }
+
     function openInstructionsModal() {
       if (!state.user) return;
       document.getElementById('globalInstructionsInput').value = state.globalInstructions;
@@ -5900,6 +5964,7 @@ For every item:
       const pqSel = document.getElementById('photoQualitySelect');
       if (pqSel) pqSel.value = state.photoQualityPreset || 'standard';
       renderModelSelectOptions();
+      updateFieldAiRulesButtonUI();
       document.getElementById('instructionsModal').classList.remove('hidden');
       refreshAvailableModels();
     }
@@ -5923,8 +5988,11 @@ For every item:
       const { error } = await sb.from('app_settings').upsert([
         { key: 'ai_narrative_instructions', value: val, updated_at: now },
         { key: 'ai_prelisting_instructions', value: preVal, updated_at: now },
-        { key: 'ai_model', value: chosenModel, updated_at: now }
+        { key: 'ai_model', value: chosenModel, updated_at: now },
+        { key: 'ai_fallback_alert_field', value: '', updated_at: now }
       ]);
+      state.fieldFallbackAlert = null;
+      updateFieldAiRulesButtonUI();
       if (error) { toast('Save failed: ' + error.message); return; }
       closeInstructionsModal();
       toast('Saved AI rules and model (' + chosenModel + ').');
@@ -6913,6 +6981,7 @@ For every item:
             photos: photoPayloads
           }
         });
+        if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
         if (error) throw new Error(error.message);
         if (data && data.error) throw new Error(data.error);
         if (data && data.suggestDefect) it._aiSuggestDefect = true;
@@ -7011,6 +7080,7 @@ For every item:
             photoBase64: dataUrl
           }
         });
+        if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
         if (error) throw new Error(error.message);
         if (data && data.error) throw new Error(data.error);
         const findings = Array.isArray(data?.findings) ? data.findings : [];
@@ -7057,6 +7127,7 @@ For every item:
             sections: state.draft.sections || []
           }
         });
+        if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
         if (error) throw new Error(error.message);
         if (data && data.error) throw new Error(data.error);
         state.proofreadIssues = Array.isArray(data?.issues) ? data.issues : [];
