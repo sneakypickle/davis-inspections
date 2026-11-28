@@ -134,10 +134,12 @@
         <div id="hdrAuthedTools" class="hidden flex items-center gap-1.5">
           <span id="hdrOnlineBadge" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-300/30 text-[11px] font-bold text-emerald-100"><span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Online</span></span>
           <span id="hdrBackupBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-sky-100">Local save ready</span>
+          <span class="h-5 w-px bg-white/20 mx-1" aria-hidden="true"></span>
           <button type="button" id="hdrFieldAiRulesBtn" onclick="openInstructionsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">AI Rules</button>
           <button type="button" onclick="openBackupsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">Backups</button>
         </div>
         <button type="button" id="hdrThemeToggleBtn" onclick="toggleFieldDesktopTheme()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition" title="Toggle desktop Dark / Light mode">Light Mode</button>
+        <span class="h-5 w-px bg-white/20 mx-1" aria-hidden="true"></span>
         <a id="hdrAdminLink" href="./index.html?view=portal" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">Admin Dashboard</a>
         <div id="hdrSignOutWrap" class="hidden ml-3 pl-3 border-l border-white/20">
           <button type="button" id="hdrSignOutBtn" onclick="fieldSignOut()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-100 font-bold transition">Sign Out</button>
@@ -7153,9 +7155,8 @@ For every item:
           </div>`;
       }).filter(Boolean).join('');
 
-      const w = window.open('', '_blank', 'width=920,height=980');
-      if (!w) { toast('Please allow popups to export your offline PDF.'); return; }
-      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${esc(addr)} - ${isPre ? 'Pre-Listing List' : 'Inspection Report'}</title>
+      const cleanPdfTitle = (addr || 'Inspection Report').replace(/[\\/:*?"<>|]/g, '').trim();
+      const fullOfflineHtml = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${esc(cleanPdfTitle)}</title>
         <style>
           * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
           body { margin: 0; padding: 24px 18px; background: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #1e293b; }
@@ -7190,8 +7191,20 @@ For every item:
           </div>
           ${secHtml || '<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">No completed items in this draft yet.</div>'}
         </div>
-      </body></html>`);
-      w.document.close();
+      </body></html>`;
+      try {
+        const blob = new Blob([fullOfflineHtml], { type: 'text/html;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const w = window.open(blobUrl, '_blank');
+        if (!w) { toast('Please allow popups to export your offline PDF.'); URL.revokeObjectURL(blobUrl); return; }
+        setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_e) {} }, 60000);
+      } catch (_e) {
+        const w = window.open('', '_blank', 'width=920,height=980');
+        if (!w) { toast('Please allow popups to export your offline PDF.'); return; }
+        w.document.write(fullOfflineHtml);
+        w.document.close();
+        w.document.title = cleanPdfTitle;
+      }
       toast('Opened offline printable PDF view. Click Print / Save as PDF.');
     }
 

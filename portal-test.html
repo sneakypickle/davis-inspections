@@ -13687,9 +13687,38 @@
           console.warn('Error updating directory contact:', err);
         }
       }
+      let migratedNote = '';
+      if (type === 'agent' && origEmail && email && origEmail !== email && dhiIsLiveSession() && dhiSupabase) {
+        const linkedCount = (protoState.inspections || []).filter(i => !i.isDemo && dhiInspMatchesPerson(i, 'agent', origEmail, '')).length;
+        const doMig = confirm(
+          `You changed this agent's email from ${origEmail} to ${email}.\n\nAlso update their portal login and migrate ${linkedCount} linked report(s) to ${email} (with confirmation emails sent to both addresses)?`
+        );
+        if (doMig) {
+          try {
+            const { data: migData, error: migErr } = await dhiSupabase.functions.invoke('send-portal-email', {
+              body: { action: 'admin_migrate_agent_email', oldEmail: origEmail, newEmail: email, newBrokerage: brokerage, agentName: name }
+            });
+            if (!migErr && migData && migData.ok) {
+              (protoState.inspections || []).forEach(i => {
+                if ((i.agentEmail || '').toLowerCase() === origEmail) i.agentEmail = email;
+                if (i.propertyInfo && Array.isArray(i.propertyInfo.additionalAgents)) {
+                  i.propertyInfo.additionalAgents.forEach(a => {
+                    if (a && (a.email || '').toLowerCase() === origEmail) a.email = email;
+                  });
+                }
+              });
+              migratedNote = ` (${migData.migratedCount || 0} report${migData.migratedCount === 1 ? '' : 's'} migrated)`;
+            } else {
+              protoToastMsg('Directory saved, but email migration failed: ' + ((migData && migData.error) || (migErr && migErr.message) || 'Unknown error'));
+            }
+          } catch (mEx) {
+            protoToastMsg('Directory saved, but migration error: ' + (mEx.message || mEx));
+          }
+        }
+      }
       protoClosePersonModal();
       renderProtoPortal();
-      protoToastMsg((type === 'agent' ? 'Agent' : 'Customer') + ' updated & synced.');
+      protoToastMsg((type === 'agent' ? 'Agent' : 'Customer') + ' updated & synced' + migratedNote + '.');
     }
 
     // Live ESIGN SHA-256 hash generator
@@ -14738,29 +14767,116 @@
       } catch (_e) { return null; }
     }
 
+    async function dhiCompressImageUrlToDataUrl(url, maxW = 720, quality = 0.62) {
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return '';
+        const blob = await resp.blob();
+        const bmpUrl = URL.createObjectURL(blob);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = reject;
+            im.src = bmpUrl;
+          });
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const cw = Math.max(1, Math.round(img.width * scale));
+          const ch = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          return canvas.toDataURL('image/jpeg', quality);
+        } finally {
+          URL.revokeObjectURL(bmpUrl);
+        }
+      } catch (_e) { return ''; }
+    }
+
     async function dhiCacheRecentReportsOffline() {
       if (!dhiIsLiveSession() || !dhiSupabase || !navigator.onLine) {
         protoToastMsg('Connect to internet first to cache recent reports for offline access.');
         return;
       }
       const btn = document.getElementById('dhiCacheOfflineBtn');
-      if (btn) { btn.disabled = true; btn.textContent = 'Caching...'; }
+      const isMobile = window.innerWidth < 768;
+      const photoReportLimit = isMobile ? 5 : 15;
+      if (btn) { btn.disabled = true; btn.textContent = 'Caching reports...'; }
       try {
-        const recent = (protoState.inspections || []).filter(i => !i.isDemo).slice(0, 25);
+        const sorted = (protoState.inspections || [])
+          .filter(i => !i.isDemo)
+          .slice()
+          .sort((a, b) => dhiParseInspDateMs(b.date, b.createdAt) - dhiParseInspDateMs(a.date, a.createdAt));
+        const recent = sorted.slice(0, 25);
         await dhiSaveAdminOfflineCache('recent_inspections', recent);
+
         const ids = recent.map(i => i.id).filter(Boolean);
+        const byId = {};
+        ids.forEach(id => { byId[id] = { sections: [], findings: [] }; });
         if (ids.length) {
-          const [secRes, findRes] = await Promise.all([
-            dhiSupabase.from('inspection_sections').select('*').in('inspection_id', ids),
-            dhiSupabase.from('inspection_findings').select('*').in('inspection_id', ids)
-          ]);
-          const byId = {};
-          ids.forEach(id => { byId[id] = { sections: [], findings: [] }; });
-          (secRes.data || []).forEach(s => { if (byId[s.inspection_id]) byId[s.inspection_id].sections.push(s); });
-          (findRes.data || []).forEach(f => { if (byId[f.inspection_id]) byId[f.inspection_id].findings.push(f); });
+          const { data: findData } = await dhiSupabase
+            .from('inspection_findings')
+            .select('*')
+            .in('inspection_id', ids)
+            .order('item_code', { ascending: true });
+          (findData || []).forEach(f => {
+            if (byId[f.inspection_id]) byId[f.inspection_id].findings.push(f);
+          });
+          recent.forEach(insp => {
+            if (byId[insp.id] && Array.isArray(insp.reportSections)) {
+              byId[insp.id].sections = insp.reportSections;
+            }
+          });
           await dhiSaveAdminOfflineCache('recent_report_bodies', byId);
         }
-        protoToastMsg(`Cached ${recent.length} recent report(s) offline for emergency PDF access.`);
+
+        // Cache compressed cover + finding photos for the newest N reports (5 mobile / 15 desktop)
+        const photoCache = {};
+        const photoTargets = recent.slice(0, photoReportLimit);
+        const pathSet = new Set();
+        photoTargets.forEach(insp => {
+          const cp = insp.propertyInfo && insp.propertyInfo.coverPhotoPath;
+          if (cp) pathSet.add(cp);
+          const fList = (byId[insp.id] && byId[insp.id].findings) || [];
+          fList.forEach(f => {
+            if (f.photo_path) pathSet.add(f.photo_path);
+            if (Array.isArray(f.photo_paths)) {
+              f.photo_paths.forEach(p => {
+                const pp = typeof p === 'string' ? p : (p && p.path);
+                if (pp) pathSet.add(pp);
+              });
+            }
+          });
+        });
+
+        const allPaths = Array.from(pathSet);
+        let cachedPhotoCount = 0;
+        if (allPaths.length) {
+          if (btn) btn.textContent = `Caching photos (0/${allPaths.length})...`;
+          for (let i = 0; i < allPaths.length; i += 40) {
+            const batch = allPaths.slice(i, i + 40);
+            try {
+              const { data: signed } = await dhiSupabase.storage.from('reports').createSignedUrls(batch, 600);
+              if (Array.isArray(signed)) {
+                for (const s of signed) {
+                  if (!s || !s.path || !s.signedUrl) continue;
+                  const dataUrl = await dhiCompressImageUrlToDataUrl(s.signedUrl, 720, 0.62);
+                  if (dataUrl) {
+                    photoCache[s.path] = dataUrl;
+                    cachedPhotoCount++;
+                  }
+                  if (btn && cachedPhotoCount % 5 === 0) {
+                    btn.textContent = `Caching photos (${cachedPhotoCount}/${allPaths.length})...`;
+                  }
+                }
+              }
+            } catch (_e) {}
+          }
+        }
+        await dhiSaveAdminOfflineCache('recent_report_photos', photoCache);
+        protoToastMsg(`Cached ${recent.length} recent reports (${photoTargets.length} with ${cachedPhotoCount} offline photos).`);
       } catch (err) {
         protoToastMsg('Offline cache error: ' + (err.message || err));
       } finally {
@@ -14774,71 +14890,108 @@
       if (!modal || !listEl) return;
       modal.classList.remove('hidden');
       listEl.innerHTML = '<div class="text-xs text-slate-500 py-4 text-center">Loading cached reports from device storage...</div>';
-      const [insps, bodies] = await Promise.all([
+      const [insps, bodies, photos] = await Promise.all([
         dhiLoadAdminOfflineCache('recent_inspections'),
-        dhiLoadAdminOfflineCache('recent_report_bodies')
+        dhiLoadAdminOfflineCache('recent_report_bodies'),
+        dhiLoadAdminOfflineCache('recent_report_photos')
       ]);
-      const items = Array.isArray(insps) ? insps : [];
+      const items = (Array.isArray(insps) ? insps : [])
+        .slice()
+        .sort((a, b) => dhiParseInspDateMs(b.date, b.createdAt) - dhiParseInspDateMs(a.date, a.createdAt));
       if (!items.length) {
         listEl.innerHTML = '<div class="text-xs text-slate-600 py-4 text-center">No reports cached on this device yet. When online, open the Admin <strong>Status</strong> tab and click <strong>Cache Recent Reports Offline</strong>.</div>';
         return;
       }
       const bodyMap = (bodies && typeof bodies === 'object') ? bodies : {};
+      const photoMap = (photos && typeof photos === 'object') ? photos : {};
       listEl.innerHTML = items.map(i => {
         const b = bodyMap[i.id] || { sections: [], findings: [] };
-        const fCount = Array.isArray(b.findings) ? b.findings.length : 0;
+        const fList = Array.isArray(b.findings) ? b.findings : [];
+        const fCount = fList.length;
+        let hasPhotos = Boolean(i.propertyInfo && i.propertyInfo.coverPhotoPath && photoMap[i.propertyInfo.coverPhotoPath]);
+        if (!hasPhotos) {
+          hasPhotos = fList.some(f => (f.photo_path && photoMap[f.photo_path]) || (Array.isArray(f.photo_paths) && f.photo_paths.some(p => photoMap[typeof p === 'string' ? p : (p && p.path)])));
+        }
         const addr = escapeHtml(i.address || 'Inspection Report');
         const dt = escapeHtml(i.date || '');
         const client = escapeHtml(i.clientName || i.customerName || '');
         return `
           <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-slate-50">
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold text-slate-900 truncate">${addr}</div>
-              <div class="text-[11px] text-slate-500">${[client, dt, fCount + ' finding' + (fCount === 1 ? '' : 's')].filter(Boolean).join(' &bull; ')}</div>
+              <div class="text-[11px] text-slate-500">${[client, dt, fCount + ' finding' + (fCount === 1 ? '' : 's'), hasPhotos ? 'Photos cached' : ''].filter(Boolean).join(' &bull; ')}</div>
             </div>
-            <button type="button" onclick="dhiExportCachedReportOfflinePDF('${escapeHtml(i.id)}')" class="px-3 py-1.5 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold shrink-0">Export PDF</button>
+            <button type="button" onclick="dhiExportCachedReportOfflinePDF('${escapeHtml(i.id)}')" class="ml-auto px-3 py-1.5 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold shrink-0">Export PDF</button>
           </div>
         `;
       }).join('');
     }
 
     async function dhiExportCachedReportOfflinePDF(inspId) {
-      const [insps, bodies] = await Promise.all([
+      const [insps, bodies, photos] = await Promise.all([
         dhiLoadAdminOfflineCache('recent_inspections'),
-        dhiLoadAdminOfflineCache('recent_report_bodies')
+        dhiLoadAdminOfflineCache('recent_report_bodies'),
+        dhiLoadAdminOfflineCache('recent_report_photos')
       ]);
       const insp = (Array.isArray(insps) ? insps : []).find(x => x.id === inspId);
       if (!insp) { protoToastMsg('Cached report not found on this device.'); return; }
       const body = (bodies && bodies[inspId]) ? bodies[inspId] : { sections: [], findings: [] };
-      const sections = Array.isArray(body.sections) ? body.sections : [];
+      const sections = (Array.isArray(body.sections) && body.sections.length)
+        ? body.sections
+        : (Array.isArray(insp.reportSections) ? insp.reportSections : []);
       const findings = Array.isArray(body.findings) ? body.findings : [];
+      const photoMap = (photos && typeof photos === 'object') ? photos : {};
       const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c] || c));
+
+      const secByNum = {};
+      sections.forEach(s => {
+        const n = String(s.num ?? s.section_num ?? '').trim();
+        const nm = String(s.name || s.section_name || '').trim();
+        if (n && nm) secByNum[n] = nm;
+      });
 
       const bySec = {};
       findings.forEach(f => {
-        const k = f.section_name || f.section || 'General';
+        const k = String(f.category || f.section_name || secByNum[String(f.section_num ?? '')] || 'General').trim() || 'General';
         if (!bySec[k]) bySec[k] = [];
         bySec[k].push(f);
       });
-      const secNames = sections.length
-        ? sections.map(s => s.section_name || s.name).filter(Boolean)
-        : Object.keys(bySec);
+
+      const secNames = [];
+      sections.forEach(s => {
+        const nm = String(s.name || s.section_name || '').trim();
+        if (nm && !secNames.includes(nm)) secNames.push(nm);
+      });
       Object.keys(bySec).forEach(k => { if (!secNames.includes(k)) secNames.push(k); });
 
       const secHtml = secNames.map(sName => {
-        const sObj = sections.find(s => (s.section_name || s.name) === sName);
-        const smList = (sObj && Array.isArray(sObj.styles_materials)) ? sObj.styles_materials : [];
-        const smHtml = smList.filter(sm => sm && sm.value).map(sm => `<span style="display:inline-block;margin:0 12px 4px 0;font-size:11.5px;color:#334155;"><strong>${esc(sm.label)}:</strong> ${esc(sm.value)}</span>`).join('');
+        const sObj = sections.find(s => String(s.name || s.section_name || '').trim() === sName);
+        const smRaw = (sObj && (sObj.stylesMaterials || sObj.styles_materials)) || [];
+        const smHtml = Array.isArray(smRaw)
+          ? smRaw.filter(sm => sm && sm.value).map(sm => `<span style="display:inline-block;margin:0 12px 4px 0;font-size:11.5px;color:#334155;"><strong>${esc(sm.label)}:</strong> ${esc(sm.value)}</span>`).join('')
+          : '';
         const fItems = (bySec[sName] || []).map(f => {
           const title = f.title || f.item_title || 'Item';
           const status = Array.isArray(f.statuses) ? f.statuses.join(' / ') : (f.severity || f.status || '');
           const narrative = f.narrative || f.description || '';
+          const phPaths = [];
+          if (Array.isArray(f.photo_paths) && f.photo_paths.length) {
+            f.photo_paths.forEach(p => {
+              const path = typeof p === 'string' ? p : (p && p.path);
+              const label = (typeof p === 'object' && p && p.label) ? p.label : '';
+              if (path && photoMap[path]) phPaths.push({ src: photoMap[path], label });
+            });
+          } else if (f.photo_path && photoMap[f.photo_path]) {
+            phPaths.push({ src: photoMap[f.photo_path], label: '' });
+          }
+          const phHtml = phPaths.map(p => `<div style="width:205px;break-inside:avoid;"><img src="${p.src}" style="width:100%;height:144px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />${p.label ? `<div style="font-size:10.5px;color:#475569;margin-top:3px;">${esc(p.label)}</div>` : ''}</div>`).join('');
           return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:10px;break-inside:avoid;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
               <div style="font-size:13px;font-weight:800;color:#0f172a;">${esc(title)}</div>
-              ${status ? `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#004677;">${esc(status)}</span>` : ''}
+              ${status ? `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#004677;white-space:nowrap;">${esc(status)}</span>` : ''}
             </div>
             ${narrative ? `<div style="font-size:12.5px;line-height:1.55;color:#1e293b;white-space:pre-wrap;">${esc(narrative)}</div>` : ''}
+            ${phHtml ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">${phHtml}</div>` : ''}
           </div>`;
         }).join('');
         if (!smHtml && !fItems) return '';
@@ -14849,9 +15002,11 @@
         </div>`;
       }).filter(Boolean).join('');
 
-      const w = window.open('', '_blank', 'width=920,height=980');
-      if (!w) { protoToastMsg('Please allow popups to export the offline PDF.'); return; }
-      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${esc(insp.address || 'Inspection Report')}</title>
+      const coverPath = insp.propertyInfo && insp.propertyInfo.coverPhotoPath;
+      const coverSrc = (coverPath && photoMap[coverPath]) || '';
+      const cleanTitle = (insp.address || 'Inspection Report').replace(/[\\/:*?"<>|]/g, '').trim();
+
+      const fullHtml = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${esc(cleanTitle)}</title>
         <style>
           * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
           body { margin: 0; padding: 24px 18px; background: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #1e293b; }
@@ -14862,7 +15017,7 @@
       </head><body>
         <div class="toolbar noprint">
           <span style="font-size:12px;font-weight:700;color:#475569;">Offline Cached Report Export (works with zero internet)</span>
-          <button onclick="window.print()" style="background:#004677;color:#ffffff;border:none;padding:10px 18px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">Print / Save as PDF</button>
+          <button onclick="document.title=${JSON.stringify(cleanTitle)};window.print()" style="background:#004677;color:#ffffff;border:none;padding:10px 18px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">Print / Save as PDF</button>
         </div>
         <div class="page">
           <div style="border-bottom:3px solid #004677;padding-bottom:14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;">
@@ -14875,6 +15030,7 @@
               <strong>Matt Davis</strong><br/>Matt@Davis-Inspections.com<br/>(719) 660-4724 &bull; Colorado Springs, CO
             </div>
           </div>
+          ${coverSrc ? `<img src="${coverSrc}" style="width:100%;max-height:280px;object-fit:cover;border-radius:12px;border:1px solid #cbd5e1;margin-bottom:16px;" />` : ''}
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:12px;margin-bottom:14px;">
             <div><strong>Client:</strong> ${esc(insp.clientName || insp.customerName || 'N/A')}</div>
             <div><strong>Date:</strong> ${esc(insp.date || 'N/A')}</div>
@@ -14882,8 +15038,93 @@
           </div>
           ${secHtml || '<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">No cached findings found for this report.</div>'}
         </div>
-      </body></html>`);
-      w.document.close();
+      </body></html>`;
+
+      try {
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const w = window.open(blobUrl, '_blank');
+        if (!w) { protoToastMsg('Please allow popups to export the offline PDF.'); URL.revokeObjectURL(blobUrl); return; }
+        setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_e) {} }, 60000);
+      } catch (_e) {
+        const w = window.open('', '_blank', 'width=920,height=980');
+        if (!w) { protoToastMsg('Please allow popups to export the offline PDF.'); return; }
+        w.document.write(fullHtml);
+        w.document.close();
+        w.document.title = cleanTitle;
+      }
+    }
+
+    function dhiToggleAgentEmailChangePanel(forceState) {
+      const box = document.getElementById('dhiAgentEmailChangeBox');
+      if (!box) return;
+      const show = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !show);
+      if (show) dhiResetAgentEmailChangeStep1();
+    }
+
+    function dhiResetAgentEmailChangeStep1() {
+      document.getElementById('dhiAgentEmailStep1')?.classList.remove('hidden');
+      document.getElementById('dhiAgentEmailStep2')?.classList.add('hidden');
+      const codeEl = document.getElementById('dhiAgentEmailCodeInput');
+      if (codeEl) codeEl.value = '';
+    }
+
+    async function dhiRequestAgentEmailChange() {
+      const newEmail = (document.getElementById('dhiAgentNewEmailInput')?.value || '').trim().toLowerCase();
+      const newBrokerage = (document.getElementById('dhiAgentNewBrokerageInput')?.value || '').trim();
+      if (!newEmail || !newEmail.includes('@')) { protoToastMsg('Please enter a valid new email address.'); return; }
+      const btn = document.getElementById('dhiSendEmailCodeBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
+          body: { action: 'request_agent_email_change', newEmail, newBrokerage }
+        });
+        if (error || (data && data.error)) throw new Error((data && data.error) || (error && error.message) || 'Could not send code.');
+        document.getElementById('dhiAgentEmailStep1')?.classList.add('hidden');
+        document.getElementById('dhiAgentEmailStep2')?.classList.remove('hidden');
+        const hint = document.getElementById('dhiAgentEmailStep2Hint');
+        if (hint) hint.textContent = 'We sent a 6-digit code to ' + newEmail + '. Enter it below:';
+        protoToastMsg('Verification code sent to ' + newEmail + '.');
+      } catch (err) {
+        protoToastMsg('Email change error: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send 6-Digit Code'; }
+      }
+    }
+
+    async function dhiConfirmAgentEmailChange() {
+      const code = (document.getElementById('dhiAgentEmailCodeInput')?.value || '').trim();
+      if (!/^\d{6}$/.test(code)) { protoToastMsg('Please enter the 6-digit code from your new inbox.'); return; }
+      const btn = document.getElementById('dhiConfirmEmailCodeBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
+      try {
+        const ap = protoState.agentProfile || {};
+        const agentName = dhiDisplayName(ap) || protoState.authUser?.user_metadata?.full_name || '';
+        const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
+          body: { action: 'confirm_agent_email_change', code, agentName }
+        });
+        if (error || (data && data.error)) throw new Error((data && data.error) || (error && error.message) || 'Could not verify code.');
+        const updatedEmail = data.newEmail || '';
+        const updatedBrok = data.newBrokerage || '';
+        if (protoState.agentProfile) {
+          protoState.agentProfile.email = updatedEmail;
+          if (updatedBrok) protoState.agentProfile.brokerage = updatedBrok;
+        }
+        if (protoState.authUser) protoState.authUser.email = updatedEmail;
+        const emInp = document.getElementById('dhiAgentProfEmail');
+        if (emInp) emInp.value = updatedEmail;
+        const brInp = document.getElementById('dhiAgentProfBrokerage');
+        if (brInp && updatedBrok) brInp.value = updatedBrok;
+        dhiToggleAgentEmailChangePanel(false);
+        try { await dhiSupabase.auth.refreshSession(); } catch (_e) {}
+        renderProtoPortal();
+        protoToastMsg(`Portal email updated to ${updatedEmail} (${data.migratedCount || 0} report${data.migratedCount === 1 ? '' : 's'} moved)!`);
+      } catch (err) {
+        protoToastMsg('Verification error: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verify & Move Reports'; }
+      }
     }
 
   </script>
@@ -15182,9 +15423,40 @@
           <label class="block font-bold text-slate-700 mb-1">Phone</label>
           <input id="dhiAgentProfPhone" type="tel" placeholder="(719) 555-0100" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
         </div>
-        <div class="sm:col-span-2">
-          <label class="block font-bold text-slate-500 mb-1">Portal Email (locked to keep your reports linked)</label>
+        <div class="sm:col-span-2 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block font-bold text-slate-600">Portal Email</label>
+            <button type="button" id="dhiToggleChangeEmailBtn" onclick="dhiToggleAgentEmailChangePanel()" class="text-[11px] font-extrabold text-davis-navy hover:underline">Change Email</button>
+          </div>
           <input id="dhiAgentProfEmail" type="email" readonly class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 text-sm" />
+          <div id="dhiAgentEmailChangeBox" class="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 space-y-2.5">
+            <div class="text-[11px] text-slate-700 leading-relaxed">Switched brokerages or emails? Verify your new inbox below and we'll automatically move all of your client reports, password, and linked Google sign-in over with zero downtime.</div>
+            <div id="dhiAgentEmailStep1" class="space-y-2">
+              <div>
+                <label for="dhiAgentNewEmailInput" class="block text-[11px] font-bold text-slate-700 mb-1">New Email Address <span class="text-rose-600">*</span></label>
+                <input id="dhiAgentNewEmailInput" type="email" placeholder="you@newbrokerage.com" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              </div>
+              <div>
+                <label for="dhiAgentNewBrokerageInput" class="block text-[11px] font-bold text-slate-700 mb-1">New Brokerage <span class="text-slate-400 font-normal">(optional)</span></label>
+                <input id="dhiAgentNewBrokerageInput" type="text" placeholder="Leave blank to keep current brokerage" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-1">
+                <button type="button" onclick="dhiToggleAgentEmailChangePanel(false)" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-bold">Cancel</button>
+                <button type="button" id="dhiSendEmailCodeBtn" onclick="dhiRequestAgentEmailChange()" class="px-3 py-1.5 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-[11px] font-extrabold">Send 6-Digit Code</button>
+              </div>
+            </div>
+            <div id="dhiAgentEmailStep2" class="hidden space-y-2">
+              <div id="dhiAgentEmailStep2Hint" class="text-[11px] font-semibold text-davis-navy"></div>
+              <div>
+                <label for="dhiAgentEmailCodeInput" class="block text-[11px] font-bold text-slate-700 mb-1">6-Digit Verification Code</label>
+                <input id="dhiAgentEmailCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="123456" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-mono tracking-widest text-center" />
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="dhiResetAgentEmailChangeStep1()" class="text-[11px] font-bold text-slate-600 hover:underline">Back</button>
+                <button type="button" id="dhiConfirmEmailCodeBtn" onclick="dhiConfirmAgentEmailChange()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">Verify &amp; Move Reports</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
