@@ -2066,6 +2066,28 @@
       }
     });
 
+    function dhiCloseMobClientsMenu() {
+      const m = document.getElementById('dhiMobClientsMenu');
+      const b = document.getElementById('dhiMobClientsBtn');
+      if (m) m.classList.add('hidden');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+    function dhiToggleMobClientsMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const m = document.getElementById('dhiMobClientsMenu');
+      const b = document.getElementById('dhiMobClientsBtn');
+      if (!m) return;
+      const willOpen = m.classList.contains('hidden');
+      dhiClosePhoneMenus();
+      if (willOpen) {
+        m.classList.remove('hidden');
+        if (b) b.setAttribute('aria-expanded', 'true');
+      } else {
+        m.classList.add('hidden');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      }
+    }
+
     function dhiClosePhoneMenus() {
       ['Mobile', 'Desktop'].forEach(function (suffix) {
         const m = document.getElementById('dhiPhoneMenu' + suffix);
@@ -6035,10 +6057,15 @@
         </div>
         <div class="grid grid-cols-2 gap-1.5">
           ${renderMobAdminTab({ id: 'requests', label: `Requests (${reqTotal})`, highlight: (newReqCount > 0 || reqTotal > 0) })}
-          <div class="grid grid-cols-3 gap-1">
-            ${renderMobAdminTab({ id: 'agents', label: 'Agents' }, 'px-1 py-1.5 text-[10px]')}
-            ${renderMobAdminTab({ id: 'customers', label: 'Clients' }, 'px-1 py-1.5 text-[10px]')}
-            ${renderMobAdminTab({ id: 'status', label: hasAnyFallbackAlert ? 'Status (!)' : 'Status' }, 'px-1 py-1.5 text-[10px]')}
+          <div class="grid grid-cols-2 gap-1">
+            <div class="relative">
+              <button type="button" id="dhiMobClientsBtn" onclick="dhiToggleMobClientsMenu(event)" aria-expanded="false" class="w-full px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold text-center truncate transition ${(protoState.adminTab === 'agents' || protoState.adminTab === 'customers') ? 'bg-davis-navy text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700'}">Clients &#9662;</button>
+              <div id="dhiMobClientsMenu" class="hidden absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-white shadow-xl border border-slate-200 p-1.5 z-50 text-left space-y-1">
+                <button type="button" onclick="dhiCloseMobClientsMenu(); protoState.adminTab='agents'; renderProtoPortal();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold transition ${protoState.adminTab === 'agents' ? 'bg-davis-navy text-white' : 'text-slate-700 hover:bg-slate-100'}"><span>Agents</span><span class="text-[11px] opacity-80">${agentsList.length}</span></button>
+                <button type="button" onclick="dhiCloseMobClientsMenu(); protoState.adminTab='customers'; renderProtoPortal();" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-bold transition ${protoState.adminTab === 'customers' ? 'bg-davis-navy text-white' : 'text-slate-700 hover:bg-slate-100'}"><span>Customers</span><span class="text-[11px] opacity-80">${customersList.length}</span></button>
+              </div>
+            </div>
+            <button type="button" onclick="dhiCloseMobClientsMenu(); dhiOpenAdminStatusTab();" class="w-full inline-flex items-center justify-center gap-1 px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold text-center truncate transition ${statusTabActive ? 'bg-davis-navy text-white shadow-sm' : ((hasFailedHealth || hasAnyFallbackAlert) ? 'bg-rose-50 border border-rose-300 text-rose-800' : 'bg-white border border-slate-200 text-slate-700')}"><span class="w-1.5 h-1.5 rounded-full shrink-0 ${statusDotCls}"></span><span>Status</span></button>
           </div>
         </div>
       `;
