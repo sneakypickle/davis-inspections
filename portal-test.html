@@ -3944,13 +3944,7 @@
                   <input type="email" id="protoBuyerMagicEmail" value="${escapeHtml(protoState.magicLinkSentTo || (window.localStorage ? (localStorage.getItem('dhi_last_buyer_email') || '') : ''))}" placeholder="you@example.com" onkeydown="if(event.key==='Enter') protoSendBuyerMagicLink()" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-davis-navy focus:outline-none" />
                 </div>
                 <button type="button" onclick="protoSendBuyerMagicLink()" ${protoState.authLoading ? 'disabled' : ''} class="w-full py-2.5 px-4 rounded-xl bg-davis-navy hover:bg-davis-dark disabled:opacity-60 text-white text-sm font-bold transition">${protoState.authLoading ? 'Sending...' : 'Send Sign-In Link &amp; Code'}</button>
-                <div class="pt-3 border-t border-slate-100 space-y-1.5">
-                  <label for="dhiOtpCodeInput" class="block text-[11px] font-bold text-slate-600">Have a 6-digit code from your email?</label>
-                  <div class="flex gap-2">
-                    <input type="text" id="dhiOtpCodeInput" inputmode="numeric" maxlength="6" placeholder="123456" onkeydown="if(event.key==='Enter') dhiVerifyEmailOtp()" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest focus:bg-white focus:ring-2 focus:ring-davis-navy focus:outline-none" />
-                    <button type="button" onclick="dhiVerifyEmailOtp()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0">Verify Code</button>
-                  </div>
-                </div>
+
               </div>
             </div>
 
@@ -3982,6 +3976,23 @@
                 <div class="pt-1 border-t border-slate-100 text-center">
                   <button type="button" onclick="document.getElementById('dhiGoogleLinkTipModal')?.classList.remove('hidden')" class="text-[11px] font-semibold text-slate-500 hover:text-davis-navy underline">Using a non-Gmail work email? How to link Google Sign-In</button>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shared 6-Digit Email Sign-In Code (Buyers & Agents) -->
+          <div class="max-w-3xl mx-auto">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">Customers &amp; Real Estate Agents</span>
+                  <h3 class="text-sm font-extrabold text-slate-900">Have a 6-Digit Sign-In Code from Your Email?</h3>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <input type="email" id="dhiOtpEmailInput" value="${escapeHtml(protoState.magicLinkSentTo || (window.localStorage ? (localStorage.getItem('dhi_last_buyer_email') || '') : ''))}" placeholder="Email address" onkeydown="if(event.key==='Enter') dhiVerifyEmailOtp()" class="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-xs focus:ring-2 focus:ring-davis-navy focus:outline-none" />
+                <input type="text" id="dhiOtpCodeInput" inputmode="numeric" maxlength="6" placeholder="6-digit code (e.g. 123456)" onkeydown="if(event.key==='Enter') dhiVerifyEmailOtp()" class="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white text-xs font-mono tracking-widest focus:ring-2 focus:ring-davis-navy focus:outline-none" />
+                <button type="button" id="dhiOtpVerifyBtn" onclick="dhiVerifyEmailOtp()" class="sm:col-span-3 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition">Verify Code</button>
               </div>
             </div>
           </div>
@@ -4059,15 +4070,19 @@
     }
 
     async function dhiVerifyEmailOtp() {
-      const emailInputVal = (document.getElementById('protoBuyerMagicEmail')?.value || '').trim().toLowerCase();
-      const email = emailInputVal || protoState.magicLinkSentTo || (window.localStorage ? (localStorage.getItem('dhi_last_buyer_email') || '') : '');
+      const sharedEmail = (document.getElementById('dhiOtpEmailInput')?.value || '').trim().toLowerCase();
+      const agentEmail = (document.getElementById('dhiAgentEmail')?.value || '').trim().toLowerCase();
+      const buyerEmail = (document.getElementById('protoBuyerMagicEmail')?.value || '').trim().toLowerCase();
+      const email = sharedEmail || agentEmail || buyerEmail || protoState.magicLinkSentTo || (window.localStorage ? (localStorage.getItem('dhi_last_buyer_email') || '') : '');
       const token = (document.getElementById('dhiOtpCodeInput')?.value || '').replace(/\s+/g, '').trim();
-      if (!email) {
-        protoToastMsg('Enter your email address above, then enter your 6-digit code.');
+      if (!email || !email.includes('@')) {
+        protoToastMsg('Enter your email address in the 6-digit code box first.');
+        document.getElementById('dhiOtpEmailInput')?.focus();
         return;
       }
       if (!token || token.length < 6) {
         protoToastMsg('Enter the 6-digit code from your email.');
+        document.getElementById('dhiOtpCodeInput')?.focus();
         return;
       }
       try { localStorage.setItem('dhi_last_buyer_email', email); } catch (_e) {}
@@ -4075,17 +4090,34 @@
         protoToastMsg('Authentication service unavailable.');
         return;
       }
+      const btn = document.getElementById('dhiOtpVerifyBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Verifying...'; }
       protoState.demoMode = false;
       protoState.authErrorMsg = '';
-      const { data, error } = await dhiSupabase.auth.verifyOtp({ email, token, type: 'email' });
-      if (error) {
-        protoState.authErrorMsg = error.message;
-        renderProtoPortal();
-        return;
-      }
-      if (data && data.session) {
+      try {
+        let data = null, error = null;
+        for (const t of ['magiclink', 'email', 'signup']) {
+          const res = await dhiSupabase.auth.verifyOtp({ email, token, type: t });
+          data = res.data;
+          error = res.error;
+          if (!error && data && data.session) break;
+        }
+        if (error || !data || !data.session) {
+          protoState.authErrorMsg = (error && error.message) || 'Invalid or expired 6-digit code. Please request a fresh sign-in link.';
+          renderProtoPortal();
+          protoToastMsg(protoState.authErrorMsg);
+          return;
+        }
         protoState.magicLinkSentTo = '';
-        await dhiApplyAuthSession(data.session);
+        if (!protoState.authUser || protoState.authUser.id !== data.session.user.id) {
+          await dhiApplyAuthSession(data.session);
+        }
+      } catch (err) {
+        protoState.authErrorMsg = (err && err.message) || 'Could not verify code.';
+        renderProtoPortal();
+        protoToastMsg(protoState.authErrorMsg);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verify Code'; }
       }
     }
 
@@ -13304,42 +13336,40 @@
     if (dhiSupabase) {
       // Handle scanner-proof token_hash Magic Links (?view=portal&token_hash=...&type=magiclink)
       (async function checkTokenHashLogin() {
+        const qp = new URLSearchParams(window.location.search);
+        const tokenHash = qp.get('token_hash');
+        const otpType = qp.get('type') || 'magiclink';
+        if (!tokenHash) return;
         try {
-          const qp = new URLSearchParams(window.location.search);
-          const tokenHash = qp.get('token_hash');
-          const otpType = qp.get('type') || 'email';
-          if (tokenHash) {
-            navigatePage('portal', false);
-            protoState.demoMode = false;
-            protoState.authLoading = true;
-            protoState.authErrorMsg = '';
-            renderProtoPortal();
-            const tryTypes = Array.from(new Set(['email', otpType, 'signup', 'magiclink']));
-            let data = null, error = null;
-            for (const t of tryTypes) {
-              const res = await dhiSupabase.auth.verifyOtp({ token_hash: tokenHash, type: t });
-              data = res.data;
-              error = res.error;
-              if (!error && data && data.session) break;
-            }
-            try { window.history.replaceState(null, '', window.location.pathname + '?view=portal'); } catch (_e) {}
-            if (error) {
-              protoState.authLoading = false;
-      (function(){ var sp = document.getElementById('dhiInstantAuthSplash'); if (sp) sp.style.display = 'none'; })();
-              protoState.authErrorMsg = 'That sign-in link has expired or was already used. Request a fresh link or enter the 6-digit code below.';
-              renderProtoPortal();
-            } else if (data && data.session) {
-              await dhiApplyAuthSession(data.session);
-              protoState.authLoading = false;
-      (function(){ var sp = document.getElementById('dhiInstantAuthSplash'); if (sp) sp.style.display = 'none'; })();
-              renderProtoPortal();
-            } else {
-              protoState.authLoading = false;
-      (function(){ var sp = document.getElementById('dhiInstantAuthSplash'); if (sp) sp.style.display = 'none'; })();
-              renderProtoPortal();
-            }
+          navigatePage('portal', false);
+          protoState.demoMode = false;
+          protoState.authLoading = true;
+          protoState.authErrorMsg = '';
+          renderProtoPortal();
+          const tryTypes = Array.from(new Set(['magiclink', otpType, 'email', 'signup']));
+          let data = null, error = null;
+          for (const t of tryTypes) {
+            const res = await dhiSupabase.auth.verifyOtp({ token_hash: tokenHash, type: t });
+            data = res.data;
+            error = res.error;
+            if (!error && data && data.session) break;
           }
-        } catch (_e) {}
+          try { window.history.replaceState(null, '', window.location.pathname + '?view=portal'); } catch (_e) {}
+          if (!error && data && data.session) {
+            if (!protoState.authUser || protoState.authUser.id !== data.session.user.id) {
+              await dhiApplyAuthSession(data.session);
+            }
+          } else {
+            protoState.authErrorMsg = 'That sign-in link has expired or was already used. Request a fresh link or enter your 6-digit code below.';
+          }
+        } catch (err) {
+          protoState.authErrorMsg = (err && err.message) || 'Could not complete 1-click sign-in. Please enter your 6-digit code below.';
+        } finally {
+          protoState.authLoading = false;
+          const sp = document.getElementById('dhiInstantAuthSplash');
+          if (sp) sp.style.display = 'none';
+          renderProtoPortal();
+        }
       })();
 
       const hasAuthRedirect = window.location.hash.includes('access_token=') || window.location.search.includes('code=') || window.location.search.includes('token_hash=') || window.location.search.includes('view=portal');
