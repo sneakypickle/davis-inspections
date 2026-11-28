@@ -1,0 +1,19 @@
+{
+  "name": "Davis Home Inspections",
+  "short_name": "DHI Portal",
+  "description": "Davis Home Inspections Agent, Client, and Admin Dashboard.",
+  "start_url": "./portal-test.html?view=portal",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#004677",
+  "theme_color": "#004677",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./dhi_favicon_badge.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

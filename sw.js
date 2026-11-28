@@ -3,10 +3,14 @@
 // if the browser reloads in a zero-signal basement or rural property.
 // Never intercepts Supabase API/storage requests or non-GET requests.
 
-const CACHE_NAME = 'dhi-field-shell-v2.0.24-ai';
+const CACHE_NAME = 'dhi-field-shell-v2.0.27-ai';
 const SHELL_URLS = [
   './inspect.html',
   './field-manifest.json',
+  './index.html',
+  './portal-test.html',
+  './portal-manifest.json',
+  'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
   './dhi_favicon_badge.png',
   'https://cdn.tailwindcss.com',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js',
@@ -45,14 +49,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isFieldShell =
+  const isAppShell =
+    url.pathname === '/' ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/portal-test.html') ||
+    url.pathname.endsWith('/portal-manifest.json') ||
     url.pathname.endsWith('/inspect.html') ||
     url.pathname.endsWith('/field-manifest.json') ||
     url.pathname.endsWith('/dhi_favicon_badge.png') ||
     url.hostname === 'cdn.tailwindcss.com' ||
     url.hostname === 'cdn.jsdelivr.net';
 
-  if (!isFieldShell) return;
+  if (!isAppShell) return;
 
   // Network-first so updates always land when online, falling back to cache when offline
   event.respondWith(

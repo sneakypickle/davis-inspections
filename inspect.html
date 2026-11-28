@@ -6503,6 +6503,7 @@ For every item:
                     <button type="button" onclick="document.getElementById('dhiMobileToolsDropdown').open=false; toggleNpma33Panel();" class="w-full text-left px-3 py-2 rounded-lg border text-xs font-bold ${state.showNpma33 ? 'bg-indigo-600 border-indigo-600 text-white' : (npmaEnabled ? 'bg-indigo-50 border-indigo-300 text-indigo-800' : 'border-slate-200 bg-slate-50 text-slate-700')}">NPMA-33 (WDI)${npmaEnabled ? ' ✓' : ''}</button>
                     <button type="button" onclick="document.getElementById('dhiMobileToolsDropdown').open=false; runWholeHomeAITask();" ${state.taskRunning ? 'disabled' : ''} class="w-full text-left px-3 py-2 rounded-lg bg-indigo-600 disabled:opacity-60 text-white text-xs font-bold">${state.taskRunning ? esc(state.taskProgressText || 'Running AI task...') : `Run AI task (${pendingAI} pending)`}</button>
                     <button type="button" onclick="document.getElementById('dhiMobileToolsDropdown').open=false; runReportAIProofread();" ${state.proofreadBusy ? 'disabled' : ''} class="w-full text-left px-3 py-2 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-800 text-xs font-bold">${state.proofreadBusy ? 'Proofreading...' : 'AI Proofread Report'}</button>
+                    <button type="button" onclick="document.getElementById('dhiMobileToolsDropdown').open=false; exportOfflineDraftPDF();" class="w-full text-left px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold">Export PDF (Offline)</button>
                     <button type="button" onclick="document.getElementById('dhiMobileToolsDropdown').open=false; toggleEditTemplateMode();" class="w-full text-left px-3 py-2 rounded-lg border text-xs font-bold ${state.editTemplateMode ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'}">${state.editTemplateMode ? 'Editing template' : 'Edit template'}</button>
                     ${isScratch ? '' : `<button type="button" onclick="document.getElementById('dhiMobileToolsDropdown').open=false; confirmMobilePublish();" ${state.uploading ? 'disabled' : ''} class="w-full text-left px-3 py-2 rounded-lg bg-emerald-600 disabled:opacity-60 text-white text-xs font-extrabold">Publish to customer portal</button>`}
                   </div>
@@ -6524,6 +6525,7 @@ For every item:
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" onclick="runWholeHomeAITask()" ${state.taskRunning ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition">${state.taskRunning ? esc(state.taskProgressText || 'Running AI task...') : `Run AI task (${pendingAI} pending)`}</button>
                 <button type="button" onclick="runReportAIProofread()" ${state.proofreadBusy ? 'disabled' : ''} class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-60 text-indigo-800 text-xs font-bold transition">${state.proofreadBusy ? 'Proofreading...' : 'AI Proofread'}</button>
+                <button type="button" onclick="exportOfflineDraftPDF()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition" title="Generate a printable/saveable PDF report directly from this device with zero internet required">Export PDF (Offline)</button>
                 <button type="button" onclick="state.showPhotoTray=!state.showPhotoTray; render();" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showPhotoTray ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">Photo tray (${state.photoTray.length})</button>
                 <button type="button" onclick="toggleNpma33Panel()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showNpma33 ? 'bg-indigo-600 border-indigo-600 text-white' : (npmaEnabled ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:border-indigo-500' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700')}">NPMA-33 (WDI)${npmaEnabled ? ' ✓' : ''}</button>
                 <button type="button" onclick="toggleEditTemplateMode()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.editTemplateMode ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.editTemplateMode ? 'Editing template' : 'Edit template'}</button>
@@ -7108,6 +7110,89 @@ For every item:
       it.roughNotes = it.roughNotes ? (it.roughNotes.trim() + '\n' + noteText) : noteText;
       saveDraftLocally(true);
       toast('Added observation to Field Notes.');
+    }
+
+    function exportOfflineDraftPDF() {
+      if (!state.draft) { toast('Open an inspection first.'); return; }
+      const d = state.draft;
+      const pi = d.propertyInfo || {};
+      const addr = [pi.street, pi.city, pi.state, pi.zip].filter(Boolean).join(', ') || (d.address || 'Inspection Report');
+      const isPre = Boolean(d.isPrelisting || d.reportType === 'prelisting' || pi.reportType === 'prelisting');
+      const titleLabel = isPre ? 'Pre-Listing Defects &amp; Observations List' : 'Home Inspection Report';
+      const sections = Array.isArray(d.sections) ? d.sections : [];
+
+      const secHtml = sections.map(sec => {
+        const smRows = (!isPre && Array.isArray(sec.stylesMaterials) && sec.stylesMaterials.length)
+          ? sec.stylesMaterials.filter(sm => sm && sm.value).map(sm => `<span style="display:inline-block;margin:0 12px 4px 0;font-size:11.5px;color:#334155;"><strong>${esc(sm.label)}:</strong> ${esc(sm.value)}</span>`).join('')
+          : '';
+        const itemsHtml = (sec.items || []).filter(it => (it.narrative && it.narrative.trim()) || (it.notes && it.notes.trim()) || (it.photos && it.photos.length)).map(it => {
+          const stText = Array.isArray(it.statuses) && it.statuses.length ? it.statuses.join(' / ') : (it.status || '');
+          const bodyText = (it.narrative && it.narrative.trim()) ? it.narrative.trim() : (it.notes || '').trim();
+          const photosHtml = (it.photos || []).map(ph => {
+            const src = typeof ph === 'string' ? ph : (ph.dataUrl || ph.signedUrl || ph.url || (ph.blob ? URL.createObjectURL(ph.blob) : ''));
+            if (!src) return '';
+            const cap = (typeof ph === 'object' && ph.caption) ? `<div style="font-size:10.5px;color:#475569;margin-top:3px;">${esc(ph.caption)}</div>` : '';
+            return `<div style="width:210px;break-inside:avoid;"><img src="${src}" style="width:100%;height:148px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1;" />${cap}</div>`;
+          }).filter(Boolean).join('');
+          return `
+            <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;margin-bottom:10px;break-inside:avoid;background:#ffffff;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                <div style="font-size:13px;font-weight:800;color:#0f172a;">${esc(it.title || 'Item')}</div>
+                ${stText ? `<span style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#004677;white-space:nowrap;">${esc(stText)}</span>` : ''}
+              </div>
+              ${bodyText ? `<div style="font-size:12.5px;line-height:1.55;color:#1e293b;white-space:pre-wrap;">${esc(bodyText)}</div>` : ''}
+              ${photosHtml ? `<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;">${photosHtml}</div>` : ''}
+            </div>`;
+        }).join('');
+        if (!smRows && !itemsHtml) return '';
+        return `
+          <div style="margin-top:20px;">
+            <div style="background:#004677;color:#ffffff;padding:8px 14px;border-radius:8px;font-size:13.5px;font-weight:800;margin-bottom:10px;">${esc(sec.name || 'Section')}</div>
+            ${smRows ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin-bottom:10px;">${smRows}</div>` : ''}
+            ${itemsHtml}
+          </div>`;
+      }).filter(Boolean).join('');
+
+      const w = window.open('', '_blank', 'width=920,height=980');
+      if (!w) { toast('Please allow popups to export your offline PDF.'); return; }
+      w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${esc(addr)} - ${isPre ? 'Pre-Listing List' : 'Inspection Report'}</title>
+        <style>
+          * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          body { margin: 0; padding: 24px 18px; background: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #1e293b; }
+          .page { max-width: 820px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 28px; }
+          .toolbar { max-width: 820px; margin: 0 auto 12px auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+          @media print { body { background: #ffffff; padding: 0; } .noprint { display: none !important; } .page { border: none; padding: 12px; } }
+        </style>
+      </head><body>
+        <div class="toolbar noprint">
+          <span style="font-size:12px;font-weight:700;color:#475569;">Offline Report Export (works with zero internet)</span>
+          <button onclick="window.print()" style="background:#004677;color:#ffffff;border:none;padding:10px 18px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">Print / Save as PDF</button>
+        </div>
+        <div class="page">
+          <div style="border-bottom:3px solid #004677;padding-bottom:16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#1B6CA8;">Davis Home Inspections, LLC</div>
+              <h1 style="margin:4px 0 4px 0;font-size:22px;font-weight:900;color:#004677;">${titleLabel}</h1>
+              <div style="font-size:15px;font-weight:700;color:#0f172a;">${esc(addr)}</div>
+            </div>
+            <div style="font-size:11.5px;color:#475569;text-align:right;line-height:1.5;">
+              <strong>Matt Davis</strong><br/>Matt@Davis-Inspections.com<br/>(719) 660-4724 &bull; Colorado Springs, CO
+            </div>
+          </div>
+          ${(pi.coverPhoto || pi.coverPhotoSignedUrl || pi.coverPhotoDataUrl) ? `<img src="${pi.coverPhoto || pi.coverPhotoSignedUrl || pi.coverPhotoDataUrl}" style="width:100%;max-height:280px;object-fit:cover;border-radius:12px;border:1px solid #cbd5e1;margin-bottom:16px;" />` : ''}
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:12px;margin-bottom:14px;">
+            <div><strong>Client:</strong> ${esc(pi.clientName || d.clientName || 'N/A')}</div>
+            <div><strong>Date:</strong> ${esc(pi.inspectionDate || d.date || new Date().toLocaleDateString())}</div>
+            <div><strong>Report Type:</strong> ${isPre ? 'Pre-Listing Defects List' : 'ASHI Standard Home Inspection'}</div>
+            ${pi.weather ? `<div><strong>Weather:</strong> ${esc(pi.weather)}</div>` : ''}
+            ${pi.temperature ? `<div><strong>Temp:</strong> ${esc(pi.temperature)}</div>` : ''}
+            ${pi.yearBuilt ? `<div><strong>Year Built:</strong> ${esc(pi.yearBuilt)}</div>` : ''}
+          </div>
+          ${secHtml || '<div style="padding:24px;text-align:center;color:#64748b;font-size:13px;">No completed items in this draft yet.</div>'}
+        </div>
+      </body></html>`);
+      w.document.close();
+      toast('Opened offline printable PDF view. Click Print / Save as PDF.');
     }
 
     function closeProofreadModal() {
