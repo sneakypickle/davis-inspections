@@ -1656,7 +1656,7 @@
               I confirm that the property address entered above is accurate and authorize <strong>Davis Home Inspections, LLC</strong> to arrange the selected additional inspection services indicated on this form.
             </p>
             <p class="text-xs text-slate-500">
-              <strong>Payment &amp; Report Release Policy:</strong> Inspection reports are accessible through your Davis Home Inspections customer portal once your inspection agreement is signed and payment is completed via our secure in-site Square checkout after the inspection concludes.
+              <strong>Payment &amp; Report Release Policy:</strong> Inspection reports are accessible through your Davis Home Inspections customer portal once your inspection agreement is signed and payment is completed via our secure online checkout after the inspection concludes.
             </p>
           </div>
 
@@ -7226,7 +7226,7 @@
                     <input type="checkbox" id="protoNewStandalone" ${pre.standalone ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs()" class="mt-0.5 rounded border-slate-300" />
                     <span>
                       <span class="block font-bold text-slate-800">Standalone Service Only (Radon / Termite / Sewer Scope)</span>
-                      <span class="block text-[11px] text-slate-500">Skips the 16-clause home inspection agreement so the customer goes straight to Square payment to unlock their PDF report.</span>
+                      <span class="block text-[11px] text-slate-500">Skips the 16-clause home inspection agreement so the customer goes straight to online payment to unlock their PDF report.</span>
                     </span>
                   </label>
                 </div>
@@ -13382,24 +13382,7 @@
       (function(){ var sp = document.getElementById('dhiInstantAuthSplash'); if (sp) sp.style.display = 'none'; })();
       try {
         const sqParams = new URLSearchParams(window.location.search);
-        const sqReturnId = sqParams.get('sq_return');
-        if (sqReturnId && dhiSupabase) {
-          window.history.replaceState(null, '', window.location.pathname + '?view=portal');
-          const { data: vData } = await dhiSupabase.functions.invoke('process-square-payment', {
-            body: { action: 'verify_checkout', inspectionId: sqReturnId }
-          });
-          if (vData && (vData.paid || vData.alreadyPaid)) {
-            const target = (protoState.inspections || []).find(i => i.id === sqReturnId);
-            if (target) {
-              target.paid = true;
-              target.paidAt = new Date().toISOString();
-              protoState.activeInspectionId = target.id;
-              dhiFireActivityEvent(target.id, 'invoice_paid', 'Paid $' + protoTotal(target).toFixed(2) + ' via Square online checkout.');
-            }
-            renderProtoPortal();
-            protoToastMsg('Payment confirmed! All reports are now unlocked.');
-          }
-        }
+        // Legacy Square redirect cleanup removed (HelcimPay.js embedded checkout is active)
       } catch (_e) {}
     }
 
