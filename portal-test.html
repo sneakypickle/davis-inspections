@@ -9664,7 +9664,22 @@
         ? 'Sarah Jenkins (Pikes Peak Realty)'
         : (protoState.agentProfile ? dhiDisplayName(protoState.agentProfile) + (protoState.agentProfile.brokerage ? ' (' + protoState.agentProfile.brokerage + ')' : '') : (protoState.authUser?.user_metadata?.full_name || userEmail || 'Agent'));
 
-      const cards = (protoState.inspections || []).map(insp => {
+      const agQ = (protoState.agentPortalSearch || '').trim().toLowerCase();
+      const sortedAgentInsps = (protoState.inspections || []).slice().sort((a, b) => {
+        return dhiParseInspDateMs(b.date, b.createdAt) - dhiParseInspDateMs(a.date, a.createdAt);
+      });
+      const filteredAgentInsps = !agQ ? sortedAgentInsps : sortedAgentInsps.filter(i => {
+        const custTxt = dhiGetInspCustomers(i).map(c => (c.name || '') + ' ' + (c.email || '')).join(' ');
+        return ((i.address || '') + ' ' + (i.clientName || '') + ' ' + (i.date || '') + ' ' + custTxt).toLowerCase().includes(agQ);
+      });
+      const agRepPageSize = 10;
+      const agRepTotalPages = Math.max(1, Math.ceil(filteredAgentInsps.length / agRepPageSize));
+      const agRepPage = Math.min(Math.max(1, protoState.agentReportsPage || 1), agRepTotalPages);
+      protoState.agentReportsPage = agRepPage;
+      const pagedAgentInsps = filteredAgentInsps.slice((agRepPage - 1) * agRepPageSize, agRepPage * agRepPageSize);
+      dhiQueueCoverSignForVisible(pagedAgentInsps);
+
+      const cards = pagedAgentInsps.map(insp => {
         const extraBtns = (insp.extraDocs || []).map(d => `
           <button type="button" onclick="protoOpenReport('${insp.id}','${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">${escapeHtml(d.title)} (PDF)</button>
         `).join('');
