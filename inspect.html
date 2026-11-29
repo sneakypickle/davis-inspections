@@ -7343,6 +7343,7 @@ For every item:
           const stText = Array.isArray(it.statuses) && it.statuses.length ? it.statuses.join(' / ') : (it.status || '');
           const bodyText = (it.narrative && it.narrative.trim()) ? it.narrative.trim() : (it.notes || '').trim();
           const photosHtml = (it.photos || []).map(ph => {
+            if (!ph) return '';
             const src = typeof ph === 'string' ? ph : (ph.dataUrl || ph.signedUrl || ph.url || (ph.blob ? URL.createObjectURL(ph.blob) : ''));
             if (!src) return '';
             const cap = (typeof ph === 'object' && ph.caption) ? `<div style="font-size:10.5px;color:#475569;margin-top:3px;">${esc(ph.caption)}</div>` : '';
