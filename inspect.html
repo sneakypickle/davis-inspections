@@ -721,8 +721,8 @@ For every item:
           state.activeId = null;
           state.draft = null;
           try {
-            localStorage.removeItem('dhi_field_active_insp_id');
-            localStorage.removeItem('dhi_field_active_sec');
+            dhiFieldLsRemove('dhi_field_active_insp_id');
+            dhiFieldLsRemove('dhi_field_active_sec');
           } catch (_e) {}
           document.getElementById('hdrSignOutBtn')?.classList.add('hidden');
           render();
@@ -892,8 +892,8 @@ For every item:
             if (d && d.inspectionId && !liveIds.has(d.inspectionId)) {
               await idbDelete('drafts', d.inspectionId).catch(() => {});
               try {
-                if (localStorage.getItem('dhi_field_active_insp_id') === d.inspectionId) {
-                  localStorage.removeItem('dhi_field_active_insp_id');
+                if (dhiFieldLsGet('dhi_field_active_insp_id') === d.inspectionId) {
+                  dhiFieldLsRemove('dhi_field_active_insp_id');
                 }
               } catch (_e) {}
             }
@@ -929,7 +929,7 @@ For every item:
             return;
           }
         }
-        const resumeId = localStorage.getItem('dhi_field_active_insp_id');
+        const resumeId = dhiFieldLsGet('dhi_field_active_insp_id');
         if (resumeId && !state.draft) {
           const hasLocalResume = !!(await idbGet('drafts', resumeId));
           if (hasLocalResume || (state.inspections || []).some(i => i.id === resumeId)) {
@@ -952,8 +952,8 @@ For every item:
 
     async function fieldSignOut() {
       try {
-        localStorage.removeItem('dhi_field_active_insp_id');
-        localStorage.removeItem('dhi_field_active_sec');
+        dhiFieldLsRemove('dhi_field_active_insp_id');
+        dhiFieldLsRemove('dhi_field_active_sec');
       } catch (_e) {}
       await sb.auth.signOut();
     }
@@ -1048,7 +1048,7 @@ For every item:
 
     function dhiReadStoredAddrHistory() {
       try {
-        const raw = localStorage.getItem('dhi_addr_history_v1');
+        const raw = dhiFieldLsGet('dhi_addr_history_v1');
         if (raw) {
           const parsed = JSON.parse(raw);
           return {
@@ -1346,7 +1346,7 @@ For every item:
     }
 
     function buildBlankDraftFromTemplate(insp) {
-      const tpl = getActiveTemplate();
+      const tpl = getActiveTemplate() || { id: 'default', name: '', sections: DHI_TEMPLATE };
       const isPrelistingTpl = String(tpl.name || '').toLowerCase().includes('pre-listing') || String(tpl.id || '') === 'local-prelisting';
       const tplSecs = isPrelistingTpl
         ? []
@@ -1464,15 +1464,15 @@ For every item:
       let nextSec = 0;
       if (restoreSavedSection) {
         try {
-          const savedSec = parseInt(localStorage.getItem('dhi_field_active_sec') || '0', 10);
+          const savedSec = parseInt(dhiFieldLsGet('dhi_field_active_sec') || '0', 10);
           const maxIdx = Math.max(0, ((chosen.sections || []).length) - 1);
           if (!isNaN(savedSec) && savedSec >= 0 && savedSec <= maxIdx) nextSec = savedSec;
         } catch (_e) {}
       }
       state.activeSecIdx = nextSec;
       try {
-        localStorage.setItem('dhi_field_active_insp_id', inspId);
-        localStorage.setItem('dhi_field_active_sec', String(nextSec));
+        dhiFieldLsSet('dhi_field_active_insp_id', inspId);
+        dhiFieldLsSet('dhi_field_active_sec', String(nextSec));
       } catch (_e) {}
       document.getElementById('hdrTitle').textContent = insp.address || 'Inspection';
       await idbPut('drafts', chosen);
@@ -1483,8 +1483,8 @@ For every item:
       state.activeId = null;
       state.draft = null;
       try {
-        localStorage.removeItem('dhi_field_active_insp_id');
-        localStorage.removeItem('dhi_field_active_sec');
+        dhiFieldLsRemove('dhi_field_active_insp_id');
+        dhiFieldLsRemove('dhi_field_active_sec');
         if (window.location.search.includes('id=')) {
           window.history.replaceState({}, '', window.location.pathname);
         }
@@ -1521,9 +1521,20 @@ For every item:
     // =========================================================================
     // SECTION / ITEM / PHOTO MUTATIONS (ALL LOCAL-FIRST)
     // =========================================================================
+    
+    function dhiFieldLsGet(k, fallback = null) {
+      try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch (_e) { return fallback; }
+    }
+    function dhiFieldLsSet(k, v) {
+      try { localStorage.setItem(k, String(v)); } catch (_e) {}
+    }
+    function dhiFieldLsRemove(k) {
+      try { localStorage.removeItem(k); } catch (_e) {}
+    }
+
     function splitNameParts(full, first, last) {
-      let f = (first || '').trim(), l = (last || '').trim();
-      const raw = (full || '').trim();
+      let f = String(first == null ? '' : first).trim(), l = String(last == null ? '' : last).trim();
+      const raw = String(full == null ? '' : full).trim();
       const splitTokens = (str) => {
         const parts = String(str || '').trim().split(/\s+/).filter(Boolean);
         if (parts.length <= 1) return { first: parts[0] || '', last: '' };
@@ -3884,8 +3895,9 @@ For every item:
     }
 
     function buildTemplateSnapshotFromDraft() {
+      if (!state.draft || !Array.isArray(state.draft.sections)) return [];
       const activeNames = new Set(state.draft.sections.map(s => s.name));
-      const baseTpl = getActiveTemplate();
+      const baseTpl = getActiveTemplate() || { sections: DHI_TEMPLATE };
       const keptOptional = (baseTpl.sections || DHI_TEMPLATE).filter(s => s.optional && !activeNames.has(s.name));
       const mainSecs = state.draft.sections.map((s, idx) => ({
         num: String(idx + 1),
@@ -5565,6 +5577,7 @@ For every item:
     }
 
     function dhiRenderPropInfoAndContactsHTML(pi) {
+      if (!pi || typeof pi !== 'object' || !state.draft) return '';
       return `
           <!-- Property Info Card (Full Address, MLS, Cover Photo, Building Type, In Attendance) -->
           <div class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
@@ -5817,8 +5830,8 @@ For every item:
       if (!confirm('Delete this local blank scratchpad inspection?')) return;
       await idbDelete('drafts', scratchId).catch(() => {});
       state.inspections = (state.inspections || []).filter(i => i.id !== scratchId);
-      if (localStorage.getItem('dhi_field_active_insp_id') === scratchId) {
-        localStorage.removeItem('dhi_field_active_insp_id');
+      if (dhiFieldLsGet('dhi_field_active_insp_id') === scratchId) {
+        dhiFieldLsRemove('dhi_field_active_insp_id');
       }
       render();
       toast('Scratchpad deleted.');
@@ -6119,8 +6132,8 @@ For every item:
     function exportActiveDraftJson() {
       if (state.draft && state.activeId) {
         try {
-          localStorage.setItem('dhi_field_active_insp_id', state.activeId);
-          localStorage.setItem('dhi_field_active_sec', String(state.activeSecIdx || 0));
+          dhiFieldLsSet('dhi_field_active_insp_id', state.activeId);
+          dhiFieldLsSet('dhi_field_active_sec', String(state.activeSecIdx || 0));
         } catch (_e) {}
       }
       if (!state.draft) { toast('Open an inspection first.'); return; }
@@ -6981,6 +6994,7 @@ For every item:
     }
 
     function renderPhotoQABoxHTML(secIdx, itemIdx, qa) {
+      if (!qa || typeof qa !== 'object') return '';
       return `
         <div class="rounded-xl border-2 border-indigo-300 bg-indigo-50/70 p-3 space-y-2.5 text-xs">
           <div class="flex items-start justify-between gap-2">

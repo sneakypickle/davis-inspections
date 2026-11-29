@@ -3646,7 +3646,10 @@
 
     function protoTotal(insp) {
       const list = (insp && Array.isArray(insp.services)) ? insp.services : [];
-      return Math.max(0, list.reduce((s, x) => s + (Number(x && x.price) || 0), 0));
+      return Math.max(0, list.reduce((s, x) => {
+        const v = Number(x && x.price);
+        return s + (Number.isFinite(v) ? v : 0);
+      }, 0));
     }
 
     function dhiSyncMainHeaderSticky() {
@@ -4236,9 +4239,9 @@
     }
 
     function dhiSplitFullName(fullName, firstName, lastName) {
-      let fn = (firstName || '').trim();
-      let ln = (lastName || '').trim();
-      const raw = (fullName || '').trim();
+      let fn = String(firstName == null ? '' : firstName).trim();
+      let ln = String(lastName == null ? '' : lastName).trim();
+      const raw = String(fullName == null ? '' : fullName).trim();
       const splitTokens = (str) => {
         const parts = String(str || '').trim().split(/\s+/).filter(Boolean);
         if (parts.length <= 1) return { firstName: parts[0] || '', lastName: '' };
@@ -13756,8 +13759,19 @@ async function protoSavePersonEdit() {
 
     // Live ESIGN SHA-256 hash generator
     async function dhiHashAgreement(text) {
-      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const str = String(text == null ? '' : text);
+      if (typeof crypto !== 'undefined' && crypto && crypto.subtle && typeof crypto.subtle.digest === 'function') {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Deterministic FNV-1a 64-bit fallback for restricted/non-HTTPS webviews
+      let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ (c + i), 0x01000193);
+      }
+      return ('fallback-' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'));
     }
   
 
