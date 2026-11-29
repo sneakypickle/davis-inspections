@@ -8,7 +8,8 @@
   <link rel="manifest" href="./field-manifest.json" />
   <link rel="icon" type="image/png" href="./dhi_favicon_badge.png" />
   <title>DHI Field &amp; Report Editor | Davis Home Inspections</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="apple-touch-icon" href="./dhi_favicon_badge.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -622,7 +623,31 @@ For every item:
       if (!state.draft) return;
       state.draft.updatedAt = new Date().toISOString();
       state.draft.dirty = true;
-      await idbPut('drafts', state.draft);
+      try {
+        await idbPut('drafts', state.draft);
+      } catch (err) {
+        const isQuota = err && (err.name === 'QuotaExceededError' || String(err).includes('Quota'));
+        if (isQuota) {
+          try {
+            const bks = await idbGetAll('backups');
+            for (const b of bks) { if (b && b.backupId) await idbDelete('backups', b.backupId).catch(() => {}); }
+            const drs = await idbGetAll('drafts');
+            for (const d of drs) {
+              if (d && d.inspectionId && d.inspectionId !== state.draft.inspectionId && !d.dirty && !String(d.inspectionId).startsWith('local-scratch-')) {
+                await idbDelete('drafts', d.inspectionId).catch(() => {});
+              }
+            }
+            await idbPut('drafts', state.draft);
+            toast('Device storage was full; cleared old cached copies and saved your draft.');
+          } catch (_e2) {
+            toast('Device storage is full! Sync to cloud now or free space on your device.');
+            return;
+          }
+        } else {
+          console.warn('Local draft save error:', err);
+          return;
+        }
+      }
       const badge = document.getElementById('hdrBackupBadge');
       if (badge) badge.textContent = 'Saved Locally ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       if (!silent) toast('Saved locally on device.');
@@ -3518,6 +3543,7 @@ For every item:
     }
 
     async function generateAINarrative(secIdx, itemIdx) {
+      const targetInspId = state.draft && state.draft.inspectionId;
       const sec = state.draft.sections[secIdx];
       const it = sec.items[itemIdx];
       if (!it.roughNotes.trim() && !(it.photos && it.photos.length)) {
@@ -3588,6 +3614,7 @@ For every item:
         }
         if (data && data.error) throw new Error(data.error);
         if (data && data.narrative) {
+          if (!state.draft || state.draft.inspectionId !== targetInspId) return;
           it.narrative = data.narrative;
           if (window.innerWidth >= 768) {
             state.aiExpandedItems = state.aiExpandedItems || {};

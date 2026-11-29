@@ -3,7 +3,7 @@
 // if the browser reloads in a zero-signal basement or rural property.
 // Never intercepts Supabase API/storage requests or non-GET requests.
 
-const CACHE_NAME = 'dhi-field-shell-v2.0.34-ai';
+const CACHE_NAME = 'dhi-field-shell-v2.0.35-ai';
 const SHELL_URLS = [
   './inspect.html',
   './field-manifest.json',
@@ -45,6 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   // Never intercept Supabase backend, weather APIs, or external lookups
   if (url.hostname.endsWith('supabase.co') || url.hostname.includes('weather.gov') || url.hostname.includes('open-meteo.com')) {
     return;
