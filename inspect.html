@@ -7158,7 +7158,7 @@ For every item:
       if (fieldOfflineSyncRunning || !navigator.onLine || !sb) return;
       fieldOfflineSyncRunning = true;
       try {
-        const limit = window.innerWidth < 768 ? 5 : 25;
+        const limit = window.innerWidth < 768 ? 5 : 15;
         const cloudInsps = (state.inspections || [])
           .filter(i => i && i.id && !String(i.id).startsWith('local-scratch-') && !i._isScratchpad)
           .slice()

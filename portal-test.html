@@ -86,6 +86,11 @@
     body.dhi-admin-dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
     body.dhi-admin-dark ::-webkit-scrollbar-corner { background: #0f172a; }
     body.dhi-admin-dark #mainSiteHeader { background-color: #162032 !important; border-color: #334155 !important; }
+    body.dhi-admin-dark .nav-btn.active,
+    body.dhi-admin-dark #nav-portal,
+    body.dhi-admin-dark #nav-portal-mobile { background-color: #1e293b !important; color: #f1f5f9 !important; border: 1px solid #334155 !important; }
+    body.dhi-admin-dark #nav-portal:hover,
+    body.dhi-admin-dark #nav-portal-mobile:hover { background-color: #334155 !important; color: #ffffff !important; }
     body.dhi-admin-dark #dhiMobileNavDrawer { background-color: #1e293b !important; border-color: #334155 !important; }
     body.dhi-admin-dark footer { background-color: #162032 !important; border-color: #334155 !important; }
     body.dhi-admin-dark .bg-white { background-color: #1e293b !important; }
@@ -14812,7 +14817,7 @@
       }
       const btn = document.getElementById('dhiCacheOfflineBtn');
       const isMobile = window.innerWidth < 768;
-      const photoReportLimit = isMobile ? 5 : 15;
+      const reportLimit = isMobile ? 5 : 15;
       dhiOfflineCacheBusy = true;
       if (btn) { btn.disabled = true; btn.textContent = 'Caching reports...'; }
       try {
@@ -14820,7 +14825,7 @@
           .filter(i => !i.isDemo)
           .slice()
           .sort((a, b) => dhiParseInspDateMs(b.date, b.createdAt) - dhiParseInspDateMs(a.date, a.createdAt));
-        const recent = sorted.slice(0, 25);
+        const recent = sorted.slice(0, reportLimit);
         await dhiSaveAdminOfflineCache('recent_inspections', recent);
 
         const ids = recent.map(i => i.id).filter(Boolean);
@@ -14843,11 +14848,10 @@
           await dhiSaveAdminOfflineCache('recent_report_bodies', byId);
         }
 
-        // Cache compressed cover + finding photos for the newest N reports (5 mobile / 15 desktop)
-        const photoCache = {};
-        const photoTargets = recent.slice(0, photoReportLimit);
+        // Smart incremental photo caching: reuse already-cached photos, only download missing ones, drop rotated-off photos
+        const existingPhotos = (await dhiLoadAdminOfflineCache('recent_report_photos')) || {};
         const pathSet = new Set();
-        photoTargets.forEach(insp => {
+        recent.forEach(insp => {
           const cp = insp.propertyInfo && insp.propertyInfo.coverPhotoPath;
           if (cp) pathSet.add(cp);
           const fList = (byId[insp.id] && byId[insp.id].findings) || [];
@@ -14862,12 +14866,23 @@
           });
         });
 
-        const allPaths = Array.from(pathSet);
-        let cachedPhotoCount = 0;
-        if (allPaths.length) {
-          if (btn) btn.textContent = `Caching photos (0/${allPaths.length})...`;
-          for (let i = 0; i < allPaths.length; i += 40) {
-            const batch = allPaths.slice(i, i + 40);
+        const photoCache = {};
+        const missingPaths = [];
+        let reusedCount = 0;
+        for (const p of pathSet) {
+          if (existingPhotos[p]) {
+            photoCache[p] = existingPhotos[p];
+            reusedCount++;
+          } else {
+            missingPaths.push(p);
+          }
+        }
+
+        let newlyDownloaded = 0;
+        if (missingPaths.length) {
+          if (btn) btn.textContent = `Caching photos (0/${missingPaths.length})...`;
+          for (let i = 0; i < missingPaths.length; i += 40) {
+            const batch = missingPaths.slice(i, i + 40);
             try {
               const { data: signed } = await dhiSupabase.storage.from('reports').createSignedUrls(batch, 600);
               if (Array.isArray(signed)) {
@@ -14876,10 +14891,10 @@
                   const dataUrl = await dhiCompressImageUrlToDataUrl(s.signedUrl, 720, 0.62);
                   if (dataUrl) {
                     photoCache[s.path] = dataUrl;
-                    cachedPhotoCount++;
+                    newlyDownloaded++;
                   }
-                  if (btn && cachedPhotoCount % 5 === 0) {
-                    btn.textContent = `Caching photos (${cachedPhotoCount}/${allPaths.length})...`;
+                  if (btn && newlyDownloaded % 5 === 0) {
+                    btn.textContent = `Caching photos (${newlyDownloaded}/${missingPaths.length})...`;
                   }
                 }
               }
@@ -14893,7 +14908,11 @@
           if (sig) localStorage.setItem('dhi_admin_offline_last_sig', sig);
         } catch (_e) {}
         if (protoState.adminTab === 'status') renderProtoPortal();
-        protoToastMsg(`${isAuto ? 'Auto-cached' : 'Cached'} ${recent.length} recent reports (${photoTargets.length} with ${cachedPhotoCount} offline photos).`);
+        const totalPhotos = reusedCount + newlyDownloaded;
+        const detail = newlyDownloaded > 0
+          ? `${newlyDownloaded} new photo${newlyDownloaded === 1 ? '' : 's'} downloaded, ${reusedCount} reused`
+          : `all ${totalPhotos} photo${totalPhotos === 1 ? '' : 's'} already cached`;
+        protoToastMsg(`${isAuto ? 'Auto-cached' : 'Cached'} ${recent.length} newest reports (${detail}).`);
       } catch (err) {
         if (!isAuto) protoToastMsg('Offline cache error: ' + (err.message || err));
       } finally {
