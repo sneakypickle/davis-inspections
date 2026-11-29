@@ -891,9 +891,11 @@ For every item:
             }
             if (d && d.inspectionId && !liveIds.has(d.inspectionId)) {
               await idbDelete('drafts', d.inspectionId).catch(() => {});
-              if (localStorage.getItem('dhi_field_active_insp_id') === d.inspectionId) {
-                localStorage.removeItem('dhi_field_active_insp_id');
-              }
+              try {
+                if (localStorage.getItem('dhi_field_active_insp_id') === d.inspectionId) {
+                  localStorage.removeItem('dhi_field_active_insp_id');
+                }
+              } catch (_e) {}
             }
           }
         } else {
@@ -3543,6 +3545,7 @@ For every item:
     }
 
     async function generateAINarrative(secIdx, itemIdx) {
+      if (!navigator.onLine) { toast('Offline: connect to internet to use AI narrative generation.'); return; }
       const targetInspId = state.draft && state.draft.inspectionId;
       const sec = state.draft.sections[secIdx];
       const it = sec.items[itemIdx];

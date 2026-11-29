@@ -1331,7 +1331,7 @@
     <!-- ================================================================= -->
         <div id="page-portal" class="hidden w-full">
       <div id="protoPortalRoot" class="w-full space-y-6"></div>
-      <div id="protoToast" title="Click to dismiss" class="hidden fixed bottom-5 right-5 z-[9999] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg cursor-pointer select-none"></div>
+      <div id="protoToast" title="Click to dismiss" class="no-print hidden fixed bottom-5 right-5 z-[9999] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg cursor-pointer select-none"></div>
     </div>
     </div>
 
@@ -4227,6 +4227,7 @@
       protoState.authUser = null;
       protoState.role = 'login';
       document.body.classList.remove('dhi-admin-dark');
+      protoState.inspections = []; protoState.agents = []; protoState.customers = []; protoState.requests = []; protoState.findings = []; protoState.viewingReport = false;
       protoState.viewingReport = false;
       protoState.magicLinkSentTo = '';
       protoState.authErrorMsg = '';
@@ -5667,7 +5668,11 @@
       if (firstInput) firstInput.focus();
     }
 
-    async function dhiSaveEditInspModal() {
+        let dhiSavingEditInsp = false;
+async function dhiSaveEditInspModal() {
+      if (dhiSavingEditInsp) return;
+      dhiSavingEditInsp = true;
+      setTimeout(() => { dhiSavingEditInsp = false; }, 12000);
       const insp = (protoState.inspections || []).find(i => i.id === dhiEditingInspId);
       if (!insp) return;
       const street = (document.getElementById('editInspStreet')?.value || '').trim();
@@ -5815,6 +5820,7 @@
       insp.coverPhotoPath = mergedPropInfo.coverPhotoPath || '';
       insp.coverPhotoUrl = nextCoverUrl;
       dhiRememberAddrHistory({ city, state: stateVal, county, zip });
+      dhiSavingEditInsp = false;
       dhiCloseEditInspModal();
       renderProtoPortal();
       protoToastMsg(newlyEmailedCount > 0
@@ -6590,7 +6596,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-base sm:text-lg font-extrabold text-slate-900">System Health &amp; API Status</h2>
-                <p class="text-xs text-slate-500">Live zero-cost checks across AI models, Helcim payments, Supabase, email, address lookup, Google Photos, and GitHub Pages.${sh.lastRunAt ? ' Last checked: ' + escapeHtml(new Date(sh.lastRunAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })) : ''}${(() => { try { const lc = localStorage.getItem('dhi_admin_offline_last_cached_at'); return lc ? (' &bull; Last offline cache: ' + escapeHtml(new Date(lc).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))) : ''; } catch (_e) { return ''; } })()}</p>
+                <p class="text-xs text-slate-500">Live zero-cost checks across AI models, Helcim payments, Supabase, email, address lookup, Google Photos, and GitHub Pages.${sh.lastRunAt ? ' Last checked: ' + escapeHtml(new Date(sh.lastRunAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' })) : ''}${(() => { try { const lc = localStorage.getItem('dhi_admin_offline_last_cached_at'); const dt = lc ? new Date(lc) : null; return (dt && !isNaN(dt.getTime())) ? (' &bull; Last offline cache: ' + escapeHtml(dt.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))) : ''; } catch (_e) { return ''; } })()}</p>
               </div>
               <div class="w-full sm:w-auto flex flex-wrap items-center gap-2">
                 <button type="button" onclick="dhiOpenOfflineReportsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">View Offline Cache (PDF)</button>
@@ -10622,7 +10628,8 @@
       if (box) box.classList.add('hidden');
     }
 
-    function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
+        let dhiAddrAcSeq = 0;
+function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       clearTimeout(dhiAddrAutocompleteTimers[ctxKey]);
       const val = String(rawVal || '').trim();
       const box = document.getElementById('dhiAddrSug-' + ctxKey);
@@ -13669,7 +13676,11 @@
       }
     }
 
-    async function protoSavePersonEdit() {
+        let dhiSavingPersonEdit = false;
+async function protoSavePersonEdit() {
+      if (dhiSavingPersonEdit) return;
+      dhiSavingPersonEdit = true;
+      setTimeout(() => { dhiSavingPersonEdit = false; }, 12000);
       if (!protoEditingPerson) return;
       const { type, origEmail, id } = protoEditingPerson;
       const firstName = (document.getElementById('protoPersonEditFirstName')?.value || '').trim();
@@ -13679,6 +13690,7 @@
       const phone = (document.getElementById('protoPersonEditPhone')?.value || '').trim();
       const brokerage = (document.getElementById('protoPersonEditBrokerage')?.value || '').trim();
       if (!name || !email) {
+        dhiSavingPersonEdit = false;
         protoToastMsg('First or last name and email are required.');
         return;
       }
@@ -13717,9 +13729,13 @@
             if (!migErr && migData && migData.ok) {
               (protoState.inspections || []).forEach(i => {
                 if ((i.agentEmail || '').toLowerCase() === origEmail) i.agentEmail = email;
-                if (i.propertyInfo && Array.isArray(i.propertyInfo.additionalAgents)) {
-                  i.propertyInfo.additionalAgents.forEach(a => {
-                    if (a && (a.email || '').toLowerCase() === origEmail) a.email = email;
+                if (i.propertyInfo) {
+                  ['agents', 'additionalAgents'].forEach(k => {
+                    if (Array.isArray(i.propertyInfo[k])) {
+                      i.propertyInfo[k].forEach(a => {
+                        if (a && (a.email || '').toLowerCase() === origEmail) a.email = email;
+                      });
+                    }
                   });
                 }
               });
@@ -13732,6 +13748,7 @@
           }
         }
       }
+      dhiSavingPersonEdit = false;
       protoClosePersonModal();
       renderProtoPortal();
       protoToastMsg((type === 'agent' ? 'Agent' : 'Customer') + ' updated & synced' + migratedNote + '.');
@@ -14030,9 +14047,10 @@
       };
 
       const timed = async (fn) => {
+        const withTimeout = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out after 12s")), 12000))]);
         const t0 = performance.now();
         try {
-          const res = await fn();
+          const res = await withTimeout(fn());
           return { ok: true, res, ms: Math.round(performance.now() - t0) };
         } catch (err) {
           return { ok: false, err, ms: Math.round(performance.now() - t0) };
