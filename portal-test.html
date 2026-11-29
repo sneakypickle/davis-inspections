@@ -4231,23 +4231,31 @@
       let fn = (firstName || '').trim();
       let ln = (lastName || '').trim();
       const raw = (fullName || '').trim();
-      // If a couple name was previously split as fn="Darrin", ln="& Beth Hargrove", re-join before splitting cleanly
-      if (fn && /^(&|and\b)/i.test(ln)) {
-        const merged = (fn + ' ' + ln).trim().split(/\s+/);
-        if (merged.length >= 2) {
-          ln = merged.pop();
-          fn = merged.join(' ');
+      const splitTokens = (str) => {
+        const parts = String(str || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length <= 1) return { firstName: parts[0] || '', lastName: '' };
+        if (parts.length === 2) return { firstName: parts[0], lastName: parts[1] };
+        const suffixRe = /^(jr\.?|sr\.?|ii|iii|iv|v|md|phd|esq\.?)$/i;
+        const prefixRe = /^(van|von|de|del|della|der|den|la|le|st\.?|saint|san|santa|di|da|dos|das|mc|mac|o'|el|al)$/i;
+        const lastParts = [];
+        if (parts.length >= 3 && suffixRe.test(parts[parts.length - 1])) {
+          lastParts.unshift(parts.pop());
         }
+        lastParts.unshift(parts.pop());
+        while (parts.length > 1 && prefixRe.test(parts[parts.length - 1])) {
+          lastParts.unshift(parts.pop());
+        }
+        return { firstName: parts.join(' '), lastName: lastParts.join(' ') };
+      };
+      // Repair previously mis-split couple names ("Darrin" / "& Beth Hargrove") or middle initial stuck in lastName ("John" / "A. Smith")
+      if (fn && ln && (/^(&|and\b)/i.test(ln) || /^[A-Za-z]\.?\s+\S/.test(ln))) {
+        const fixed = splitTokens(fn + ' ' + ln);
+        fn = fixed.firstName;
+        ln = fixed.lastName;
       } else if (!fn && !ln && raw) {
-        const parts = raw.split(/\s+/);
-        if (parts.length > 2 && /(&|\band\b)/i.test(raw)) {
-          // Couple with shared last name: "Darrin & Beth Hargrove" -> first="Darrin & Beth", last="Hargrove"
-          ln = parts.pop();
-          fn = parts.join(' ');
-        } else {
-          fn = parts[0] || '';
-          ln = parts.slice(1).join(' ');
-        }
+        const fixed = splitTokens(raw);
+        fn = fixed.firstName;
+        ln = fixed.lastName;
       }
       const combined = (fn + ' ' + ln).trim() || raw;
       return { firstName: fn, lastName: ln, name: combined };
@@ -7029,7 +7037,7 @@
         const categories = ['Base Inspections', 'Testing & Ancillaries', 'Surcharges & Fees', 'Discounts'];
         const activeCat = protoState.serviceCatalogCat || 'Base Inspections';
         const catTabsHTML = categories.map(cat => `
-          <button type="button" onclick="protoSaveNewInspDraftInputs(); protoState.serviceCatalogCat='${cat}'; renderProtoPortal();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${activeCat === cat ? 'bg-davis-navy text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${cat}</button>
+          <button type="button" onclick="protoSaveNewInspDraftInputs(); protoState.serviceCatalogCat='${escapeHtml(String(cat).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}'; renderProtoPortal();" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${activeCat === cat ? 'bg-davis-navy text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${cat}</button>
         `).join('');
 
         const catalogPillsHTML = (protoState.serviceCatalog || [])
@@ -11556,7 +11564,7 @@
       `)).join('');
 
       const collabPills = Object.keys(COLLAB_COLORS).map(name => `
-        <button type="button" onclick="protoState.activeCollaborator='${name}'; renderProtoPortal();" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${protoState.activeCollaborator === name ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">
+        <button type="button" onclick="protoState.activeCollaborator='${escapeHtml(String(name).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}'; renderProtoPortal();" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${protoState.activeCollaborator === name ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">
           <span class="w-2 h-2 rounded-full" style="background:${COLLAB_COLORS[name]}"></span>
           ${name}
         </button>

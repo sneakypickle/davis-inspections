@@ -3,7 +3,7 @@
 // if the browser reloads in a zero-signal basement or rural property.
 // Never intercepts Supabase API/storage requests or non-GET requests.
 
-const CACHE_NAME = 'dhi-field-shell-v2.0.31-ai';
+const CACHE_NAME = 'dhi-field-shell-v2.0.32-ai';
 const SHELL_URLS = [
   './inspect.html',
   './field-manifest.json',
@@ -13,6 +13,7 @@ const SHELL_URLS = [
   'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
   './dhi_favicon_badge.png',
   'https://cdn.tailwindcss.com',
+  'https://cdn.tailwindcss.com/3.4.17',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js',
   'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'
 ];

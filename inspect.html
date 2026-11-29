@@ -1496,12 +1496,31 @@ For every item:
     // =========================================================================
     function splitNameParts(full, first, last) {
       let f = (first || '').trim(), l = (last || '').trim();
-      if (!f && !l && full) {
-        const parts = String(full).trim().split(/\s+/);
-        f = parts[0] || '';
-        l = parts.slice(1).join(' ');
+      const raw = (full || '').trim();
+      const splitTokens = (str) => {
+        const parts = String(str || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length <= 1) return { first: parts[0] || '', last: '' };
+        if (parts.length === 2) return { first: parts[0], last: parts[1] };
+        const suffixRe = /^(jr\.?|sr\.?|ii|iii|iv|v|md|phd|esq\.?)$/i;
+        const prefixRe = /^(van|von|de|del|della|der|den|la|le|st\.?|saint|san|santa|di|da|dos|das|mc|mac|o'|el|al)$/i;
+        const lastParts = [];
+        if (parts.length >= 3 && suffixRe.test(parts[parts.length - 1])) {
+          lastParts.unshift(parts.pop());
+        }
+        lastParts.unshift(parts.pop());
+        while (parts.length > 1 && prefixRe.test(parts[parts.length - 1])) {
+          lastParts.unshift(parts.pop());
+        }
+        return { first: parts.join(' '), last: lastParts.join(' ') };
+      };
+      if (f && l && (/^(&|and\b)/i.test(l) || /^[A-Za-z]\.?\s+\S/.test(l))) {
+        const fixed = splitTokens(f + ' ' + l);
+        f = fixed.first; l = fixed.last;
+      } else if (!f && !l && raw) {
+        const fixed = splitTokens(raw);
+        f = fixed.first; l = fixed.last;
       }
-      return { first: f, last: l, full: (f + ' ' + l).trim() || (full || '').trim() };
+      return { first: f, last: l, full: (f + ' ' + l).trim() || raw };
     }
 
     function parseAddressString(raw) {
@@ -3377,7 +3396,7 @@ For every item:
         if (!file) return;
         const maxBytes = 45 * 1024 * 1024;
         if (file.size > maxBytes) {
-          toast('Video is ' + (file.size / (1024 * 1024)).toFixed(1) + ' MB. Keep clips under 45 MB (10–20 sec at 1080p or lower) while on Supabase Free tier.');
+          toast('Video is ' + (file.size / (1024 * 1024)).toFixed(1) + ' MB. Keep clips under 45 MB (10 to 20 sec at 1080p or lower) while on Supabase Free tier.');
           return;
         }
         toast('Adding video clip...');
