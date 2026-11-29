@@ -5488,6 +5488,17 @@
               `).join('')}
             </div>
           </div>
+          <div class="border-t border-slate-200 pt-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-800">Paper / In-Person Agreement</span>
+              <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${insp.agreementSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${insp.agreementSigned ? ('Signed' + (insp.signedName ? ': ' + escapeHtml(insp.signedName) : '')) : 'Not Signed Yet'}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="dhiPrintBlankAgreementPDF('${insp.id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-[11px] font-bold transition">Print Blank Agreement (PDF)</button>
+              <button type="button" onclick="dhiMarkAgreementSignedPaper('${insp.id}')" class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold transition">${insp.agreementSigned ? 'Update Paper Signature' : 'Mark Signed (Paper)'}</button>
+              <button type="button" onclick="dhiUploadSignedPaperAgreement('${insp.id}')" class="px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-[11px] font-bold transition">Upload Signed Copy</button>
+            </div>
+          </div>
         `;
       };
       window._dhiRefreshEditLines = () => {
@@ -10286,7 +10297,7 @@
         }
         protoToastMsg('Report deleted.');
       } else if (type === 'agent') {
-        protoState.agents = (protoState.agents || []).filter(a => !((id && a.id === id) || (email && a.email === email)));
+        protoState.agents = (protoState.agents || []).filter(a => !((id && a.id === id) || (email && (a.email || '').toLowerCase() === email.toLowerCase())));
         if (dhiSupabase) {
           try {
             if (id && !String(id).startsWith('ag-')) await dhiSupabase.from('agents').delete().eq('id', id);
@@ -10295,7 +10306,7 @@
         }
         protoToastMsg('Agent removed from directory.');
       } else if (type === 'customer') {
-        protoState.customers = (protoState.customers || []).filter(c => !((id && c.id === id) || (email && c.email === email)));
+        protoState.customers = (protoState.customers || []).filter(c => !((id && c.id === id) || (email && (c.email || '').toLowerCase() === email.toLowerCase())));
         if (dhiSupabase) {
           try {
             if (id && !String(id).startsWith('cu-')) await dhiSupabase.from('customers').delete().eq('id', id);
@@ -13539,10 +13550,11 @@
       document.getElementById('protoPersonModal').classList.remove('hidden');
     }
 
-    function protoOpenPersonModal(type, email) {
-      const targetEmail = (email || '').toLowerCase();
+    function protoOpenPersonModal(type, email, personIdOpt) {
+      const targetEmail = (email || '').trim().toLowerCase();
       const list = type === 'agent' ? (protoState.agents || []) : (protoState.customers || []);
-      const person = list.find(x => (x.email || '').toLowerCase() === targetEmail);
+      const person = (personIdOpt ? list.find(x => x.id === personIdOpt) : null)
+        || list.find(x => (x.email || '').trim().toLowerCase() === targetEmail);
       if (!person) return;
       protoEditingPerson = { type, origEmail: targetEmail, id: person.id || '' };
       document.getElementById('protoPersonModalType').textContent = type === 'agent' ? 'Agent Directory' : 'Customer Directory';
@@ -13573,12 +13585,9 @@
       }
 
       // Associated reports (street number + street name only, clickable straight to report)
-      const matching = (protoState.inspections || []).filter(i => {
-        if (i.isDemo) return false;
-        return type === 'agent'
-          ? (i.agentEmail || '').toLowerCase() === targetEmail
-          : ((i.clientEmail || i.buyerEmail || '').toLowerCase() === targetEmail);
-      }).sort((a, b) => dhiParseInspDateMs(b.date, b.createdAt) - dhiParseInspDateMs(a.date, a.createdAt));
+      const matching = (protoState.inspections || [])
+        .filter(i => dhiInspMatchesPerson(i, type, targetEmail, sp.name))
+        .sort((a, b) => dhiParseInspDateMs(b.date, b.createdAt) - dhiParseInspDateMs(a.date, a.createdAt));
       const reportsEl = document.getElementById('protoPersonReportsList');
       if (matching.length) {
         reportsEl.innerHTML = matching.map(i => {
@@ -15098,6 +15107,183 @@
         w.document.close();
         w.document.title = cleanTitle;
       }
+    }
+
+
+    // =========================================================================
+    // v2.0.33-ai: PAPER / IN-PERSON AGREEMENT (PRINT BLANK PDF, MARK SIGNED, UPLOAD SCAN)
+    // =========================================================================
+    function dhiPrintBlankAgreementPDF(inspId) {
+      const insp = (protoState.inspections || []).find(i => i.id === inspId);
+      if (!insp) { protoToastMsg('Inspection not found.'); return; }
+      const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c] || c));
+      const addr = insp.address || 'Property Address';
+      const client = insp.clientName || insp.customerName || '______________________________';
+      const dt = insp.date || '______________________';
+      const items = Array.isArray(insp.services) ? insp.services : [];
+      const total = protoTotal(insp);
+      const logoSrc = document.querySelector('#logoHomeBtn img')?.getAttribute('src') || '';
+      const itemsRows = items.length
+        ? items.map(s => `<tr><td style="padding:3.5px 7px;border-bottom:1px solid #e2e8f0;">${esc(s.name || 'Service')}</td><td style="padding:3.5px 7px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">$${(Number(s.unitPrice ?? s.price ?? 0) * Number(s.qty ?? 1)).toFixed(2)}</td></tr>`).join('')
+        : '<tr><td style="padding:3.5px 7px;">Home Inspection Services</td><td style="padding:3.5px 7px;text-align:right;font-weight:700;">$' + total.toFixed(2) + '</td></tr>';
+      const clausesHtml = (typeof DHI_AGREEMENT_CLAUSES !== 'undefined' && Array.isArray(DHI_AGREEMENT_CLAUSES))
+        ? DHI_AGREEMENT_CLAUSES.map(c => `<p style="margin:0 0 5px 0;font-size:9.6px;line-height:1.36;color:#1e293b;">${esc(c)}</p>`).join('')
+        : '';
+      const cleanTitle = ('Inspection Agreement - ' + addr).replace(/[\\/:*?"<>|]/g, '').trim();
+
+      const fullHtml = `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${esc(cleanTitle)}</title>
+        <style>
+          @page { size: letter; margin: 0.35in 0.4in; }
+          * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+          body { margin: 0; padding: 16px 14px; background: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; color: #1e293b; }
+          .page { max-width: 800px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; }
+          .toolbar { max-width: 800px; margin: 0 auto 10px auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+          @media print { body { background: #ffffff; padding: 0; } .noprint { display: none !important; } .page { border: none; border-radius: 0; padding: 0; max-width: none; } }
+        </style>
+      </head><body>
+        <div class="toolbar noprint">
+          <span style="font-size:12px;font-weight:700;color:#475569;">Printable Pre-Inspection Agreement (2-Page In-Person Signature Copy)</span>
+          <button onclick="document.title=${JSON.stringify(cleanTitle)};window.print()" style="background:#004677;color:#ffffff;border:none;padding:9px 18px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">Print / Save as PDF</button>
+        </div>
+        <div class="page">
+          <div style="border-bottom:2.5px solid #004677;padding-bottom:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${logoSrc ? `<img src="${logoSrc}" alt="Davis Home Inspections, LLC" style="height:44px;width:auto;object-fit:contain;" />` : ''}
+              <div>
+                <div style="font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#1B6CA8;">Davis Home Inspections, LLC</div>
+                <h1 style="margin:2px 0 0 0;font-size:17px;font-weight:900;color:#004677;line-height:1.1;">HOME INSPECTION AGREEMENT</h1>
+              </div>
+            </div>
+            <div style="font-size:10px;color:#475569;text-align:right;line-height:1.4;white-space:nowrap;">
+              <strong style="color:#0f172a;">Matt Davis</strong><br/>Matt@Davis-Inspections.com &bull; (719) 660-4724<br/>Colorado Springs, CO
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 11px;font-size:10.5px;margin-bottom:9px;">
+            <div><strong>Property Address:</strong> ${esc(addr)}</div>
+            <div><strong>Client Name:</strong> ${esc(client)}</div>
+            <div><strong>Inspection Date:</strong> ${esc(dt)}</div>
+            <div><strong>Total Fee:</strong> $${total.toFixed(2)}</div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:10px;border:1px solid #e2e8f0;">
+            <thead><tr style="background:#ebf4fa;color:#004677;"><th style="text-align:left;padding:4px 7px;">Selected Inspection Services</th><th style="text-align:right;padding:4px 7px;">Fee</th></tr></thead>
+            <tbody>${itemsRows}</tbody>
+            <tfoot><tr style="background:#f8fafc;"><td style="padding:4px 7px;font-weight:800;">Total Inspection Fee</td><td style="padding:4px 7px;text-align:right;font-weight:900;color:#004677;">$${total.toFixed(2)}</td></tr></tfoot>
+          </table>
+          <div style="margin-bottom:10px;">${clausesHtml}</div>
+          <div style="border-top:2px solid #004677;padding-top:10px;margin-top:8px;break-inside:avoid;">
+            <p style="margin:0 0 12px 0;font-size:10px;font-weight:700;color:#0f172a;">By signing below, Client acknowledges having read, understood, and agreed to all terms and conditions of this Inspection Agreement.</p>
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:14px;">
+              <div><div style="border-bottom:1.5px solid #334155;height:24px;"></div><div style="font-size:10px;color:#475569;margin-top:3px;font-weight:700;">Client Signature</div></div>
+              <div><div style="border-bottom:1.5px solid #334155;height:24px;"></div><div style="font-size:10px;color:#475569;margin-top:3px;font-weight:700;">Date</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+              <div><div style="border-bottom:1.5px solid #334155;height:22px;font-size:11px;padding-top:4px;">${esc(insp.clientName || insp.customerName || '')}</div><div style="font-size:10px;color:#475569;margin-top:3px;font-weight:700;">Printed Name</div></div>
+              <div><div style="border-bottom:1.5px solid #334155;height:22px;font-size:11px;padding-top:4px;">Matt Davis</div><div style="font-size:10px;color:#475569;margin-top:3px;font-weight:700;">Inspector (Davis Home Inspections, LLC)</div></div>
+            </div>
+          </div>
+        </div>
+      </body></html>`;
+
+      try {
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const w = window.open(blobUrl, '_blank');
+        if (!w) { protoToastMsg('Please allow popups to print the blank agreement.'); URL.revokeObjectURL(blobUrl); return; }
+        setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_e) {} }, 60000);
+      } catch (_e) {
+        const w = window.open('', '_blank', 'width=880,height=960');
+        if (!w) { protoToastMsg('Please allow popups to print the blank agreement.'); return; }
+        w.document.write(fullHtml);
+        w.document.close();
+        w.document.title = cleanTitle;
+      }
+    }
+
+    async function dhiMarkAgreementSignedPaper(inspId) {
+      const insp = (protoState.inspections || []).find(i => i.id === inspId);
+      if (!insp) return;
+      const defaultSigner = (insp.clientName || insp.customerName || 'Client').trim() + ' (Paper Copy)';
+      const signerInput = prompt('Enter signer name for this paper agreement:', insp.signedName || defaultSigner);
+      if (signerInput === null) return;
+      const signedName = signerInput.trim() || defaultSigner;
+      const signedAt = new Date().toISOString();
+      insp.agreementSigned = true;
+      insp.signedAt = signedAt;
+      insp.signedName = signedName;
+      insp.auditHash = insp.auditHash || 'PAPER-SIGNED';
+      if (dhiIsLiveSession() && dhiSupabase) {
+        try {
+          const { error } = await dhiSupabase.from('inspections').update({
+            agreement_signed: true,
+            signed_at: signedAt,
+            signed_name: signedName,
+            audit_hash: insp.auditHash
+          }).eq('id', inspId);
+          if (error) throw error;
+          if (typeof dhiFireActivityEvent === 'function') {
+            dhiFireActivityEvent(inspId, 'agreement_signed', 'Marked signed in person (paper copy) by ' + signedName);
+          }
+        } catch (err) {
+          protoToastMsg('Error saving paper signature: ' + (err.message || err));
+          return;
+        }
+      }
+      renderProtoPortal();
+      dhiOpenEditInspModal(inspId);
+      protoToastMsg('Agreement marked signed (paper copy) for ' + (insp.address || 'inspection') + '.');
+    }
+
+    function dhiUploadSignedPaperAgreement(inspId) {
+      const insp = (protoState.inspections || []).find(i => i.id === inspId);
+      if (!insp) return;
+      if (!dhiIsLiveSession() || !dhiSupabase) {
+        protoToastMsg('Sign in online to upload a signed agreement copy.');
+        return;
+      }
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.pdf,image/*';
+      inp.onchange = async () => {
+        const file = inp.files && inp.files[0];
+        if (!file) return;
+        protoToastMsg('Uploading signed agreement copy...');
+        try {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const storagePath = `agreements/${inspId}/${Date.now()}_${safeName}`;
+          const { error: upErr } = await dhiSupabase.storage.from('reports').upload(storagePath, file, { upsert: true });
+          if (upErr) throw upErr;
+          await dhiSupabase.from('inspection_documents').insert({
+            inspection_id: inspId,
+            doc_type: 'signed_agreement',
+            title: 'Signed Inspection Agreement (Paper Copy)',
+            storage_path: storagePath,
+            summary: 'Uploaded in-person signed paper agreement'
+          });
+          if (!insp.agreementSigned) {
+            const signedAt = new Date().toISOString();
+            const signedName = (insp.clientName || insp.customerName || 'Client').trim() + ' (Paper Copy)';
+            insp.agreementSigned = true;
+            insp.signedAt = signedAt;
+            insp.signedName = signedName;
+            insp.auditHash = insp.auditHash || 'PAPER-SIGNED';
+            await dhiSupabase.from('inspections').update({
+              agreement_signed: true,
+              signed_at: signedAt,
+              signed_name: signedName,
+              audit_hash: insp.auditHash
+            }).eq('id', inspId);
+          }
+          if (typeof dhiFireActivityEvent === 'function') {
+            dhiFireActivityEvent(inspId, 'agreement_signed', 'Uploaded signed paper agreement copy (' + file.name + ')');
+          }
+          renderProtoPortal();
+          dhiOpenEditInspModal(inspId);
+          protoToastMsg('Signed paper agreement uploaded and attached!');
+        } catch (err) {
+          protoToastMsg('Upload error: ' + (err.message || err));
+        }
+      };
+      inp.click();
     }
 
     function dhiToggleAgentEmailChangePanel(forceState) {
