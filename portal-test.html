@@ -11610,10 +11610,39 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       if (!allowMainTab && protoState.activeDocTab === 'main' && extraDocs.length) {
         protoState.activeDocTab = extraDocs[0].id;
       }
+      const allDocItems = (allowMainTab ? [{ id: 'main', label: 'Main Home Inspection', shortLabel: 'Home Inspection', isPdf: false }] : [])
+        .concat(extraDocs.map(d => ({ id: d.id, label: d.title, shortLabel: d.title, isPdf: true })));
+      const activeDocIdx = Math.max(0, allDocItems.findIndex(x => String(x.id) === String(protoState.activeDocTab)));
+      const activeDocItem = allDocItems[activeDocIdx] || { id: 'main', label: 'Main Home Inspection', shortLabel: 'Home Inspection', isPdf: false };
+      const mobileDocSwitcherHTML = allDocItems.length > 1
+        ? `<details id="dhiMobileDocDetails" class="relative sm:hidden flex-1 min-w-0">
+             <summary class="list-none cursor-pointer w-full px-2.5 py-1.5 rounded-lg bg-davis-navy text-white text-[11px] font-bold shadow-sm flex items-center justify-between gap-1.5 select-none">
+               <span class="truncate">${escapeHtml(activeDocItem.shortLabel)}${activeDocItem.isPdf ? ' (PDF)' : ''}</span>
+               <span class="inline-flex items-center gap-1 shrink-0">
+                 <span class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold leading-none">${activeDocIdx + 1}/${allDocItems.length}</span>
+                 <span>&#9662;</span>
+               </span>
+             </summary>
+             <div class="absolute left-0 mt-1.5 z-50 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white shadow-2xl p-1.5 space-y-0.5 text-xs">
+               <div class="px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Report Documents (${allDocItems.length})</div>
+               ${allDocItems.map(item => {
+                 const isActive = String(item.id) === String(protoState.activeDocTab);
+                 const safeId = escapeHtml(String(item.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+                 return `<button type="button" onclick="this.closest('details').open=false; dhiSwitchReportDocTab('${safeId}')" class="w-full text-left px-2.5 py-2 rounded-lg font-bold flex items-center justify-between gap-2 transition ${isActive ? 'bg-davis-navy text-white' : 'text-slate-700 hover:bg-slate-100'}">
+                   <span class="truncate">${escapeHtml(item.label)}${item.isPdf ? ' <span class=\"opacity-75 font-semibold\">(PDF)</span>' : ''}</span>
+                   ${isActive ? '<span class="text-[11px] shrink-0">&#10003;</span>' : ''}
+                 </button>`;
+               }).join('')}
+             </div>
+           </details>`
+        : `<div class="sm:hidden flex-1 min-w-0">
+             <span class="inline-flex items-center px-2.5 py-1.5 rounded-lg bg-davis-navy text-white text-[11px] font-bold shadow-sm truncate max-w-full">${escapeHtml(activeDocItem.shortLabel)}${activeDocItem.isPdf ? ' (PDF)' : ''}</span>
+           </div>`;
+
       const docTabs = (allowMainTab ? [
-        `<button type="button" onclick="dhiSwitchReportDocTab('main')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition shrink-0 whitespace-nowrap ${protoState.activeDocTab === 'main' ? 'bg-davis-navy text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}"><span class="hidden sm:inline">Main Home Inspection</span><span class="sm:hidden">Main Inspection</span></button>`
+        `<button type="button" onclick="dhiSwitchReportDocTab('main')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition shrink-0 whitespace-nowrap ${protoState.activeDocTab === 'main' ? 'bg-davis-navy text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Main Home Inspection</button>`
       ] : []).concat(extraDocs.map(d => `
-        <button type="button" onclick="dhiSwitchReportDocTab('${d.id}')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition shrink-0 whitespace-nowrap ${protoState.activeDocTab === d.id ? 'bg-davis-navy text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${d.title} <span class="opacity-75">(PDF)</span></button>
+        <button type="button" onclick="dhiSwitchReportDocTab('${d.id}')" class="px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition shrink-0 whitespace-nowrap ${protoState.activeDocTab === d.id ? 'bg-davis-navy text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${escapeHtml(d.title)} <span class="opacity-75">(PDF)</span></button>
       `)).join('');
 
       const collabPills = Object.keys(COLLAB_COLORS).map(name => `
@@ -11683,8 +11712,9 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             </div>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-emerald-200/80">
-            <div class="flex items-center gap-1.5 overflow-x-auto dhi-no-scrollbar min-w-0 flex-1 py-0.5">
-              <span class="hidden sm:inline text-[11px] font-bold text-emerald-900 uppercase mr-1 shrink-0">Documents:</span>
+            ${mobileDocSwitcherHTML}
+            <div class="hidden sm:flex items-center gap-1.5 overflow-x-auto dhi-no-scrollbar min-w-0 flex-1 py-0.5">
+              <span class="text-[11px] font-bold text-emerald-900 uppercase mr-1 shrink-0">Documents:</span>
               ${docTabs}
             </div>
             ${protoState.activeDocTab === 'main' && jumpSectionItemsHTML ? `
@@ -12003,14 +12033,20 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
 
       const coverPageHTML = `
         <div id="dhiReportCoverPage" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-5 py-3 bg-davis-navy text-white flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">${isPrelistingReport ? 'Pre-Listing Defects &amp; Observations List' : 'Home Inspection Report'}</div>
-              <div class="text-base font-extrabold tracking-tight">Davis Home Inspections, LLC${protoState.hideReportCover ? ' &bull; ' + escapeHtml(insp.address) : ''}</div>
+          <div class="px-4 sm:px-5 py-3 bg-davis-navy text-white space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+            <div class="flex items-start justify-between gap-2 sm:block">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">${isPrelistingReport ? 'Pre-Listing Defects &amp; Observations List' : 'Home Inspection Report'}</div>
+                <div class="text-base font-extrabold tracking-tight">Davis Home Inspections, LLC${protoState.hideReportCover ? ' &bull; ' + escapeHtml(insp.address) : ''}</div>
+              </div>
+              <button type="button" onclick="protoState.hideReportCover=!protoState.hideReportCover; renderProtoPortal();" class="sm:hidden no-print shrink-0 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition whitespace-nowrap">${protoState.hideReportCover ? 'Show Cover' : 'Hide Cover'}</button>
             </div>
-            <div class="flex items-center gap-3 text-[11px] text-sky-100">
-              <span>Matt Davis &bull; Matt@Davis-Inspections.com &bull; (719) 660-4724</span>
-              <button type="button" onclick="protoState.hideReportCover=!protoState.hideReportCover; renderProtoPortal();" class="no-print px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">${protoState.hideReportCover ? 'Show Cover' : 'Hide Cover'}</button>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-3 text-[11px] text-sky-100 leading-snug">
+              <div class="flex flex-wrap items-center gap-x-1.5 sm:inline">
+                <span class="whitespace-nowrap">Matt Davis</span><span class="opacity-70">&bull;</span><span class="whitespace-nowrap">(719) 660-4724</span><span class="hidden sm:inline opacity-70">&bull;</span><span class="hidden sm:inline whitespace-nowrap">Matt@Davis-Inspections.com</span>
+              </div>
+              <div class="sm:hidden text-sky-200 whitespace-nowrap">Matt@Davis-Inspections.com</div>
+              <button type="button" onclick="protoState.hideReportCover=!protoState.hideReportCover; renderProtoPortal();" class="hidden sm:inline-flex no-print shrink-0 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition whitespace-nowrap">${protoState.hideReportCover ? 'Show Cover' : 'Hide Cover'}</button>
             </div>
           </div>
           <div class="${protoState.hideReportCover ? 'hidden print:block' : ''} p-5">
