@@ -13694,22 +13694,18 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       document.getElementById('protoPersonEditPhone').value = person.phone || '';
       const brokWrap = document.getElementById('protoPersonBrokerageWrap');
       const invWrap = document.getElementById('protoAgentInviteWrap');
-      const invStatus = document.getElementById('protoAgentInviteStatus');
+      const revWrap = document.getElementById('protoCustomerReviewWrap');
       if (type === 'agent') {
         brokWrap.classList.remove('hidden');
         document.getElementById('protoPersonEditBrokerage').value = person.brokerage || '';
         if (invWrap) invWrap.classList.remove('hidden');
-        if (invStatus) {
-          let sentDate = '';
-          try {
-            const map = JSON.parse(localStorage.getItem('dhi_agent_invites_sent') || '{}');
-            sentDate = map[targetEmail] || '';
-          } catch (_e) {}
-          invStatus.textContent = sentDate ? ('Last invited: ' + sentDate) : 'Sends 1-click sign-in link, Google/password setup, and feature overview.';
-        }
+        if (revWrap) revWrap.classList.add('hidden');
+        dhiHydratePersonOutreachStatus('agent', person.email || targetEmail);
       } else {
         brokWrap.classList.add('hidden');
         if (invWrap) invWrap.classList.add('hidden');
+        if (revWrap) revWrap.classList.remove('hidden');
+        dhiHydratePersonOutreachStatus('customer', person.email || targetEmail);
       }
 
       // Associated reports (street number + street name only, clickable straight to report)
@@ -16418,8 +16414,7 @@ async function protoSavePersonEdit() {
 
     function dhiRenderFollowupPillHTML(insp) {
       if (!insp || !insp.reportNotified || insp.isDemo) return '';
-      const fu = dhiGetInspectionFollowupState(insp);
-      if (!fu) return '';
+      const fu = dhiGetInspectionFollowupState(insp) || { status: 'cancelled', sendAt: '', sentAt: '' };
       const safeId = escapeHtml(String(insp.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
       if (fu.status === 'sent') {
         const dt = fu.sentAt ? new Date(fu.sentAt) : null;
