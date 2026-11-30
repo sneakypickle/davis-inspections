@@ -3558,8 +3558,9 @@
       doc.setFont('helvetica', 'bold');
       doc.text('I have read, understand and agree to all the terms and conditions of this contract and to pay the fee listed above.', margin, y);
       y += 18;
-      if (insp.sigDataUrl) {
-        try { doc.addImage(insp.sigDataUrl, 'PNG', margin, y, 180, 48); } catch (e) {}
+      const sigImgData = insp.sigDataUrl || (insp.propertyInfo && insp.propertyInfo.buyerSigDataUrl) || '';
+      if (sigImgData) {
+        try { doc.addImage(sigImgData, 'PNG', margin, y, 180, 48); } catch (e) {}
       }
       y += 56;
       doc.setFont('helvetica', 'normal');
@@ -7642,7 +7643,7 @@ async function dhiSaveEditInspModal() {
                   </label>
                 </div>
                 ${protoState.convertingRequestId ? `<button type="button" onclick="dhiSaveChangesToRequest()" class="px-4 py-2.5 rounded-xl border border-davis-navy bg-white hover:bg-davis-light text-davis-navy text-xs font-bold transition">Save Changes to Request</button>` : ''}
-                <button type="button" id="dhiNewCreateInspBtn" onclick="protoCreateInspection()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Create Inspection &amp; Add to Google Calendar</button>
+                <button type="button" id="dhiNewCreateInspBtn" onclick="protoCreateInspection()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Create Inspection</button>
                 <span class="hidden sm:inline-block w-px h-6 bg-slate-300" aria-hidden="true"></span>
                 <button type="button" id="dhiNewCreateBookingLinkBtn" onclick="protoCreateInspection({ openBookingLink: true })" class="px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Create &amp; Send Booking Link</button>
               </div>
@@ -17785,7 +17786,8 @@ async function protoSavePersonEdit() {
             selectedAddonKeys: Array.from(st.selectedKeys),
             signerName,
             signedAt,
-            auditHash
+            auditHash,
+            sigDataUrl: st.sigDataUrl || ''
           }
         });
 
