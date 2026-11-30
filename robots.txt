@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /inspect.html
+Disallow: /portal-test.html
+Disallow: /*?view=portal*
+Disallow: /*?view=login*
+
+Sitemap: https://www.davis-inspections.com/sitemap.xml
