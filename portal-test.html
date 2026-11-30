@@ -7024,16 +7024,24 @@ async function dhiSaveEditInspModal() {
         const pagedCusts = filteredCusts.slice((cuPage - 1) * cuPageSize, cuPage * cuPageSize);
         const custRows = pagedCusts.map(c => {
           const sp = dhiSplitFullName(c.name, c.firstName, c.lastName);
+          const escEm = (c.email || '').replace(/'/g, "\\'");
+          const escFn = (sp.firstName || sp.name || '').replace(/'/g, "\\'");
+          const revSent = dhiGetPersonReviewSentAt(c);
+          const revBtnCls = revSent
+            ? 'px-2 py-1 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-[11px] font-bold text-emerald-800'
+            : 'px-2 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[11px] font-bold text-amber-900';
+          const revLbl = revSent ? 'Sent &#10003;' : 'Review';
           return `
-          <tr onclick="protoOpenPersonModal('customer', '${(c.email || '').replace(/'/g, "\\'")}')" class="border-t border-slate-100 hover:bg-sky-50/60 cursor-pointer transition">
-            <td class="py-2.5 pr-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.firstName || '—')}</td>
-            <td class="py-2.5 px-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.lastName || '—')}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-700">${escapeHtml(c.email)}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(c.phone || '—')}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(c.lastAddress ? c.lastAddress.split(',')[0].trim() : '—')}</td>
-            <td class="py-2.5 pl-2 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
-              <button type="button" onclick="protoOpenPersonModal('customer', '${(c.email || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-davis-navy text-slate-700 text-[11px] font-bold transition">Edit / Reports</button>
-              <button type="button" onclick="protoRequestDelete('customer', '${c.id || ''}', '${(c.email || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition">Delete</button>
+          <tr onclick="protoOpenPersonModal('customer', '${escEm}')" class="border-t border-slate-100 hover:bg-sky-50/60 cursor-pointer transition">
+            <td class="py-2 pr-1.5 font-bold text-davis-navy hover:underline text-[11.5px]">${escapeHtml(sp.firstName || '-')}</td>
+            <td class="py-2 px-1.5 font-bold text-davis-navy hover:underline text-[11.5px]">${escapeHtml(sp.lastName || '-')}</td>
+            <td class="py-2 px-1.5 text-[11.5px] text-slate-700 max-w-[180px] truncate">${escapeHtml(c.email)}</td>
+            <td class="py-2 px-1.5 text-[11.5px] text-slate-600 whitespace-nowrap">${escapeHtml(c.phone || '-')}</td>
+            <td class="py-2 px-1.5 text-[11.5px] text-slate-600 max-w-[165px] truncate">${escapeHtml(c.lastAddress ? c.lastAddress.split(',')[0].trim() : '-')}</td>
+            <td class="py-2 pl-1.5 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
+              <button type="button" onclick="dhiSendQuickCustomerReview('${escEm}', '${escFn}', this)" title="${revSent ? 'Review request already sent - click to re-send' : 'Send Google Review request email'}" class="${revBtnCls}">${revLbl}</button>
+              <button type="button" onclick="protoOpenPersonModal('customer', '${escEm}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-[11px] font-bold text-slate-700">Edit / Reports</button>
+              <button type="button" onclick="protoRequestDelete('customer', '${c.id || ''}', '${escEm}')" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-bold text-rose-700">Delete</button>
             </td>
           </tr>
         `;
@@ -7052,7 +7060,8 @@ async function dhiSaveEditInspModal() {
                 ${shortAddr ? `<div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHtml(shortAddr)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                <button type="button" onclick="protoOpenPersonModal('customer', '${escEm}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-bold">Edit</button>
+                <button type="button" onclick="dhiSendQuickCustomerReview('${escEm}', '${(sp.firstName || sp.name || '').replace(/'/g, "\\'")}', this)" class="px-2 py-1 rounded-lg border ${dhiGetPersonReviewSentAt(c) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-900'} text-[11px] font-bold">${dhiGetPersonReviewSentAt(c) ? 'Sent' : 'Review'}</button>
+                <button type="button" onclick="protoOpenPersonModal('customer', '${escEm}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700">Edit</button>
                 <button type="button" onclick="protoRequestDelete('customer', '${c.id || ''}', '${escEm}')" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold">Delete</button>
               </div>
             </div>
@@ -7091,6 +7100,8 @@ async function dhiSaveEditInspModal() {
             ${dhiRenderPageBar('customerPage', cuPage, cuTotalPages, filteredCusts.length, cuPageSize)}
           </div>
         `;
+      } else if (protoState.adminTab === 'outreach') {
+        bodyHTML = dhiRenderLaunchOutreachTabHTML();
       } else {
         const pre = protoState.newInspDraft || { street: '', city: '', state: 'CO', zip: '', county: '', mls: '', address: '', dateOnly: '', timeOnly: '', clientName: '', clientEmail: '', clientPhone: '', agentEmail: '', agentName: '' };
         if (!pre.street && pre.address) {
@@ -7475,6 +7486,7 @@ async function dhiSaveEditInspModal() {
                   <span class="h-6 w-px bg-slate-400/70 mx-1 shrink-0" aria-hidden="true"></span>
                   ${analyticsTabBtn}
                   ${statusTabBtn}
+                  <button type="button" id="dhiAdminOutreachTabBtn" onclick="protoState.adminTab='outreach'; renderProtoPortal();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${protoState.adminTab === 'outreach' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'}">Launch Outreach</button>
                   <button type="button" onclick="dhiOpenAdminAiRulesModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${hasAdminFallbackAlert ? 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:border-davis-navy'}">AI Rules${hasAdminFallbackAlert ? '<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>' : ''}</button>
                   <span class="h-6 w-px bg-slate-400/70 mx-1 shrink-0" aria-hidden="true"></span>
                   <button type="button" onclick="dhiToggleAdminTheme()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap bg-white border border-slate-200 text-slate-700 hover:border-davis-navy">${dhiGetAdminThemePref() === 'dark' ? 'Light Mode' : 'Dark Mode'}</button>
@@ -9686,6 +9698,7 @@ async function dhiSaveEditInspModal() {
 
     function dhiCloseAgentProfileModal() {
       document.getElementById('dhiAgentProfileModal')?.classList.add('hidden');
+      if (typeof dhiToggleAgentEmailChangePanel === 'function') dhiToggleAgentEmailChangePanel(false);
     }
 
     async function dhiSaveAgentProfile() {
@@ -14866,7 +14879,7 @@ async function protoSavePersonEdit() {
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      ['dhiInviteBuyerModal', 'dhiOfflineReportsModal', 'dhiPwaInstallGuideModal', 'dhiMarkPaidModal', 'dhiAgentProfileModal', 'dhiFeedbackModal'].forEach(id => {
+      ['dhiInviteBuyerModal', 'dhiOfflineReportsModal', 'dhiPwaInstallGuideModal', 'dhiMarkPaidModal', 'dhiAgentProfileModal', 'dhiFeedbackModal', 'dhiHistoryModal', 'dhiForwardModal', 'dhiRecapModal', 'dhiAdminAiRulesModal', 'dhiEditInspModal', 'dhiBulkHgModal', 'dhiBulkPdfModal', 'protoPersonModal', 'protoConfirmDeleteModal', 'protoDemoRoleModal'].forEach(id => {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
       });
@@ -16728,6 +16741,280 @@ async function protoSavePersonEdit() {
         if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Download Backup ZIP'; }
         if (cancelBtn) cancelBtn.textContent = 'Close';
       }
+    }
+
+
+    // =========================================================================
+    // v2.0.49-ai: QUICK REVIEW, LAUNCH OUTREACH TAB (24H TIMER + RESEND CSV/HTML)
+    // =========================================================================
+    function dhiGetPersonReviewSentAt(c) {
+      if (!c) return '';
+      const em = String(c.email || '').trim().toLowerCase();
+      return c.review_sent_at || (em ? dhiSafeLsGet('dhi_cust_review_sent_' + em, '') : '') || '';
+    }
+
+    function dhiGetAgentInviteSentAt(a) {
+      if (!a) return '';
+      const em = String(a.email || '').trim().toLowerCase();
+      let legacy = '';
+      try { legacy = (JSON.parse(localStorage.getItem('dhi_agent_invites_sent') || '{}')[em]) || ''; } catch (_e) {}
+      return a.invite_sent_at || (em ? dhiSafeLsGet('dhi_agent_invite_sent_' + em, '') : '') || legacy || '';
+    }
+
+    const dhiOutreachMemLog = [];
+    const dhiOutreachMemLastTs = {};
+
+    function dhiGetOutreachSendLog() {
+      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+      try {
+        const arr = JSON.parse(localStorage.getItem('dhi_outreach_send_log_v1') || '[]');
+        if (Array.isArray(arr) && arr.length) return arr.filter(x => x && typeof x.ts === 'number' && x.ts >= cutoff);
+      } catch (_e) {}
+      return dhiOutreachMemLog.filter(x => x && typeof x.ts === 'number' && x.ts >= cutoff);
+    }
+
+    function dhiRecordOutreachSendLog(kind, count) {
+      const now = Date.now();
+      const entry = { kind, count: Number(count) || 1, ts: now };
+      dhiOutreachMemLog.push(entry);
+      dhiOutreachMemLastTs[kind] = now;
+      try {
+        const arr = dhiGetOutreachSendLog();
+        if (!arr.includes(entry)) arr.push(entry);
+        localStorage.setItem('dhi_outreach_send_log_v1', JSON.stringify(arr));
+        localStorage.setItem('dhi_outreach_last_' + kind + '_ts', String(now));
+      } catch (_e) {}
+    }
+
+    function dhiFormat24hTimer(kind) {
+      const raw = dhiSafeLsGet('dhi_outreach_last_' + kind + '_ts', '') || String(dhiOutreachMemLastTs[kind] || '');
+      const lastTs = Number(raw);
+      if (!lastTs || !Number.isFinite(lastTs)) {
+        return { active: false, html: '<span class="text-slate-500">No send in the last 24 hours.</span>' };
+      }
+      const elapsedMs = Math.max(0, Date.now() - lastTs);
+      const windowMs = 24 * 60 * 60 * 1000;
+      if (elapsedMs >= windowMs) {
+        return { active: false, html: '<span class="text-emerald-700 font-bold">24-hour window clear.</span>' };
+      }
+      const remMs = windowMs - elapsedMs;
+      const elH = Math.floor(elapsedMs / 3600000);
+      const elM = Math.floor((elapsedMs % 3600000) / 60000);
+      const rmH = Math.floor(remMs / 3600000);
+      const rmM = Math.floor((remMs % 3600000) / 60000);
+      const elapsedLbl = elH > 0 ? `${elH}h ${elM}m ago` : `${Math.max(1, elM)}m ago`;
+      return {
+        active: true,
+        html: `<span class="text-amber-900 font-extrabold">Last sent ${elapsedLbl}</span> &bull; 24h resets in <strong>${rmH}h ${rmM}m</strong>`
+      };
+    }
+
+    async function dhiSendQuickCustomerReview(email, firstName, btnEl) {
+      const cleanEmail = String(email || '').trim();
+      const cleanName = String(firstName || '').trim() || cleanEmail;
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        protoToastMsg('This customer does not have a valid email address.');
+        return;
+      }
+      if (!confirm('Send the Google Review request email (with St. Jude note) to ' + cleanName + ' (' + cleanEmail + ')?')) return;
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
+      try {
+        if (!dhiSupabase || !dhiIsLiveSession()) throw new Error('Sign in as Admin to send live emails.');
+        const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
+          body: { type: 'customer_review', to: cleanEmail, recipientName: cleanName }
+        });
+        if (error) throw new Error(error.message || 'Email function error');
+        if (data && data.error) throw new Error(data.error);
+        const nowIso = new Date().toISOString();
+        try { localStorage.setItem('dhi_cust_review_sent_' + cleanEmail.toLowerCase(), nowIso); } catch (_e) {}
+        dhiRecordOutreachSendLog('customer', 1);
+        try { await dhiSupabase.from('customers').update({ review_sent_at: nowIso }).ilike('email', cleanEmail); } catch (_e) {}
+        const rec = (protoState.customers || []).find(c => String(c.email || '').trim().toLowerCase() === cleanEmail.toLowerCase());
+        if (rec) rec.review_sent_at = nowIso;
+        renderProtoPortal();
+        protoToastMsg('Review request sent to ' + cleanEmail);
+      } catch (err) {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Review'; }
+        protoToastMsg('Could not send review request: ' + (err.message || err));
+      }
+    }
+
+    async function dhiSendQuickAgentInvite(email, firstName, btnEl) {
+      const cleanEmail = String(email || '').trim();
+      const cleanName = String(firstName || '').trim() || cleanEmail;
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        protoToastMsg('This agent does not have a valid email address.');
+        return;
+      }
+      if (!confirm('Send the New Website & Agent Dashboard invite (with Google Review favor) to ' + cleanName + ' (' + cleanEmail + ')?')) return;
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = '...'; }
+      try {
+        if (!dhiSupabase || !dhiIsLiveSession()) throw new Error('Sign in as Admin to send live emails.');
+        const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
+          body: { type: 'agent_invite', to: cleanEmail, recipientName: cleanName, portalLink: dhiGetRedirectUrl() }
+        });
+        if (error) throw new Error(error.message || 'Email function error');
+        if (data && data.error) throw new Error(data.error);
+        const nowIso = new Date().toISOString();
+        const nowStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const lowEm = cleanEmail.toLowerCase();
+        try {
+          localStorage.setItem('dhi_agent_invite_sent_' + lowEm, nowIso);
+          const map = JSON.parse(localStorage.getItem('dhi_agent_invites_sent') || '{}');
+          map[lowEm] = nowStr;
+          localStorage.setItem('dhi_agent_invites_sent', JSON.stringify(map));
+        } catch (_e) {}
+        dhiRecordOutreachSendLog('agent', 1);
+        try { await dhiSupabase.from('agents').update({ invite_sent_at: nowIso }).ilike('email', cleanEmail); } catch (_e) {}
+        const rec = (protoState.agents || []).find(a => String(a.email || '').trim().toLowerCase() === lowEm);
+        if (rec) rec.invite_sent_at = nowIso;
+        renderProtoPortal();
+        protoToastMsg('Agent invite sent to ' + cleanEmail);
+      } catch (err) {
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = 'Send Invite'; }
+        protoToastMsg('Could not send agent invite: ' + (err.message || err));
+      }
+    }
+
+    function dhiGetOutreachLists() {
+      const realInsps = (protoState.inspections || []).filter(i => !i.isDemo && i.id !== 'insp-demo');
+      const custByEmail = new Map();
+      for (const c of (protoState.customers || [])) {
+        const em = String(c.email || '').trim().toLowerCase();
+        if (!em || !em.includes('@') || custByEmail.has(em)) continue;
+        const sp = dhiSplitFullName(c.name, c.firstName, c.lastName);
+        if (!realInsps.some(ins => dhiInspMatchesPerson(ins, 'customer', em, sp.name))) continue;
+        custByEmail.set(em, { email: c.email.trim(), firstName: sp.firstName || sp.name || '', name: sp.name || c.email.trim(), sentAt: dhiGetPersonReviewSentAt(c), rec: c });
+      }
+      const eligibleCusts = Array.from(custByEmail.values());
+      const sentCusts = eligibleCusts.filter(x => !!x.sentAt);
+      const remCusts = eligibleCusts.filter(x => !x.sentAt);
+
+      const agByEmail = new Map();
+      for (const a of (protoState.agents || [])) {
+        const em = String(a.email || '').trim().toLowerCase();
+        if (!em || !em.includes('@') || agByEmail.has(em)) continue;
+        const sp = dhiSplitFullName(a.name, a.firstName, a.lastName);
+        const reportCount = realInsps.filter(ins => dhiInspMatchesPerson(ins, 'agent', em, sp.name)).length;
+        agByEmail.set(em, { email: a.email.trim(), firstName: sp.firstName || sp.name || '', name: sp.name || a.email.trim(), reportCount, sentAt: dhiGetAgentInviteSentAt(a), rec: a });
+      }
+      const eligibleAgents = Array.from(agByEmail.values()).sort((x, y) => y.reportCount - x.reportCount);
+      const sentAgents = eligibleAgents.filter(x => !!x.sentAt);
+      const remAgents = eligibleAgents.filter(x => !x.sentAt);
+      return { eligibleCusts, sentCusts, remCusts, eligibleAgents, sentAgents, remAgents };
+    }
+
+    function dhiExportOutreachCsv(limitCount) {
+      const { remCusts } = dhiGetOutreachLists();
+      const rows = limitCount > 0 ? remCusts.slice(0, limitCount) : remCusts;
+      if (!rows.length) {
+        protoToastMsg('No unsent eligible customers left to export.');
+        return;
+      }
+      const csvLines = ['first_name,email'];
+      for (const r of rows) {
+        const fn = String(r.firstName || '').replace(/"/g, '""');
+        const em = String(r.email || '').replace(/"/g, '""');
+        csvLines.push(`"${fn}","${em}"`);
+      }
+      const blob = new Blob([csvLines.join('\\n')], { type: 'text/csv;charset=utf-8' });
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `DHI_Review_Customers_${dhiFmtIsoDate(new Date())}${limitCount ? '_Next' + rows.length : '_All'}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(u); } catch (_e) {} }, 30000);
+      protoToastMsg(`Exported ${rows.length} eligible customer${rows.length === 1 ? '' : 's'} for Resend Audiences.`);
+    }
+
+    async function dhiCopyBroadcastHtml() {
+      const html = `<div style="max-width:600px;margin:0 auto;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1e293b;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="background:#004677;color:#ffffff;padding:22px 24px;"><div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7dd3fc;margin-bottom:4px;">Davis Home Inspections, LLC</div><div style="font-size:20px;font-weight:800;line-height:1.25;">A Quick Favor &amp; St. Jude Donation</div></div><div style="padding:24px;font-size:14px;line-height:1.65;"><p style="margin:0 0 14px 0;">Hi {{{FIRST_NAME|there}}},</p><p style="margin:0 0 14px 0;">Quick favor: I just launched a new website for Davis Home Inspections and finally set up a Google Business Profile. Since it's starting out completely empty, a quick 30-second honest review would really help other Colorado Springs homebuyers find me.</p><div style="background:#ebf4fa;border:1px solid #bae6fd;border-left:4px solid #004677;border-radius:10px;padding:14px 16px;margin:18px 0;font-size:13.5px;color:#0f172a;line-height:1.55;">I know your time is valuable and I can't pay for reviews, so while launching the new site this month, I'll be making a donation to <strong>St. Jude Children's Research Hospital</strong> for every review I receive.</div><div style="margin:22px 0;"><a href="https://g.page/r/CYr6QaLoQXBmEBM/review" style="display:inline-block;background:#004677;color:#ffffff;font-weight:700;font-size:14px;text-decoration:none;padding:12px 24px;border-radius:10px;">Leave a Quick Google Review &rarr;</a></div><p style="margin:0 0 16px 0;font-size:13.5px;color:#334155;">Thanks again for your business, and feel free to reach out anytime if you ever need anything.</p><div style="border-top:1px solid #e2e8f0;padding-top:14px;margin-top:18px;font-size:13px;color:#475569;"><strong style="color:#0f172a;">Matt Davis</strong><br/><strong>Davis Home Inspections, LLC</strong><br/>Matt@Davis-Inspections.com &bull; (719) 660-4724</div></div></div>`;
+      try {
+        await navigator.clipboard.writeText(html);
+        protoToastMsg('Copied Resend Broadcast HTML to clipboard!');
+      } catch (_e) {
+        protoToastMsg('Copy failed. Please allow clipboard access.');
+      }
+    }
+
+    function dhiRenderLaunchOutreachTabHTML() {
+      const { eligibleCusts, sentCusts, remCusts, eligibleAgents, sentAgents, remAgents } = dhiGetOutreachLists();
+      const sent24Total = dhiGetOutreachSendLog().reduce((s, x) => s + (Number(x.count) || 0), 0);
+      const custTimer = dhiFormat24hTimer('customer');
+      const agentTimer = dhiFormat24hTimer('agent');
+
+      const custQueueRows = remCusts.slice(0, 50).map(c => {
+        const escEm = c.email.replace(/'/g, "\\'");
+        const escFn = (c.firstName || c.name).replace(/'/g, "\\'");
+        return `<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs">
+          <div class="min-w-0"><span class="font-bold text-slate-900">${escapeHtml(c.name)}</span> <span class="text-slate-500 text-[11px] truncate">${escapeHtml(c.email)}</span></div>
+          <button type="button" onclick="dhiSendQuickCustomerReview('${escEm}', '${escFn}', this)" class="px-2.5 py-1 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-[11px] font-bold shrink-0">Send</button>
+        </div>`;
+      }).join('');
+
+      const agentQueueRows = remAgents.slice(0, 50).map(a => {
+        const escEm = a.email.replace(/'/g, "\\'");
+        const escFn = (a.firstName || a.name).replace(/'/g, "\\'");
+        return `<div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs">
+          <div class="min-w-0"><span class="font-bold text-slate-900">${escapeHtml(a.name)}</span> <span class="text-slate-500 text-[11px]">${escapeHtml(a.email)}</span>${a.reportCount ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">${a.reportCount} rpt${a.reportCount === 1 ? '' : 's'}</span>` : ''}</div>
+          <button type="button" onclick="dhiSendQuickAgentInvite('${escEm}', '${escFn}', this)" class="px-2.5 py-1 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-[11px] font-bold shrink-0">Send Invite</button>
+        </div>`;
+      }).join('');
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10.5px] font-extrabold uppercase tracking-wider mb-1">Temporary Launch Tool</div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Launch Outreach &amp; Review Queue</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Export eligible customers to <strong>Resend Broadcasts</strong> (free for up to 1,000 contacts, separate from your 100/day transactional cap), or click individual Send buttons below.</p>
+            </div>
+            <div class="rounded-xl border ${sent24Total >= 80 ? 'border-amber-300 bg-amber-50' : 'border-sky-200 bg-sky-50'} px-3.5 py-2 text-right">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1-Click Sends (Last 24h)</div>
+              <div class="text-sm font-extrabold ${sent24Total >= 80 ? 'text-amber-900' : 'text-davis-navy'}">${sent24Total} / 100 Free Daily Budget</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Customers Card -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">Past Customers with Linked Reports</div>
+                <p class="text-xs text-slate-600 mt-0.5">Includes only customers with at least 1 linked inspection report. Best sent in bulk via <strong>Resend Broadcasts</strong>.</p>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl bg-white border border-slate-200 p-2"><div class="text-[10px] font-bold uppercase text-slate-400">Eligible</div><div class="text-lg font-extrabold text-slate-900">${eligibleCusts.length}</div></div>
+                <div class="rounded-xl bg-white border border-slate-200 p-2"><div class="text-[10px] font-bold uppercase text-emerald-600">Sent</div><div class="text-lg font-extrabold text-emerald-700">${sentCusts.length}</div></div>
+                <div class="rounded-xl bg-white border border-slate-200 p-2"><div class="text-[10px] font-bold uppercase text-amber-700">Remaining</div><div class="text-lg font-extrabold text-amber-800">${remCusts.length}</div></div>
+              </div>
+              <div class="rounded-xl px-3 py-2 text-xs ${custTimer.active ? 'bg-amber-100/80 border border-amber-300' : 'bg-white border border-slate-200'}">${custTimer.html}</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="dhiExportCustAllCsvBtn" onclick="dhiExportOutreachCsv(0)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Export All (${remCusts.length}) CSV</button>
+                <button type="button" id="dhiExportCust50CsvBtn" onclick="dhiExportOutreachCsv(50)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Export Next 50 CSV</button>
+                <button type="button" id="dhiCopyBroadcastHtmlBtn" onclick="dhiCopyBroadcastHtml()" class="px-3 py-1.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Copy Broadcast HTML</button>
+              </div>
+              <div class="space-y-1.5 max-h-64 overflow-y-auto pt-1">${custQueueRows || '<div class="text-xs text-slate-400 text-center py-4">All eligible customers have been sent a review request.</div>'}</div>
+            </div>
+
+            <!-- Agents Card -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+              <div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">Real Estate Agents Onboarding</div>
+                <p class="text-xs text-slate-600 mt-0.5">Sorted by most reports first. Each <strong>Send Invite</strong> generates a unique 1-click sign-in link + top Google Review ask.</p>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl bg-white border border-slate-200 p-2"><div class="text-[10px] font-bold uppercase text-slate-400">Eligible</div><div class="text-lg font-extrabold text-slate-900">${eligibleAgents.length}</div></div>
+                <div class="rounded-xl bg-white border border-slate-200 p-2"><div class="text-[10px] font-bold uppercase text-emerald-600">Sent</div><div class="text-lg font-extrabold text-emerald-700">${sentAgents.length}</div></div>
+                <div class="rounded-xl bg-white border border-slate-200 p-2"><div class="text-[10px] font-bold uppercase text-amber-700">Remaining</div><div class="text-lg font-extrabold text-amber-800">${remAgents.length}</div></div>
+              </div>
+              <div class="rounded-xl px-3 py-2 text-xs ${agentTimer.active ? 'bg-amber-100/80 border border-amber-300' : 'bg-white border border-slate-200'}">${agentTimer.html}</div>
+              <div class="space-y-1.5 max-h-72 overflow-y-auto pt-1">${agentQueueRows || '<div class="text-xs text-slate-400 text-center py-4">All eligible agents have been invited.</div>'}</div>
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     document.addEventListener('keydown', function(e) {
