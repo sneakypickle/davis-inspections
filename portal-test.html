@@ -4287,7 +4287,7 @@
 
     async function dhiSignOut() {
       if (dhiSupabase) {
-        await dhiSupabase.auth.signOut();
+        try { await dhiSupabase.auth.signOut(); } catch (_e) {}
       }
       protoState.authUser = null;
       protoState.role = 'login';
@@ -13064,7 +13064,8 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         name: sp.name,
         email: r.email || '',
         phone: r.phone || '',
-        brokerage: r.brokerage || ''
+        brokerage: r.brokerage || '',
+        invite_sent_at: r.invite_sent_at || null
       };
     }
 
@@ -13077,7 +13078,8 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         name: sp.name,
         email: r.email || '',
         phone: r.phone || '',
-        lastAddress: r.last_address || r.lastAddress || ''
+        lastAddress: r.last_address || r.lastAddress || '',
+        review_sent_at: r.review_sent_at || null
       };
     }
 
