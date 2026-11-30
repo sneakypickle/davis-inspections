@@ -4494,6 +4494,197 @@
       protoToastMsg('Inspection request deleted.');
     }
 
+    // =========================================================================
+    // v2.0.52-ai: AI BUSINESS CARD SCANNER (AGENT DIRECTORY)
+    // =========================================================================
+    let dhiPendingCardMigrate = null;
+
+    function dhiTriggerBusinessCardScan(mode) {
+      const inp = document.getElementById(mode === 'camera' ? 'dhiScanCardCameraInput' : 'dhiScanCardFileInput');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    function dhiClearCardScanStatus() {
+      dhiPendingCardMigrate = null;
+      const box = document.getElementById('dhiCardScanStatus');
+      if (!box) return;
+      box.innerHTML = '';
+      box.classList.add('hidden');
+    }
+
+    function dhiOpenCardMigrateShortcut() {
+      const ctx = dhiPendingCardMigrate;
+      if (!ctx || !ctx.origEmail) return;
+      protoOpenPersonModal('agent', ctx.origEmail, ctx.id || '');
+      const emEl = document.getElementById('protoPersonEditEmail');
+      const phEl = document.getElementById('protoPersonEditPhone');
+      const brEl = document.getElementById('protoPersonEditBrokerage');
+      if (emEl && ctx.newEmail) emEl.value = ctx.newEmail;
+      if (phEl && ctx.newPhone) phEl.value = ctx.newPhone;
+      if (brEl && ctx.newBrokerage) brEl.value = ctx.newBrokerage;
+      dhiClearCardScanStatus();
+      if (emEl) {
+        try { emEl.focus(); } catch (_e) {}
+      }
+      protoToastMsg('Pre-filled new email. Click Save Changes to migrate their portal login and reports.');
+    }
+
+    function dhiDownscaleCardImageFile(file, maxDim = 1600, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error('No image selected.'));
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          if (!dataUrl.startsWith('data:image/')) {
+            return reject(new Error('Please select a valid image file (JPG, PNG, HEIC, or WebP).'));
+          }
+          const img = new Image();
+          img.onerror = () => resolve(dataUrl);
+          img.onload = () => {
+            try {
+              const w = img.naturalWidth || img.width || 0;
+              const h = img.naturalHeight || img.height || 0;
+              if (!w || !h) return resolve(dataUrl);
+              const scale = Math.min(1, maxDim / Math.max(w, h));
+              const cw = Math.max(1, Math.round(w * scale));
+              const ch = Math.max(1, Math.round(h * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = cw;
+              canvas.height = ch;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) return resolve(dataUrl);
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, cw, ch);
+              ctx.drawImage(img, 0, 0, cw, ch);
+              const out = canvas.toDataURL('image/jpeg', quality);
+              resolve(out && out.length > 64 ? out : dataUrl);
+            } catch (_e) {
+              resolve(dataUrl);
+            }
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function dhiRenderCardScanStatus(state, title, detail, warningHtml) {
+      const box = document.getElementById('dhiCardScanStatus');
+      if (!box) return;
+      const borderCls = state === 'error'
+        ? 'border-rose-200 bg-rose-50 text-rose-900'
+        : (state === 'loading'
+          ? 'border-sky-200 bg-sky-50 text-slate-800'
+          : 'border-emerald-200 bg-emerald-50 text-slate-800');
+      box.className = 'rounded-xl border p-3 flex items-start gap-3 text-xs ' + borderCls;
+      const spinnerHtml = state === 'loading'
+        ? '<span class="inline-block w-3.5 h-3.5 border-2 border-davis-navy border-t-transparent rounded-full animate-spin shrink-0 mt-0.5"></span>'
+        : '';
+      const clearBtnHtml = state !== 'loading'
+        ? '<button type="button" onclick="dhiClearCardScanStatus()" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-600 text-[11px] font-bold shrink-0">Dismiss</button>'
+        : '';
+      box.innerHTML = `
+        <div class="flex-1 min-w-0 space-y-1">
+          <div class="flex items-center gap-1.5 font-extrabold">${spinnerHtml}<span>${escapeHtml(title || '')}</span></div>
+          ${detail ? `<div class="text-[11px] opacity-90">${escapeHtml(detail)}</div>` : ''}
+          ${warningHtml || ''}
+        </div>
+        ${clearBtnHtml}
+      `;
+      box.classList.remove('hidden');
+    }
+
+    async function dhiHandleBusinessCardScan(inputEl) {
+      const file = inputEl && inputEl.files && inputEl.files[0];
+      if (!file) return;
+      dhiPendingCardMigrate = null;
+      const btns = ['dhiDesktopScanCardBtn', 'dhiMobileScanCameraBtn', 'dhiMobileScanFileBtn']
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+      btns.forEach(b => { b.disabled = true; b.classList.add('opacity-60'); });
+      let photoPayload = null;
+      try {
+        photoPayload = await dhiDownscaleCardImageFile(file, 1600, 0.85);
+        dhiRenderCardScanStatus('loading', 'Scanning business card...', 'Reading agent name, email, phone, and brokerage.');
+        if (typeof dhiSupabase === 'undefined' || !dhiSupabase) {
+          throw new Error('Live Supabase connection is required to scan a business card.');
+        }
+        const { data, error } = await dhiSupabase.functions.invoke('generate-narrative', {
+          body: {
+            action: 'scan_business_card',
+            photoBase64: photoPayload
+          }
+        });
+        photoPayload = null;
+        if (error) throw new Error(error.message || 'Card scan request failed.');
+        if (!data || !data.ok || !data.agent) {
+          throw new Error((data && data.error) || 'Could not extract contact info from that card.');
+        }
+        const ag = data.agent;
+        const setVal = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.value = String(val || '').trim();
+        };
+        setVal('protoAddAgentFirstName', ag.firstName);
+        setVal('protoAddAgentLastName', ag.lastName);
+        setVal('protoAddAgentEmail', (ag.email || '').toLowerCase());
+        setVal('protoAddAgentPhone', ag.phone);
+        setVal('protoAddAgentBrokerage', ag.brokerage);
+
+        const scannedEmail = String(ag.email || '').trim().toLowerCase();
+        const scannedFull = [ag.firstName, ag.lastName].filter(Boolean).join(' ').trim();
+        const existingByEmail = scannedEmail && typeof protoFindAgentByEmail === 'function'
+          ? protoFindAgentByEmail(scannedEmail)
+          : null;
+        const existingByName = !existingByEmail && scannedFull
+          ? (protoState.agents || []).find(a => {
+              const nm = [a.firstName, a.lastName].filter(Boolean).join(' ').trim() || String(a.name || '').trim();
+              return nm.toLowerCase() === scannedFull.toLowerCase();
+            })
+          : null;
+
+        let warnHtml = '';
+        if (existingByEmail) {
+          warnHtml = `<div class="mt-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-900">Existing agent found for ${escapeHtml(scannedEmail)}. Clicking Save Agent will update their profile.</div>`;
+        } else if (existingByName) {
+          dhiPendingCardMigrate = {
+            origEmail: String(existingByName.email || '').trim().toLowerCase(),
+            id: existingByName.id || '',
+            newEmail: scannedEmail,
+            newPhone: String(ag.phone || '').trim(),
+            newBrokerage: String(ag.brokerage || '').trim()
+          };
+          warnHtml = `
+            <div class="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-amber-900">
+              <span>${escapeHtml(scannedFull)} already exists under ${escapeHtml(existingByName.email || 'another email')}.</span>
+              <button type="button" id="dhiCardMigrateShortcutBtn" onclick="dhiOpenCardMigrateShortcut()" class="px-2.5 py-1 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-[11px] font-bold transition shrink-0">Migrate Email</button>
+            </div>`;
+        }
+        if (ag.notes) {
+          warnHtml += `<div class="mt-1 text-[11px] text-slate-700"><span class="font-bold">Card note:</span> ${escapeHtml(ag.notes)}</div>`;
+        }
+
+        const filledCount = [ag.firstName, ag.lastName, ag.email, ag.phone, ag.brokerage].filter(Boolean).length;
+        if (filledCount === 0) {
+          dhiRenderCardScanStatus('error', 'No contact details found', 'Try a clearer, well-lit photo of the business card.', '');
+        } else {
+          dhiRenderCardScanStatus('success', 'Card scanned - review and click Save Agent', 'Filled ' + filledCount + ' of 5 fields. Photo discarded after scan.', warnHtml);
+          protoToastMsg('Business card scanned! Review the fields and click Save Agent.');
+        }
+      } catch (err) {
+        const msg = (err && err.message) ? err.message : 'Could not scan business card.';
+        dhiRenderCardScanStatus('error', 'Card scan failed', msg, '');
+        protoToastMsg(msg);
+      } finally {
+        photoPayload = null;
+        btns.forEach(b => { b.disabled = false; b.classList.remove('opacity-60'); });
+        if (inputEl) inputEl.value = '';
+      }
+    }
+
     async function protoAddNewAgent() {
       const firstName = (document.getElementById('protoAddAgentFirstName')?.value || '').trim();
       const lastName = (document.getElementById('protoAddAgentLastName')?.value || '').trim();
@@ -6269,26 +6460,16 @@ async function dhiSaveEditInspModal() {
         `;
         const extraDocPillsHTML = (insp.extraDocs && insp.extraDocs.length) ? `<div class="flex flex-wrap gap-1 pt-0.5">${dhiRenderAdminDocPills(insp)}</div>` : '';
         const ps = dhiGetPermitShare(pInfo);
-        const psLabelStr = (ps.agent || ps.buyer)
-          ? ': ' + [ps.agent ? 'Agent' : '', ps.buyer ? 'Customer' : ''].filter(Boolean).join(' & ')
-          : ': Off';
-        const permitShareDropdownHTML = `<details class="relative inline-block">
-          <summary class="list-none cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:border-davis-navy text-slate-600 text-[11px] font-semibold select-none">
-            <span>Share Permits${psLabelStr}</span>
-            <span class="text-[9px]">&#9662;</span>
-          </summary>
-          <div class="absolute left-0 mt-1 z-30 w-44 rounded-xl border border-slate-200 bg-white shadow-lg p-2.5 space-y-1.5 text-xs">
-            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Show permit link to</div>
-            <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-semibold">
-              <input type="checkbox" ${ps.agent ? 'checked' : ''} onchange="protoTogglePermitShare('${insp.id}', 'agent', this.checked)" class="rounded border-slate-300" />
-              <span>Agent</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer text-slate-700 font-semibold">
-              <input type="checkbox" ${ps.buyer ? 'checked' : ''} onchange="protoTogglePermitShare('${insp.id}', 'buyer', this.checked)" class="rounded border-slate-300" />
-              <span>Customer</span>
-            </label>
-          </div>
-        </details>`;
+        const permitShareInlineHTML = `<div class="inline-flex items-center gap-2 whitespace-nowrap shrink-0 text-[10.5px] font-bold text-slate-600">
+          <label title="Share permit link with Customer" class="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input type="checkbox" ${ps.buyer ? 'checked' : ''} onchange="protoTogglePermitShare('${insp.id}', 'buyer', this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-davis-navy" />
+            <span>C</span>
+          </label>
+          <label title="Share permit link with Agent" class="inline-flex items-center gap-1 cursor-pointer select-none">
+            <input type="checkbox" ${ps.agent ? 'checked' : ''} onchange="protoTogglePermitShare('${insp.id}', 'agent', this.checked)" class="w-3.5 h-3.5 rounded border-slate-300 text-davis-navy" />
+            <span>A</span>
+          </label>
+        </div>`;
         const canEditInField = (!insp.isDemo && !(insp.propertyInfo && insp.propertyInfo.migratedFromHomeGauge));
 
         return `
@@ -6324,12 +6505,11 @@ async function dhiSaveEditInspModal() {
                     <button type="button" onclick="dhiOpenEditInspModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold">Edit</button>
                     <button type="button" onclick="dhiOpenHistoryModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 font-bold">History</button>
                     <button type="button" onclick="protoRequestDelete('inspection', '${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-bold">Delete</button>
-                    <button type="button" onclick="dhiOpenBookingLinkModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 text-davis-navy font-bold">Booking Link</button>
                     <button type="button" onclick="dhiOpenForwardModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 font-bold">Forward Report</button>
                   </div>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <button type="button" onclick="protoOpenBuyerPermitLookup('${insp.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-davis-navy text-[11px] font-bold">${escapeHtml(permitInfo.label)} &nearr;</button>
-                    ${permitShareDropdownHTML}
+                  <div class="flex items-center gap-2 flex-nowrap">
+                    <button type="button" onclick="protoOpenBuyerPermitLookup('${insp.id}')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-davis-navy text-[11px] font-bold whitespace-nowrap shrink-0">${escapeHtml(permitInfo.label)} &nearr;</button>
+                    ${permitShareInlineHTML}
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
                     ${(!isScheduled && canEditInField) ? `<a href="inspect.html?id=${encodeURIComponent(insp.id)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-davis-navy font-bold">Edit Report</a>` : ''}
@@ -6365,38 +6545,38 @@ async function dhiSaveEditInspModal() {
               </details>
             </div>
 
-            <!-- DESKTOP FULL CARD (unchanged) -->
+            <!-- DESKTOP FULL CARD -->
             <div class="hidden md:block space-y-3">
-              <div class="flex flex-wrap items-start justify-between gap-4">
-                <div class="flex items-start gap-3.5 min-w-[260px] flex-1">
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex items-start gap-3.5 min-w-[260px] max-w-[380px] shrink-0">
                   ${insp.coverPhotoUrl ? `<img src="${insp.coverPhotoUrl}" alt="${escapeHtml(insp.address)}" class="w-28 h-20 rounded-xl object-cover border border-slate-300 bg-slate-100 shrink-0" />` : ''}
                   <div class="min-w-0 space-y-1">
                     <div class="font-extrabold text-slate-900 text-base leading-snug">${escapeHtml(insp.address)}</div>
                     <div class="text-xs font-semibold text-slate-500">${escapeHtml(insp.date || '')}</div>
-                    <div class="flex flex-wrap items-start gap-4 pt-1">
-                      <div class="flex flex-col items-start gap-1.5">
-                        <button type="button" onclick="protoOpenBuyerPermitLookup('${insp.id}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-300 bg-slate-50 hover:border-davis-navy hover:bg-sky-50 text-davis-navy text-[11px] font-bold transition">${escapeHtml(permitInfo.label)} &nearr;</button>
-                        ${permitShareDropdownHTML}
-                      </div>
-                      <div class="pl-4 border-l border-slate-200 pt-0.5">
-                        <button type="button" onclick="dhiOpenForwardModal('${insp.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:border-davis-navy hover:bg-sky-50 hover:text-davis-navy text-slate-800 text-[11px] font-bold transition">Forward Report</button>
-                      </div>
+                    <div class="flex items-center gap-2 pt-1 flex-nowrap">
+                      <button type="button" onclick="protoOpenBuyerPermitLookup('${insp.id}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-300 bg-slate-50 hover:border-davis-navy hover:bg-sky-50 text-davis-navy text-[11px] font-bold transition whitespace-nowrap shrink-0">${escapeHtml(permitInfo.label)} &nearr;</button>
+                      ${permitShareInlineHTML}
                     </div>
                   </div>
                 </div>
 
-                <div class="space-y-1.5 text-xs min-w-[210px]">
-                  ${custLinksHTML}
-                  ${agLinksHTML}
-                  <div class="flex flex-wrap gap-1 pt-0.5">${statusPillsHTML}</div>
-                  ${extraDocPillsHTML}
-                </div>
-
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="dhiOpenBookingLinkModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Booking Link</button>
-                  <button type="button" onclick="dhiOpenEditInspModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Edit</button>
-                  <button type="button" onclick="dhiOpenHistoryModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:border-indigo-500 text-indigo-800 text-xs font-bold transition">History</button>
-                  <button type="button" onclick="protoRequestDelete('inspection', '${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>
+                <div class="flex-1 min-w-0 space-y-1.5 text-xs">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="space-y-1.5 min-w-0">
+                      ${custLinksHTML}
+                      ${agLinksHTML}
+                      <div class="flex flex-wrap gap-1 pt-0.5">${statusPillsHTML}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="dhiOpenEditInspModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Edit</button>
+                      <button type="button" onclick="dhiOpenHistoryModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:border-indigo-500 text-indigo-800 text-xs font-bold transition">History</button>
+                      <button type="button" onclick="protoRequestDelete('inspection', '${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-0.5">
+                    <div class="flex flex-wrap items-center gap-1 min-w-0">${(insp.extraDocs && insp.extraDocs.length) ? dhiRenderAdminDocPills(insp) : ''}</div>
+                    <button type="button" onclick="dhiOpenForwardModal('${insp.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:border-davis-navy hover:bg-sky-50 hover:text-davis-navy text-slate-800 text-[11px] font-bold transition whitespace-nowrap shrink-0">Forward Report</button>
+                  </div>
                 </div>
               </div>
 
@@ -6958,13 +7138,31 @@ async function dhiSaveEditInspModal() {
         bodyHTML = `
           <div class="space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-5 space-y-3 sm:space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
                   <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Add New Agent</h2>
-                  <p class="text-xs text-slate-500">Save realtors here so typing their email on a new inspection automatically pulls their name for Google Calendar and portal access.</p>
+                  <div class="hidden md:flex items-center gap-2 shrink-0">
+                    <button type="button" id="dhiDesktopScanCardBtn" onclick="dhiTriggerBusinessCardScan('file')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">
+                      <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                      <span>Upload Card Photo</span>
+                    </button>
+                  </div>
+                  <div class="flex md:hidden items-center gap-1.5 shrink-0">
+                    <button type="button" id="dhiMobileScanCameraBtn" onclick="dhiTriggerBusinessCardScan('camera')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-[11px] font-bold transition">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2.2l1.2-2h7.2l1.2 2H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                      <span>Photo</span>
+                    </button>
+                    <button type="button" id="dhiMobileScanFileBtn" onclick="dhiTriggerBusinessCardScan('file')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-[11px] font-bold transition">
+                      <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                      <span>Upload</span>
+                    </button>
+                  </div>
+                  <input id="dhiScanCardCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="dhiHandleBusinessCardScan(this)" />
+                  <input id="dhiScanCardFileInput" type="file" accept="image/*" class="hidden" onchange="dhiHandleBusinessCardScan(this)" />
                 </div>
-                <button type="button" onclick="protoImportHomeGaugeCSV('agents')" class="hidden md:inline-block px-3.5 py-2 rounded-xl border border-slate-300 hover:border-davis-navy text-slate-700 text-xs font-bold transition">Import HomeGauge Agents CSV</button>
+                <p class="text-xs text-slate-500">Save realtors here so typing their email on a new inspection automatically pulls their name for Google Calendar and portal access.</p>
               </div>
+              <div id="dhiCardScanStatus" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-start gap-3 text-xs"></div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
                 <div>
                   <label class="block font-bold text-slate-700 mb-1">First Name *</label>
@@ -6987,8 +7185,9 @@ async function dhiSaveEditInspModal() {
                   <input id="protoAddAgentBrokerage" type="text" value="" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
                 </div>
               </div>
-              <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <button type="button" onclick="protoAddNewAgent()" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Save Agent</button>
+                <button type="button" id="dhiDesktopImportHgAgentsBtn" onclick="protoImportHomeGaugeCSV('agents')" class="hidden md:inline-block px-3.5 py-2 rounded-xl border border-slate-300 hover:border-davis-navy text-slate-700 text-xs font-bold transition">Import HomeGauge Agents CSV</button>
               </div>
             </div>
 
@@ -7427,9 +7626,7 @@ async function dhiSaveEditInspModal() {
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <div class="text-base font-extrabold text-slate-900">Invoice Total: <span id="protoNewTotalDisplay" class="text-davis-navy">${calcTotal < 0 ? '-$' + Math.abs(calcTotal).toFixed(2) : '$' + calcTotal.toFixed(2)}</span></div>
-              <div class="ml-auto flex flex-col items-end gap-2">
-                <div id="protoCalPreviewText" class="text-xs text-slate-600 bg-sky-50 border border-sky-200 rounded-xl px-3.5 py-2 font-medium">Calendar Event Title: <strong class="text-davis-navy">Inspection with ${escapeHtml(matchedAgent ? dhiDisplayName(matchedAgent) : (pre.agentName || pre.clientName || 'Customer / Agent'))}${escapeHtml(dhiGetCalTagSuffix(pre))}</strong></div>
-                <div class="flex flex-wrap items-center justify-end gap-2">
+              <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
                 <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
                   <label class="inline-flex items-center gap-1 cursor-pointer select-none">
                     <input id="protoCalTagRadon" type="checkbox" ${pre.calTagRadon ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs(); protoUpdateCalPreview();" class="rounded border-slate-300 text-davis-navy" />
@@ -7445,8 +7642,9 @@ async function dhiSaveEditInspModal() {
                   </label>
                 </div>
                 ${protoState.convertingRequestId ? `<button type="button" onclick="dhiSaveChangesToRequest()" class="px-4 py-2.5 rounded-xl border border-davis-navy bg-white hover:bg-davis-light text-davis-navy text-xs font-bold transition">Save Changes to Request</button>` : ''}
-                <button type="button" onclick="protoCreateInspection()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Create Inspection &amp; Add to Google Calendar</button>
-                </div>
+                <button type="button" id="dhiNewCreateInspBtn" onclick="protoCreateInspection()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Create Inspection &amp; Add to Google Calendar</button>
+                <span class="hidden sm:inline-block w-px h-6 bg-slate-300" aria-hidden="true"></span>
+                <button type="button" id="dhiNewCreateBookingLinkBtn" onclick="protoCreateInspection({ openBookingLink: true })" class="px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Create &amp; Send Booking Link</button>
               </div>
             </div>
           </div>
@@ -7889,7 +8087,8 @@ async function dhiSaveEditInspModal() {
       renderProtoPortal();
     }
 
-    async function protoCreateInspection() {
+    async function protoCreateInspection(opts) {
+      const openBookingLink = !!(opts && opts.openBookingLink);
       const street = (document.getElementById('protoNewStreet')?.value || '').trim();
       const city = (document.getElementById('protoNewCity')?.value || '').trim();
       const stateVal = (document.getElementById('protoNewState')?.value || 'CO').trim().toUpperCase();
@@ -8090,6 +8289,14 @@ async function dhiSaveEditInspModal() {
 
       if (gcalUrl) {
         window.open(gcalUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      if (openBookingLink) {
+        protoToastMsg('Inspection created! Configure add-ons and send or copy the Booking Link.');
+        if (typeof dhiOpenBookingLinkModal === 'function') {
+          dhiOpenBookingLinkModal(newId);
+        }
+        return;
       }
 
       if (dhiSupabase) {
@@ -17228,6 +17435,7 @@ async function protoSavePersonEdit() {
               address: insp.address || 'Your Property',
               inspectionDate: insp.date || '',
               portalLink: url,
+              lineItems: Array.isArray(insp.services) ? insp.services : [],
               baseTotal: protoTotal(insp),
               availableAddons: enabledAddons
             }
@@ -17318,14 +17526,20 @@ async function protoSavePersonEdit() {
       return (Number.isFinite(n) && n >= 0) ? n : 0;
     }
 
+    function dhiSafeSignedPrice(v) {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
     function dhiGetPublicBookingRunningTotal() {
       const st = dhiPublicBookingState;
       if (!st || !st.data) return 0;
       const baseServices = Array.isArray(st.data.services) ? st.data.services : [];
-      const baseSum = baseServices.reduce((sum, s) => sum + dhiSafeFinitePrice(s && (s.price != null ? s.price : s.unitPrice)), 0);
+      const baseSum = baseServices.reduce((sum, s) => sum + dhiSafeSignedPrice(s && (s.price != null ? s.price : s.unitPrice)), 0);
       const addons = Array.isArray(st.data.availableAddons) ? st.data.availableAddons : [];
       const addSum = addons.reduce((sum, a) => (a && st.selectedKeys.has(a.key)) ? (sum + dhiSafeFinitePrice(a.price)) : sum, 0);
-      return Number.isFinite(baseSum + addSum) ? (baseSum + addSum) : 0;
+      const tot = baseSum + addSum;
+      return (Number.isFinite(tot) && tot >= 0) ? tot : 0;
     }
 
     function dhiGetPublicBookingCombinedServices() {
@@ -17333,7 +17547,7 @@ async function protoSavePersonEdit() {
       if (!st || !st.data) return [];
       const baseServices = (Array.isArray(st.data.services) ? st.data.services : []).map(s => ({
         name: (s && s.name) || 'Home Inspection',
-        price: dhiSafeFinitePrice(s && (s.price != null ? s.price : s.unitPrice))
+        price: dhiSafeSignedPrice(s && (s.price != null ? s.price : s.unitPrice))
       }));
       const addons = Array.isArray(st.data.availableAddons) ? st.data.availableAddons : [];
       addons.forEach(a => {
@@ -17361,7 +17575,7 @@ async function protoSavePersonEdit() {
         ? baseServices.map(s => `
             <div class="flex items-center justify-between text-xs py-1">
               <span class="font-semibold text-slate-800">${escapeHtml(s.name || 'Home Inspection')}</span>
-              <span class="font-bold text-slate-900">$${(Number(s.price != null ? s.price : s.unitPrice) || 0).toFixed(2)}</span>
+              <span class="font-bold text-slate-900">${(() => { const n = dhiSafeSignedPrice(s && (s.price != null ? s.price : s.unitPrice)); return n < 0 ? '-$' + Math.abs(n).toFixed(2) : '$' + n.toFixed(2); })()}</span>
             </div>
           `).join('')
         : `<div class="flex items-center justify-between text-xs py-1"><span class="font-semibold text-slate-800">Home Inspection</span><span class="font-bold text-slate-900">$${(Number(d.total) || 0).toFixed(2)}</span></div>`;
