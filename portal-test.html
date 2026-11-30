@@ -138,11 +138,14 @@
     body.dhi-admin-dark .bg-davis-light,
     body.dhi-admin-dark .bg-davis-light\/60 { background-color: rgba(14, 165, 233, 0.16) !important; }
     body.dhi-admin-dark .bg-sky-50,
+    body.dhi-admin-dark .bg-sky-50\/40,
     body.dhi-admin-dark .bg-sky-50\/50,
+    body.dhi-admin-dark .bg-sky-50\/60,
     body.dhi-admin-dark .bg-sky-50\/70 { background-color: rgba(14, 165, 233, 0.12) !important; }
     body.dhi-admin-dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.22) !important; }
     body.dhi-admin-dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.22) !important; }
     body.dhi-admin-dark .bg-indigo-50,
+    body.dhi-admin-dark .bg-indigo-50\/50,
     body.dhi-admin-dark .bg-indigo-50\/70 { background-color: rgba(99, 102, 241, 0.16) !important; }
     body.dhi-admin-dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.24) !important; }
     body.dhi-admin-dark .bg-teal-50 { background-color: rgba(20, 184, 166, 0.14) !important; }
@@ -151,13 +154,18 @@
     body.dhi-admin-dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.22) !important; }
     body.dhi-admin-dark .bg-amber-50,
     body.dhi-admin-dark .bg-amber-50\/50,
-    body.dhi-admin-dark .bg-amber-50\/70 { background-color: rgba(245, 158, 11, 0.14) !important; }
-    body.dhi-admin-dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.22) !important; }
+    body.dhi-admin-dark .bg-amber-50\/70,
+    body.dhi-admin-dark .bg-amber-50\/80 { background-color: rgba(245, 158, 11, 0.14) !important; }
+    body.dhi-admin-dark .bg-amber-100,
+    body.dhi-admin-dark .bg-amber-100\/80 { background-color: rgba(245, 158, 11, 0.22) !important; }
     body.dhi-admin-dark .bg-emerald-50,
-    body.dhi-admin-dark .bg-emerald-50\/70 { background-color: rgba(16, 185, 129, 0.14) !important; }
+    body.dhi-admin-dark .bg-emerald-50\/60,
+    body.dhi-admin-dark .bg-emerald-50\/70,
+    body.dhi-admin-dark .bg-emerald-50\/95 { background-color: rgba(16, 185, 129, 0.14) !important; }
     body.dhi-admin-dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.22) !important; }
     body.dhi-admin-dark .bg-rose-50,
     body.dhi-admin-dark .bg-rose-50\/30,
+    body.dhi-admin-dark .bg-rose-50\/60,
     body.dhi-admin-dark .bg-rose-50\/70 { background-color: rgba(244, 63, 94, 0.14) !important; }
     body.dhi-admin-dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.22) !important; }
     body.dhi-admin-dark .border-slate-100,
@@ -277,7 +285,7 @@
         break-after: auto !important;
       }
       #dhiReportCoverPage { display: block !important; page-break-after: always; break-after: page; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
-      #dhiReportCoverPage .bg-davis-navy { background-color: #0f2942 !important; color: #ffffff !important; }
+      #dhiReportCoverPage .bg-davis-navy { background-color: #004677 !important; color: #ffffff !important; }
       #dhiCommentKeyCard { display: block !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
       #dhiCommentKeyBody { display: block !important; }
       #dhiPrintGeneralSummary { display: block !important; page-break-after: always; break-after: page; }
@@ -285,7 +293,7 @@
       .dhi-sop-details summary { display: none !important; }
       .dhi-sop-body { display: block !important; font-size: 8.5pt !important; line-height: 1.35 !important; color: #475569 !important; }
       .dhi-print-section { page-break-inside: auto; box-shadow: none !important; }
-      .dhi-sec-banner { background-color: #0f2942 !important; color: #ffffff !important; border: 1px solid #0f2942 !important; break-after: avoid; page-break-after: avoid; }
+      .dhi-sec-banner { background-color: #004677 !important; color: #ffffff !important; border: 1px solid #004677 !important; break-after: avoid; page-break-after: avoid; }
       .dhi-finding-card { box-shadow: none !important; break-inside: auto; page-break-inside: auto; }
       .dhi-finding-card h4, #dhiPrintGeneralSummary .dhi-sum-sec-hdr { break-after: avoid; page-break-after: avoid; }
       .dhi-finding-card-compact { break-inside: avoid; page-break-inside: avoid; }
@@ -2812,7 +2820,7 @@
         summarySubEl.textContent = 'You have elected to decline optional add-on inspections at this time.';
         totalEl.textContent = '$0.00';
       } else {
-        summaryTextEl.textContent = 'No options selected yet — tap checkboxes above';
+        summaryTextEl.textContent = 'No options selected yet - tap checkboxes above';
         summarySubEl.textContent = 'Select any add-on service above or check "No Additional Services".';
         totalEl.textContent = '$0.00';
       }
@@ -3031,7 +3039,7 @@
       if (APP_STATE.services.termite) {
         requestedItems.push({
           name: 'Termite / Wood-Destroying Insect (WDI) Inspection',
-          detail: APP_STATE.termiteVaLoan ? 'VA Mortgage Loan — Official NPMA-33 Form Requested' : 'Standard WDI Inspection & NPMA-33 Documentation',
+          detail: APP_STATE.termiteVaLoan ? 'VA Mortgage Loan - Official NPMA-33 Form Requested' : 'Standard WDI Inspection & NPMA-33 Documentation',
           price: '$125.00'
         });
         totalEst += 125;
@@ -3443,7 +3451,7 @@
       `2. Client warrants that (a) Client has read this Agreement carefully, (b) Client understands the Client is bound by all the terms of this Agreement, and (c) Client will read the entire Inspection Report and follow every recommendation for repairs, maintenance, safety or further evaluation by a specialist. Furthermore, Client agrees that if such action is not undertaken and documented that the Company shall be held harmless for any subsequently alleged defects or deficiencies regarding that specific component/system or condition.`,
       `3. CONFIDENTIAL REPORT: Client understands that the inspection and the Inspection Report are performed and prepared for Client's sole, confidential use. Client agrees that Client will not transfer, disseminate or otherwise disclose any part of the Inspection Report to any other persons. The ONLY exceptions to this non-disclosure are as follows: (a) one copy may be provided to the current Seller (b) one copy may be provided to the Real Estate Agent directly representing Client and/or Client's lending institution for the use in the Client's transaction only. (c) one copy may be provided to the Attorney directly representing Client. IN THE EVENT THAT ANYONE OR ANY ENTITY CLAIMS DAMAGES AS A RESULT OF THE RELIANCE UPON THE INSPECTION REPORT, AND SEEKS RECOMPENSE FOR SAID DAMAGES FROM THE COMPANY, Client agrees to indemnify, defend, and hold Company and/or Inspector harmless from any third party claims arising out of Client's unauthorized distribution of the Inspection Report, including, but not limited to, any claims caused by the alleged negligence, breach of contract, fraud, misrepresentation, or any other theory of liability of the company.`,
       `4. Company agrees to perform a limited visual inspection of the structure at the above address and to provide Client with a written opinion as to the apparent general condition of the structure's components and systems, including identification of significant observable deficiencies, as they exist at the time of the inspection. The inspection will be performed in a manner consistent with the Standards of Practice of the American Society of Home Inspectors (ASHI). A copy of the ASHI Standards of Practice is available to the Client at Ashi.com.`,
-      `5. SCOPE OF INSPECTION: The inspection only includes those systems and components expressly and specifically identified in the inspection report. Any area, which is not exposed to view, is concealed, is inaccessible because of soil, walls, floors, Carpets, ceilings, furnishings, or any other thing, or those areas/items, which have been excluded is not included in this inspection. The inspection does not include any destructive testing or dismantling. In addition to the other LIMITATIONS provisions in this Agreement, Client agrees to assume all the risk for all conditions which are concealed from view at the time of the inspection or exist in any area excluded from Inspection by the terms of this agreement. Maintenance and other items may be discussed but will NOT form a part of the inspection report. The following areas/items, systems and components are among those NOT INCLUDED in the scope of inspection: Code or Zoning Violations/ Permit Research/ Building value appraisal/ ADA compliance/ Repair cost estimates/ System or component installation/ Adequacy of efficiency of any system component/ prediction of life expectancy of any item/ Latent or concealed defects/ Structural, geological, soil, wave action or hydrological stability, survey, engineering, analysis or testing/ Soil condition/ Termites or other Wood Destroying Organisms, rodents or other pests/ Dry rot or fungus or the damage from or relating to the preceding/ Asbestos, radon gas, lead paint, mold, presence or absence of Methamphetamine (meth) contamination, urea formaldehyde, toxic or flammable chemicals, water or air quality, PCB's or other toxins, electromagnetic fields, underground storage tanks, proximity to toxic waste sites, Sick Building Syndrome or other environmental or health hazards/ Spas/ hot tubs/ Swimming pools/ Saunas/ Steam baths/ Fountains or other types of or related systems or components/ Water softener or purifiers/ Private water or sewage systems/ Seawalls, docks, davits, boat lifts or other marine equipment/ Radio controlled devices/ Telephone and cable television wiring and service/ Automatic gates/ Elevators/ Lifts/ Dumbwaiters/ Thermostatic or time clock controls/ Radiant heat systems/ Furnace heat exchanger/ Solar heating systems/ Heat pump recovery units/ Gas appliances such as fire pits, barbecues, heaters, lamps, and pool heaters/ Gas leaks/ Seismic or hurricane safety/ Flood zone determination/ Previous flood history/ Fences/ Boundaries/ Easements or right of way/ Freestanding appliances and buildings and sheds/ Security system/ Fire safety/ Sprinkler Systems/ Low voltage and landscape lighting systems/ Personal property/ Items specifically noted as excluded in the inspection report/ Odors & noise or any adverse condition that may affect the desirability of the property/ Proximity of railroad tracks or airplane routes/ Unique or technically complex systems or components. If inspection is desired in any of the areas/items, systems or components listed above, then Client shall contact the appropriate professionals. (Some of the above items may be included in this inspection for additional fees—check with your inspector.) If your inspector recommends consulting other specialized experts, client must do so at client's expense.`,
+      `5. SCOPE OF INSPECTION: The inspection only includes those systems and components expressly and specifically identified in the inspection report. Any area, which is not exposed to view, is concealed, is inaccessible because of soil, walls, floors, Carpets, ceilings, furnishings, or any other thing, or those areas/items, which have been excluded is not included in this inspection. The inspection does not include any destructive testing or dismantling. In addition to the other LIMITATIONS provisions in this Agreement, Client agrees to assume all the risk for all conditions which are concealed from view at the time of the inspection or exist in any area excluded from Inspection by the terms of this agreement. Maintenance and other items may be discussed but will NOT form a part of the inspection report. The following areas/items, systems and components are among those NOT INCLUDED in the scope of inspection: Code or Zoning Violations/ Permit Research/ Building value appraisal/ ADA compliance/ Repair cost estimates/ System or component installation/ Adequacy of efficiency of any system component/ prediction of life expectancy of any item/ Latent or concealed defects/ Structural, geological, soil, wave action or hydrological stability, survey, engineering, analysis or testing/ Soil condition/ Termites or other Wood Destroying Organisms, rodents or other pests/ Dry rot or fungus or the damage from or relating to the preceding/ Asbestos, radon gas, lead paint, mold, presence or absence of Methamphetamine (meth) contamination, urea formaldehyde, toxic or flammable chemicals, water or air quality, PCB's or other toxins, electromagnetic fields, underground storage tanks, proximity to toxic waste sites, Sick Building Syndrome or other environmental or health hazards/ Spas/ hot tubs/ Swimming pools/ Saunas/ Steam baths/ Fountains or other types of or related systems or components/ Water softener or purifiers/ Private water or sewage systems/ Seawalls, docks, davits, boat lifts or other marine equipment/ Radio controlled devices/ Telephone and cable television wiring and service/ Automatic gates/ Elevators/ Lifts/ Dumbwaiters/ Thermostatic or time clock controls/ Radiant heat systems/ Furnace heat exchanger/ Solar heating systems/ Heat pump recovery units/ Gas appliances such as fire pits, barbecues, heaters, lamps, and pool heaters/ Gas leaks/ Seismic or hurricane safety/ Flood zone determination/ Previous flood history/ Fences/ Boundaries/ Easements or right of way/ Freestanding appliances and buildings and sheds/ Security system/ Fire safety/ Sprinkler Systems/ Low voltage and landscape lighting systems/ Personal property/ Items specifically noted as excluded in the inspection report/ Odors & noise or any adverse condition that may affect the desirability of the property/ Proximity of railroad tracks or airplane routes/ Unique or technically complex systems or components. If inspection is desired in any of the areas/items, systems or components listed above, then Client shall contact the appropriate professionals. (Some of the above items may be included in this inspection for additional fees - check with your inspector.) If your inspector recommends consulting other specialized experts, client must do so at client's expense.`,
       `6. CLIENT UNDERSTANDS THAT THE INSPECTION AND THE INSPECTION REPORT DO NOT, IN ANY WAY, CONSTITUTE A/AN: (1) GUARANTEE, (2) WARRANTY OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE, (3) EXPRESS OR IMPLIED WARRANTY, OR (4) INSURANCE POLICY. ADDITIONALLY, NEITHER THE INSPECTION NOR THE INSPECTION REPORT IS SUITABLE FOR ANY REAL ESTATE TRANSFER DISCLOSURES THAT MAY BE REQUIRED BY LAW.`,
       `7. The written report to be prepared by Company shall be considered the final and exclusive findings of Company of the structure. Client understands and agrees that Client will not rely on any oral statements made by the inspector prior or subsequent to the issuance of the written Inspection Report. Client further understands and agrees Company reserves the right to modify the inspection report for a period of time that shall not exceed two business days after the inspection report has first been delivered to the Client.`,
       `8. LIMITATION ON LIABILITY: It is agreed that the Company, its employees, officers, owners, and heirs, are not in any way insurers of the property inspected and that payments for the inspection services provided herein are based solely upon the value of those services, and it is not the intention of the parties that the Company assume responsibility: (1) for any loss occasioned by malfeasance or misfeasance in the performance of the services under this Agreement, (2) for any loss or damage sustained through burglary, theft, robbery, fire or other cause, or (3) for any liability on the part of the Company by virtue of this Agreement or because of the relationship hereby established. If there shall, notwithstanding the above provision, at any time be, or arise, any liability on the part of the Company by virtue of this Agreement, or because of the relationship hereby established, whether due to the negligence, omission, breach of contract, misrepresentation of the Company or otherwise, such liability is, and shall be limited to, a sum equal to the price charged for the inspection service, which sum shall be paid and received as liquidated damages. Such liability is herein set forth as liquidated damages and not as a penalty, and this liability shall be complete and exclusive. THE COMPANY MAKES NO WARRANTIES, EXPRESS OR IMPLIED, AND ANY SUCH WARRANTY IS SPECIFICALLY EXCLUDED AND DISCLAIMED.`,
@@ -3516,7 +3524,7 @@
     function downloadSignedAgreementPDF(inspId) {
       const insp = protoState.inspections.find(i => i.id === inspId) || protoGetActiveInsp();
       if (!window.jspdf || !window.jspdf.jsPDF) {
-        protoToastMsg('PDF library still loading—please try again in a second.');
+        protoToastMsg('PDF library still loading - please try again in a second.');
         return;
       }
       const { jsPDF } = window.jspdf;
@@ -4467,7 +4475,7 @@
         hint.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">✓ Matched Agent: ${match.name}${match.brokerage ? ' • ' + match.brokerage : ''}</span>`;
         if (nameInput) nameInput.value = match.name;
       } else {
-        hint.innerHTML = `<span class="text-[11px] text-amber-700 font-medium">New agent email — enter their Agent Name on the right to auto-save &amp; fill Calendar.</span>`;
+        hint.innerHTML = `<span class="text-[11px] text-amber-700 font-medium">New agent email - enter their Agent Name on the right to auto-save &amp; fill Calendar.</span>`;
       }
       protoUpdateCalPreview();
     }
@@ -6091,7 +6099,7 @@ async function dhiSaveEditInspModal() {
     async function dhiOpenHistoryModal(inspId) {
       const insp = (protoState.inspections || []).find(i => i.id === inspId);
       if (!insp) return;
-      document.getElementById('dhiHistoryTitle').textContent = 'Activity History — ' + insp.address;
+      document.getElementById('dhiHistoryTitle').textContent = 'Activity History - ' + insp.address;
       const body = document.getElementById('dhiHistoryBody');
       body.innerHTML = '<div class="text-slate-400 text-center py-6">Loading activity history...</div>';
       document.getElementById('dhiHistoryModal').classList.remove('hidden');
@@ -6168,7 +6176,7 @@ async function dhiSaveEditInspModal() {
         return;
       }
       dhiForwardInspId = inspId;
-      document.getElementById('dhiForwardTitle').textContent = 'Forward Reports — ' + insp.address;
+      document.getElementById('dhiForwardTitle').textContent = 'Forward Reports - ' + insp.address;
       const docs = [{ id: 'main', title: 'Main Home Inspection Report' }].concat(
         (insp.extraDocs || []).map(d => ({ id: d.id, title: d.title }))
       );
@@ -6352,9 +6360,9 @@ async function dhiSaveEditInspModal() {
       const prepFor = (insp && (insp.agentName || insp.clientName)) ? (insp.agentName || insp.clientName) : '';
       w.document.write(`<!DOCTYPE html><html><head><title>${escapeHtml(insp ? insp.address : 'Inspection Objection')}</title>
         <style>body{font-family:Inter,Arial,sans-serif;color:#0f172a;padding:36px;max-width:740px;margin:0 auto;line-height:1.6;}
-        h1{font-size:20px;color:#0f2942;margin:0 0 4px 0;} pre{white-space:pre-wrap;font-family:Inter,Arial,sans-serif;font-size:13px;background:#f8fafc;border:1px solid #e2e8f0;padding:20px;border-radius:10px;}
+        h1{font-size:20px;color:#004677;margin:0 0 4px 0;} pre{white-space:pre-wrap;font-family:Inter,Arial,sans-serif;font-size:13px;background:#f8fafc;border:1px solid #e2e8f0;padding:20px;border-radius:10px;}
         @media print{.noprint{display:none;} pre{border:none;background:#fff;padding:0;}}</style></head><body>
-        <div class="noprint" style="text-align:right;margin-bottom:14px;"><button onclick="window.print()" style="background:#0f2942;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;">Print / Save as PDF</button></div>
+        <div class="noprint" style="text-align:right;margin-bottom:14px;"><button onclick="window.print()" style="background:#004677;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;">Print / Save as PDF</button></div>
         <h1>${escapeHtml(insp ? insp.address : '')}</h1>
         ${prepFor ? `<div style="font-size:13px;color:#475569;font-weight:600;margin-bottom:16px;">Prepared for ${escapeHtml(prepFor)}</div>` : '<div style="margin-bottom:16px;"></div>'}
         <pre>${escapeHtml(txt)}</pre>
@@ -6530,7 +6538,7 @@ async function dhiSaveEditInspModal() {
                     ${!insp.paid
                       ? `<button type="button" onclick="protoMarkInspectionPaidManual('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold">Mark Paid</button>`
                       : `<button type="button" onclick="dhiDownloadReceiptPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold">Receipt PDF</button>`}
-                    ${isScheduled ? `<button type="button" onclick="protoCopySewerText('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border ${sewerBtnCls} font-bold">Copy Sewer Text</button>` : ''}
+                    ${isScheduled ? `<button type="button" onclick="protoCopySewerText('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border ${sewerBtnCls} font-bold">Scope Text</button>` : ''}
                     ${insp.gcalUrl ? `<a href="${insp.gcalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 font-bold">Google Calendar &nearr;</a>` : ''}
                   </div>
                   <div class="flex items-center gap-1.5 pt-1">
@@ -6583,28 +6591,32 @@ async function dhiSaveEditInspModal() {
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-slate-200">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="protoOpenReport('${insp.id}','main')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-davis-navy text-white text-xs font-bold transition">Open Report</button>
-                  ${canEditInField ? `<a href="inspect.html?id=${encodeURIComponent(insp.id)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-davis-navy text-xs font-bold transition">Edit Report</a>` : ''}
-                  <button type="button" onclick="protoUploadHomeGaugeReport('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 border border-sky-300 hover:border-davis-navy text-davis-navy text-xs font-bold transition">Upload Report (.zip)</button>
-                  <details class="relative inline-block">
-                    <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition select-none">+ Attach PDF &#9662;</summary>
-                    <div class="absolute left-0 mt-1 z-30 w-40 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5 space-y-1 text-xs">
-                      <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'radon')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-50 font-bold text-slate-800">Radon</button>
-                      <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'sewer')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-teal-50 font-bold text-slate-800">Sewer</button>
-                      <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'termite')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-indigo-50 font-bold text-slate-800">Termite</button>
-                      <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'other')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-bold text-slate-700">Other...</button>
-                    </div>
-                  </details>
-                  ${(insp.agreementRequired !== false && insp.agreementSigned) ? `<button type="button" onclick="downloadSignedAgreementPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:border-indigo-500 text-indigo-800 text-xs font-bold transition">Signed PDF</button>` : ''}
-                  ${!insp.paid
-                    ? `<button type="button" onclick="protoMarkInspectionPaidManual('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:border-emerald-600 text-emerald-800 text-xs font-bold transition">Mark Paid</button>`
-                    : `<button type="button" onclick="dhiDownloadReceiptPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Receipt PDF</button>`}
-                  ${isScheduled ? `<button type="button" onclick="protoCopySewerText('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border ${sewerBtnCls} text-xs font-bold transition">Copy Sewer Text</button>` : ''}
-                  ${insp.gcalUrl ? `<a href="${insp.gcalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:border-sky-500 text-sky-800 text-xs font-bold transition">Google Calendar &nearr;</a>` : ''}
+              <div class="space-y-2 pt-3 border-t border-slate-200">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="protoOpenReport('${insp.id}','main')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-davis-navy text-white text-xs font-bold transition">Open Report</button>
+                    ${canEditInField ? `<a href="inspect.html?id=${encodeURIComponent(insp.id)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-davis-navy text-xs font-bold transition">Edit Report</a>` : ''}
+                    <span class="w-px h-5 bg-slate-300 mx-0.5" aria-hidden="true"></span>
+                    <details class="relative inline-block">
+                      <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition select-none">+ Attach PDF &#9662;</summary>
+                      <div class="absolute left-0 mt-1 z-30 w-40 rounded-xl border border-slate-200 bg-white shadow-lg p-1.5 space-y-1 text-xs">
+                        <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'radon')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-50 font-bold text-slate-800">Radon</button>
+                        <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'sewer')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-teal-50 font-bold text-slate-800">Sewer</button>
+                        <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'termite')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-indigo-50 font-bold text-slate-800">Termite</button>
+                        <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'other')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-bold text-slate-700">Other...</button>
+                      </div>
+                    </details>
+                    ${(insp.agreementRequired !== false && insp.agreementSigned) ? `<button type="button" onclick="downloadSignedAgreementPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:border-indigo-500 text-indigo-800 text-xs font-bold transition">Signed PDF</button>` : ''}
+                    ${!insp.paid
+                      ? `<button type="button" onclick="protoMarkInspectionPaidManual('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:border-emerald-600 text-emerald-800 text-xs font-bold transition">Mark Paid</button>`
+                      : `<button type="button" onclick="dhiDownloadReceiptPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Receipt PDF</button>`}
+                    ${isScheduled ? `<button type="button" onclick="protoCopySewerText('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border ${sewerBtnCls} text-xs font-bold transition">Scope Text</button>` : ''}
+                    ${insp.gcalUrl ? `<a href="${insp.gcalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:border-sky-500 text-sky-800 text-xs font-bold transition">Google Calendar &nearr;</a>` : ''}
+                  </div>
+                  <button type="button" onclick="protoUploadHomeGaugeReport('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 border border-sky-300 hover:border-davis-navy text-davis-navy text-xs font-bold transition shrink-0">Upload Report (.zip)</button>
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                  <button type="button" onclick="dhiOpenRecapModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition">AI Recap</button>
                   <select id="dhiEmailType-${insp.id}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">
                     <option value="report_ready">Main Report Ready (Unlock Pay)</option>
                     <option value="radon_ready">Radon Report Ready</option>
@@ -6613,7 +6625,6 @@ async function dhiSaveEditInspModal() {
                     <option value="agreement_ready">Resend Confirmed Email</option>
                   </select>
                   <button type="button" onclick="protoSendAdminEmail('${insp.id}')" class="px-3 py-1.5 rounded-lg bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Send Email</button>
-                  <button type="button" onclick="dhiOpenRecapModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold transition">AI Recap</button>
                 </div>
               </div>
             </div>
@@ -6773,8 +6784,8 @@ async function dhiSaveEditInspModal() {
               ${topRightPill}
             </div>
             <div class="flex flex-wrap gap-1.5 sm:gap-2 text-[11px] text-slate-600">
-              <span class="px-2 py-1 rounded bg-white border border-slate-200"><strong>Sq Ft:</strong> ${r.sqft || '—'}</span>
-              <span class="px-2 py-1 rounded bg-white border border-slate-200"><strong>Year Built:</strong> ${r.yearBuilt || '—'}</span>
+              <span class="px-2 py-1 rounded bg-white border border-slate-200"><strong>Sq Ft:</strong> ${r.sqft || ' - '}</span>
+              <span class="px-2 py-1 rounded bg-white border border-slate-200"><strong>Year Built:</strong> ${r.yearBuilt || ' - '}</span>
               <span class="px-2 py-1 rounded bg-white border border-slate-200"><strong>Preferred Date:</strong> ${r.preferredDate || 'Flexible'}</span>
               ${(r.addons && r.addons.length) ? `<span class="px-2 py-1 rounded bg-white border border-slate-200"><strong>Add-Ons:</strong> ${r.addons.join(', ')}</span>` : ''}
             </div>
@@ -7105,11 +7116,11 @@ async function dhiSaveEditInspModal() {
           const sp = dhiSplitFullName(a.name, a.firstName, a.lastName);
           return `
           <tr onclick="protoOpenPersonModal('agent', '${(a.email || '').replace(/'/g, "\\'")}')" class="border-t border-slate-100 hover:bg-sky-50/60 cursor-pointer transition">
-            <td class="py-2.5 pr-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.firstName || '—')}</td>
-            <td class="py-2.5 px-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.lastName || '—')}</td>
+            <td class="py-2.5 pr-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.firstName || ' - ')}</td>
+            <td class="py-2.5 px-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.lastName || ' - ')}</td>
             <td class="py-2.5 px-2 text-xs text-slate-700">${escapeHtml(a.email)}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(a.phone || '—')}</td>
-            <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(a.brokerage || '—')}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(a.phone || ' - ')}</td>
+            <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(a.brokerage || ' - ')}</td>
             <td class="py-2.5 pl-2 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
               <button type="button" onclick="protoOpenPersonModal('agent', '${(a.email || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-davis-navy text-slate-700 text-[11px] font-bold transition">Edit / Reports</button>
               <button type="button" onclick="protoRequestDelete('agent', '${a.id || ''}', '${(a.email || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition">Delete</button>
@@ -7484,7 +7495,7 @@ async function dhiSaveEditInspModal() {
                 </div>
                 <div class="sm:col-span-2">
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-                    <label class="font-bold text-slate-700">Customer Name ${pre.forAgentOnly ? '<span class="text-slate-400 font-normal">(skipped — For Agent)</span>' : '*'}</label>
+                    <label class="font-bold text-slate-700">Customer Name ${pre.forAgentOnly ? '<span class="text-slate-400 font-normal">(skipped - For Agent)</span>' : '*'}</label>
                     <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-davis-navy cursor-pointer select-none">
                       <input id="protoNewForAgentOnly" type="checkbox" ${pre.forAgentOnly ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs(); renderProtoPortal();" class="rounded border-slate-300 text-davis-navy" />
                       <span>For Agent (no customer)</span>
@@ -11122,7 +11133,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           if (wrap) wrap.innerHTML = `<img src="${dataUrl}" alt="Cover preview" class="w-16 h-12 rounded-lg object-cover border border-slate-300" />`;
           const rmBtn = document.getElementById('editInspCoverRemoveBtn');
           if (rmBtn) rmBtn.classList.remove('hidden');
-          protoToastMsg('Cover photo ready — click Save Changes.');
+          protoToastMsg('Cover photo ready - click Save Changes.');
         }
       } catch (err) {
         protoToastMsg('Could not process photo: ' + (err.message || err));
@@ -11175,7 +11186,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           if (wrap) wrap.innerHTML = `<img src="${data.dataUrl}" alt="Cover preview" class="w-16 h-12 rounded-lg object-cover border border-slate-300" />`;
           const rmBtn = document.getElementById('editInspCoverRemoveBtn');
           if (rmBtn) rmBtn.classList.remove('hidden');
-          protoToastMsg('Street View photo ready — click Save Changes.');
+          protoToastMsg('Street View photo ready - click Save Changes.');
         }
       } catch (err) {
         protoToastMsg('Street View error: ' + (err.message || err));
@@ -12152,7 +12163,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
 
           const narrativeHTML = f.narrative
             ? `<p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${f.narrative}</p>`
-            : `<p class="text-xs text-slate-500 italic">Status: ${f.status} — no additional comments noted.</p>`;
+            : `<p class="text-xs text-slate-500 italic">Status: ${f.status} - no additional comments noted.</p>`;
 
           const printPhotoGridHTML = hasPhotos ? `
             <div class="hidden print:grid print:grid-cols-2 gap-3 pt-1">
@@ -12294,7 +12305,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
               ` : ''}
             </div>
             ${(!isBuyerView && item.mode === 'credit') ? `<div class="flex items-center gap-1.5 text-xs"><span class="font-semibold text-slate-600">Credit Amount ($):</span><input type="number" min="0" placeholder="Enter amount" value="${item.creditAmount}" oninput="protoSetObjCredit('${f.id}', this.value)" class="w-28 px-2 py-1 rounded border border-slate-300 text-xs bg-white" /></div>` : ''}
-            <p class="text-xs text-slate-800 leading-relaxed">${item.aiGenerated ? formatted : '<span class="italic text-slate-500">Original narrative queued — click Generate AI Wording below once approved.</span>'}</p>
+            <p class="text-xs text-slate-800 leading-relaxed">${item.aiGenerated ? formatted : '<span class="italic text-slate-500">Original narrative queued - click Generate AI Wording below once approved.</span>'}</p>
           </div>
         `;
       }).join('');
@@ -12460,7 +12471,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
               ? '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm font-semibold text-slate-500">Loading inspection report...</div>'
               : (protoState.reportLoadError
                   ? `<div class="bg-rose-50 rounded-2xl border border-rose-200 p-6 text-center text-sm font-semibold text-rose-800">Could not load report: ${escapeHtml(protoState.reportLoadError)}</div>`
-                  : (sectionsHTML || ((protoState.findings || []).length ? '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No summary items in this section — switch to All Report Items or choose All Sections above.</div>' : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No main home inspection report has been uploaded for this property yet.</div>')))}
+                  : (sectionsHTML || ((protoState.findings || []).length ? '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No summary items in this section - switch to All Report Items or choose All Sections above.</div>' : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No main home inspection report has been uploaded for this property yet.</div>')))}
           </div>
 
           <div id="objectionListPanel" class="${(protoState.role === 'third_party' || isPrelistingReport) ? 'hidden' : ''} scroll-mt-32 sm:scroll-mt-28 bg-emerald-50 rounded-2xl border-2 border-emerald-200 shadow-sm p-5 space-y-4 mt-6 no-print">
