@@ -8487,7 +8487,7 @@ async function dhiSaveEditInspModal() {
       };
       if (dhiIsLiveSession() && id && id !== 'insp-demo') {
         if (isReportRelease) {
-          const _fuPayload1 = dhiBuildAutoFollowupOnRelease(insp); const { error } = await dhiSupabase.from('inspections').update({ report_notified: true, property_info: _fuPayload1.property_info, followup_status: _fuPayload1.followup_status, followup_send_at: _fuPayload1.followup_send_at }).eq('id', id);
+          const { error } = await dhiUpdateInspectionReleaseWithFollowup(insp, id);
           if (error) {
             protoToastMsg('Error updating report status: ' + error.message);
             return;
@@ -13770,13 +13770,18 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         });
         if (error) throw new Error(error.message || 'Email function error');
         if (data && data.error) throw new Error(data.error);
+        const nowIso = new Date().toISOString();
         const nowStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
         try {
           const map = JSON.parse(localStorage.getItem('dhi_agent_invites_sent') || '{}');
           map[email.toLowerCase()] = nowStr;
           localStorage.setItem('dhi_agent_invites_sent', JSON.stringify(map));
+          localStorage.setItem('dhi_agent_invite_sent_' + email.toLowerCase(), nowIso);
         } catch (_e) {}
-        if (statusEl) statusEl.textContent = 'Last invited: ' + nowStr;
+        try { await dhiSupabase.from('agents').update({ invite_sent_at: nowIso }).ilike('email', email); } catch (_e) {}
+        const agRec = (protoState.agents || []).find(a => String(a.email || '').trim().toLowerCase() === email.toLowerCase());
+        if (agRec) agRec.invite_sent_at = nowIso;
+        dhiHydratePersonOutreachStatus('agent', email);
         protoToastMsg('Sent Agent Portal Invite email to ' + email + '.');
       } catch (err) {
         protoToastMsg('Could not send invite: ' + (err.message || err));
@@ -14564,7 +14569,7 @@ async function protoSavePersonEdit() {
         if (combineWithReportReady && !insp.reportNotified) {
           insp.reportNotified = true;
           if (dhiIsLiveSession()) {
-            const _fuPayload2 = dhiBuildAutoFollowupOnRelease(insp); await dhiSupabase.from('inspections').update({ report_notified: true, property_info: _fuPayload2.property_info, followup_status: _fuPayload2.followup_status, followup_send_at: _fuPayload2.followup_send_at }).eq('id', insp.id);
+            await dhiUpdateInspectionReleaseWithFollowup(insp, insp.id);
           }
           renderProtoPortal();
         }
@@ -16275,7 +16280,9 @@ async function protoSavePersonEdit() {
       if (role === 'agent') {
         const el = document.getElementById('protoAgentInviteStatus');
         const rec = (protoState.agents || []).find(a => String(a.email || '').trim().toLowerCase() === key);
-        const sentAt = (rec && rec.invite_sent_at) || dhiSafeLsGet('dhi_agent_invite_sent_' + key, '');
+        let legacySent = '';
+        try { legacySent = (JSON.parse(localStorage.getItem('dhi_agent_invites_sent') || '{}')[key]) || ''; } catch (_e) {}
+        const sentAt = (rec && rec.invite_sent_at) || dhiSafeLsGet('dhi_agent_invite_sent_' + key, '') || legacySent;
         if (el) {
           if (sentAt) {
             const dt = new Date(sentAt);
@@ -16372,6 +16379,28 @@ async function protoSavePersonEdit() {
         insp.followupSendAt = sendAt;
       }
       return { property_info: pInfo, followup_status: status, followup_send_at: sendAt };
+    }
+
+    async function dhiUpdateInspectionReleaseWithFollowup(insp, targetId) {
+      const fu = dhiBuildAutoFollowupOnRelease(insp);
+      const id = targetId || (insp && insp.id);
+      if (!dhiSupabase || !id) return { error: null };
+      const res = await dhiSupabase
+        .from('inspections')
+        .update({
+          report_notified: true,
+          property_info: fu.property_info,
+          followup_status: fu.followup_status,
+          followup_send_at: fu.followup_send_at
+        })
+        .eq('id', id);
+      if (res && res.error && /followup_status|followup_send_at|column/i.test(String(res.error.message || ''))) {
+        return await dhiSupabase
+          .from('inspections')
+          .update({ report_notified: true, property_info: fu.property_info })
+          .eq('id', id);
+      }
+      return res || { error: null };
     }
 
     function dhiGetInspectionFollowupState(insp) {
