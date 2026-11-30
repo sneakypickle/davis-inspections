@@ -1346,16 +1346,17 @@ For every item:
     }
 
     function buildBlankDraftFromTemplate(insp) {
+      insp = (insp && typeof insp === 'object') ? insp : {};
       const tpl = getActiveTemplate() || { id: 'default', name: '', sections: DHI_TEMPLATE };
       const isPrelistingTpl = String(tpl.name || '').toLowerCase().includes('pre-listing') || String(tpl.id || '') === 'local-prelisting';
       const tplSecs = isPrelistingTpl
         ? []
         : (Array.isArray(tpl.sections) && tpl.sections.length ? tpl.sections : DHI_TEMPLATE);
-      const coreSections = tplSecs.filter(s => !s.optional).map(s => ({
+      const coreSections = (Array.isArray(tplSecs) ? tplSecs : []).filter(s => s && !s.optional).map(s => ({
         num: s.num,
         name: s.name,
-        stylesMaterials: s.stylesMaterials.map(sm => ({ label: sm.label, value: '', options: sm.options })),
-        items: s.items.map((it, idx) => ({
+        stylesMaterials: (Array.isArray(s.stylesMaterials) ? s.stylesMaterials : []).map(sm => ({ label: sm.label, value: '', options: sm.options })),
+        items: (Array.isArray(s.items) ? s.items : []).map((it, idx) => ({
           id: 'item-' + s.num + '-' + idx + '-' + Math.random().toString(36).slice(2, 7),
           code: it.code,
           title: it.title,
@@ -1562,7 +1563,7 @@ For every item:
     }
 
     function parseAddressString(raw) {
-      const s = (raw || '').trim();
+      const s = (typeof raw === 'string' ? raw : (raw == null ? '' : String(raw))).trim();
       if (!s) return { street: '', city: '', state: 'CO', zip: '' };
       const parts = s.split(',').map(x => x.trim());
       if (parts.length >= 3) {

@@ -5567,6 +5567,7 @@
               <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${insp.agreementSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${insp.agreementSigned ? ('Signed' + (insp.signedName ? ': ' + escapeHtml(insp.signedName) : '')) : 'Not Signed Yet'}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="dhiOpenBookingLinkModal('${insp.id}')" class="px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-[11px] font-bold transition">Send Booking &amp; Agreement Link</button>
               <button type="button" onclick="dhiPrintBlankAgreementPDF('${insp.id}')" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-[11px] font-bold transition">Print Blank Agreement (PDF)</button>
               <button type="button" onclick="dhiMarkAgreementSignedPaper('${insp.id}')" class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold transition">${insp.agreementSigned ? 'Update Paper Signature' : 'Mark Signed (Paper)'}</button>
               <button type="button" onclick="dhiUploadSignedPaperAgreement('${insp.id}')" class="px-3 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-[11px] font-bold transition">Upload Signed Copy</button>
@@ -6323,6 +6324,7 @@ async function dhiSaveEditInspModal() {
                     <button type="button" onclick="dhiOpenEditInspModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold">Edit</button>
                     <button type="button" onclick="dhiOpenHistoryModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 font-bold">History</button>
                     <button type="button" onclick="protoRequestDelete('inspection', '${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 font-bold">Delete</button>
+                    <button type="button" onclick="dhiOpenBookingLinkModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 text-davis-navy font-bold">Booking Link</button>
                     <button type="button" onclick="dhiOpenForwardModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-slate-800 font-bold">Forward Report</button>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
@@ -6391,6 +6393,7 @@ async function dhiSaveEditInspModal() {
                 </div>
 
                 <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="dhiOpenBookingLinkModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Booking Link</button>
                   <button type="button" onclick="dhiOpenEditInspModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Edit</button>
                   <button type="button" onclick="dhiOpenHistoryModal('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:border-indigo-500 text-indigo-800 text-xs font-bold transition">History</button>
                   <button type="button" onclick="protoRequestDelete('inspection', '${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>
@@ -7486,10 +7489,11 @@ async function dhiSaveEditInspModal() {
                   <span class="h-6 w-px bg-slate-400/70 mx-1 shrink-0" aria-hidden="true"></span>
                   ${analyticsTabBtn}
                   ${statusTabBtn}
-                  <button type="button" id="dhiAdminOutreachTabBtn" onclick="protoState.adminTab='outreach'; renderProtoPortal();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${protoState.adminTab === 'outreach' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'}">Launch Outreach</button>
                   <button type="button" onclick="dhiOpenAdminAiRulesModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${hasAdminFallbackAlert ? 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 shadow-sm' : 'bg-white border border-slate-200 text-slate-700 hover:border-davis-navy'}">AI Rules${hasAdminFallbackAlert ? '<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>' : ''}</button>
                   <span class="h-6 w-px bg-slate-400/70 mx-1 shrink-0" aria-hidden="true"></span>
-                  <button type="button" onclick="dhiToggleAdminTheme()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap bg-white border border-slate-200 text-slate-700 hover:border-davis-navy">${dhiGetAdminThemePref() === 'dark' ? 'Light Mode' : 'Dark Mode'}</button>
+                  <button type="button" id="dhiAdminThemeToggleBtn" onclick="dhiToggleAdminTheme()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap bg-white border border-slate-200 text-slate-700 hover:border-davis-navy">${dhiGetAdminThemePref() === 'dark' ? 'Light Mode' : 'Dark Mode'}</button>
+                  <span class="h-6 w-px bg-slate-400/70 mx-1 shrink-0" aria-hidden="true"></span>
+                  <button type="button" id="dhiAdminOutreachTabBtn" onclick="protoState.adminTab='outreach'; renderProtoPortal();" class="px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${protoState.adminTab === 'outreach' ? 'bg-amber-600 text-white shadow-sm' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'}">Launch Outreach</button>
                 </div>
                 <a href="./inspect.html" class="w-44 text-center px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold transition shadow-sm shrink-0 whitespace-nowrap">Field &amp; Report App &rarr;</a>
               </div>
@@ -14879,7 +14883,7 @@ async function protoSavePersonEdit() {
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      ['dhiInviteBuyerModal', 'dhiOfflineReportsModal', 'dhiPwaInstallGuideModal', 'dhiMarkPaidModal', 'dhiAgentProfileModal', 'dhiFeedbackModal', 'dhiHistoryModal', 'dhiForwardModal', 'dhiRecapModal', 'dhiAdminAiRulesModal', 'dhiEditInspModal', 'dhiBulkHgModal', 'dhiBulkPdfModal', 'protoPersonModal', 'protoConfirmDeleteModal', 'protoDemoRoleModal'].forEach(id => {
+      ['dhiOutreachInstructionsModal', 'dhiBookingLinkModal', 'dhiPublicBookingModal', 'dhiInviteBuyerModal', 'dhiOfflineReportsModal', 'dhiPwaInstallGuideModal', 'dhiMarkPaidModal', 'dhiAgentProfileModal', 'dhiFeedbackModal', 'dhiHistoryModal', 'dhiForwardModal', 'dhiRecapModal', 'dhiAdminAiRulesModal', 'dhiEditInspModal', 'dhiBulkHgModal', 'dhiBulkPdfModal', 'protoPersonModal', 'protoConfirmDeleteModal', 'protoDemoRoleModal'].forEach(id => {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
       });
@@ -16020,6 +16024,62 @@ async function protoSavePersonEdit() {
     </div>
   </div>
 
+  <!-- Launch Outreach Broadcast Instructions Modal (v2.0.51-ai) -->
+  <div id="dhiOutreachInstructionsModal" class="hidden fixed inset-0 z-[9992] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) dhiCloseOutreachInstructionsModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-davis-navy text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Resend Broadcasts Guide</div>
+          <h3 class="text-base font-extrabold">Step-by-Step Bulk Email Instructions</h3>
+        </div>
+        <button type="button" onclick="dhiCloseOutreachInstructionsModal()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <p class="text-slate-600">Resend's free plan includes up to <strong>1,000 marketing contacts</strong> for Broadcasts separately from your 100/day transactional email cap, and handles pacing, bounces, and unsubscribe links automatically.</p>
+        <ol class="space-y-3 list-decimal pl-5">
+          <li><strong>Export your customer list:</strong> In the <strong>Launch Outreach</strong> tab, click <strong>Export All CSV</strong> (all eligible customers with linked reports) or <strong>Export Next 50 CSV</strong> (to send in smaller weekly batches). The file includes <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">first_name</code> and <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">email</code> columns.</li>
+          <li><strong>Import into Resend Contacts:</strong> Log into Resend, go to <strong>Contacts &rarr; Add contacts &rarr; Import CSV</strong>, upload the file, and map the <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">email</code> and <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">first_name</code> columns. Assign the upload to a <strong>Segment</strong> (for example, <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">Past Clients</code> or <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">Review Batch 1</code>), because Broadcasts always send to a Segment.</li>
+          <li><strong>Create the Broadcast &amp; paste the HTML:</strong> Go to <strong>Broadcasts</strong>, create a new Broadcast, select your Segment, set From to <strong>Davis Home Inspections &lt;Matt@Davis-Inspections.com&gt;</strong>, and set Subject to <strong>Quick Favor from Matt | Davis Home Inspections</strong>. Back here, click <strong>Copy Broadcast HTML</strong>, then open the <strong>HTML code view</strong> panel in Resend's editor and paste it in. The template uses <code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px]">{{{FIRST_NAME|there}}}</code> to personalize each greeting automatically.</li>
+          <li><strong>Test and send:</strong> Send a test email to your own inbox first to verify the formatting, Google Review button, and St. Jude note, then click <strong>Send</strong> (or schedule it).</li>
+        </ol>
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+          <strong>Pacing tip:</strong> Sending 50 to 100 per week using <strong>Export Next 50 CSV</strong> into separate Segments (<code class="px-1 py-0.5 rounded bg-amber-100">Review Batch 1</code>, <code class="px-1 py-0.5 rounded bg-amber-100">Review Batch 2</code>) helps your Google reviews come in steadily instead of all in one afternoon.
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="dhiCloseOutreachInstructionsModal()" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Send Pre-Filled Booking & Agreement Link Modal (v2.0.51-ai) -->
+  <div id="dhiBookingLinkModal" class="hidden fixed inset-0 z-[9992] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) dhiCloseBookingLinkModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-davis-navy text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Buyer Self-Service Link</div>
+          <h3 class="text-base font-extrabold">Send Booking &amp; Agreement Link</h3>
+        </div>
+        <button type="button" onclick="dhiCloseBookingLinkModal()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+      <div id="dhiBookingLinkModalBody" class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm text-slate-700"></div>
+    </div>
+  </div>
+
+  <!-- Public Buyer Pre-Filled Booking & Agreement Signing Modal (v2.0.51-ai) -->
+  <div id="dhiPublicBookingModal" class="hidden fixed inset-0 z-[9995] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden max-h-[92vh] flex flex-col">
+      <div id="dhiPublicBookingHdr" class="px-5 sm:px-6 py-4 bg-davis-navy text-white flex items-start justify-between gap-3 shrink-0">
+        <div>
+          <div id="dhiPublicBookingBadge" class="text-[10.5px] font-bold uppercase tracking-widest text-sky-300">Davis Home Inspections, LLC</div>
+          <h3 id="dhiPublicBookingTitle" class="text-base sm:text-lg font-extrabold mt-0.5">Loading Inspection Details...</h3>
+        </div>
+        <button type="button" onclick="dhiClosePublicBookingModal()" class="text-white/80 hover:text-white text-xl font-bold px-2 shrink-0" title="Close">&times;</button>
+      </div>
+      <div id="dhiPublicBookingBody" class="p-5 sm:p-6 space-y-5 overflow-y-auto text-sm text-slate-700"></div>
+    </div>
+  </div>
+
   <!-- Agent Invite Buyer Modal (v2.0.25-ai) -->
   <div id="dhiInviteBuyerModal" class="hidden fixed inset-0 z-[9990] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) dhiCloseInviteBuyerModal()">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden">
@@ -16745,7 +16805,7 @@ async function protoSavePersonEdit() {
 
 
     // =========================================================================
-    // v2.0.49-ai: QUICK REVIEW, LAUNCH OUTREACH TAB (24H TIMER + RESEND CSV/HTML)
+    // v2.0.51-ai: QUICK REVIEW, LAUNCH OUTREACH TAB (24H TIMER + RESEND CSV/HTML)
     // =========================================================================
     function dhiGetPersonReviewSentAt(c) {
       if (!c) return '';
@@ -16939,6 +16999,684 @@ async function protoSavePersonEdit() {
       }
     }
 
+    // =========================================================================
+    // v2.0.51-ai: OUTREACH INSTRUCTIONS + PRE-FILLED BOOKING & AGREEMENT LINK
+    // =========================================================================
+    function dhiOpenOutreachInstructionsModal() {
+      const m = document.getElementById('dhiOutreachInstructionsModal');
+      if (m) m.classList.remove('hidden');
+    }
+    function dhiCloseOutreachInstructionsModal() {
+      const m = document.getElementById('dhiOutreachInstructionsModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    let dhiBookingModalInspId = null;
+    let dhiPublicBookingState = null;
+
+    function dhiGetCatalogAddonDefaultPrice(keyword, fallback) {
+      try {
+        const list = (typeof dhiServiceCatalog !== 'undefined' && Array.isArray(dhiServiceCatalog)) ? dhiServiceCatalog : [];
+        const match = list.find(c => {
+          const n = String(c.name || '').toLowerCase();
+          return n.includes(keyword) && !n.includes('without') && !n.includes('w/o') && !n.includes('pueblo') && !n.includes('teller');
+        });
+        if (match && Number.isFinite(Number(match.price)) && Number(match.price) > 0) return Number(match.price);
+      } catch (_e) {}
+      return fallback;
+    }
+
+    function dhiInspHasAddon(insp, key) {
+      const svcs = Array.isArray(insp && insp.services) ? insp.services : [];
+      return svcs.some(s => {
+        const n = String((s && s.name) || '').toLowerCase();
+        if (key === 'radon') return n.includes('radon');
+        if (key === 'sewer') return n.includes('sewer');
+        if (key === 'termite') return n.includes('termite') || n.includes('wdi') || n.includes('npma');
+        return false;
+      });
+    }
+
+    function dhiBuildDefaultBookingAddons(insp) {
+      const existing = (insp && insp.propertyInfo && Array.isArray(insp.propertyInfo.bookingOffer)) ? insp.propertyInfo.bookingOffer : null;
+      const findSaved = (key) => existing ? existing.find(a => a.key === key) : null;
+      const defs = [
+        { key: 'radon', name: '48-Hour Radon Testing', defaultPrice: dhiGetCatalogAddonDefaultPrice('radon', 125) },
+        { key: 'sewer', name: 'Sewer Scope Inspection', defaultPrice: dhiGetCatalogAddonDefaultPrice('sewer', 145) },
+        { key: 'termite', name: 'Termite / WDI Inspection', defaultPrice: dhiGetCatalogAddonDefaultPrice('termite', 125) }
+      ];
+      return defs.map(d => {
+        const alreadyIncluded = dhiInspHasAddon(insp, d.key);
+        const saved = findSaved(d.key);
+        return {
+          key: d.key,
+          name: d.name,
+          alreadyIncluded,
+          enabled: alreadyIncluded ? false : (saved ? !!saved.enabled : true),
+          price: (saved && Number.isFinite(Number(saved.price)) && Number(saved.price) >= 0) ? Number(saved.price) : d.defaultPrice
+        };
+      });
+    }
+
+    function dhiOpenBookingLinkModal(inspId) {
+      const insp = (protoState.inspections || []).find(i => i.id === inspId);
+      if (!insp) { protoToastMsg('Inspection not found.'); return; }
+      dhiBookingModalInspId = inspId;
+      const modal = document.getElementById('dhiBookingLinkModal');
+      const body = document.getElementById('dhiBookingLinkModalBody');
+      if (!modal || !body) return;
+
+      const addons = dhiBuildDefaultBookingAddons(insp);
+      const baseTotal = protoTotal(insp);
+      const alreadySigned = !!insp.agreementSigned;
+
+      const rowsHtml = addons.map((a, idx) => {
+        if (a.alreadyIncluded) {
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70">
+              <div class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" disabled checked class="rounded border-emerald-400 text-emerald-600" />
+                <span class="font-bold text-slate-800">${escapeHtml(a.name)}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-extrabold uppercase shrink-0">Already Included</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-white">
+            <label class="flex items-center gap-2 cursor-pointer select-none min-w-0">
+              <input type="checkbox" id="dhiBlkEnable_${a.key}" ${a.enabled ? 'checked' : ''} class="rounded border-slate-300 text-davis-navy focus:ring-davis-navy" />
+              <span class="font-bold text-slate-800">${escapeHtml(a.name)}</span>
+            </label>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-slate-500 font-bold">$</span>
+              <input type="number" id="dhiBlkPrice_${a.key}" step="1" min="0" value="${Number(a.price).toFixed(0)}" class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-slate-900 text-right" />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-xs">
+          <div class="font-extrabold text-slate-900 text-sm">${escapeHtml(insp.address || 'Property Address')}</div>
+          <div class="text-slate-600"><strong>Buyer:</strong> ${escapeHtml(insp.clientName || 'Not set')} ${insp.clientEmail ? `(${escapeHtml(insp.clientEmail)})` : ''}</div>
+          ${insp.agentName ? `<div class="text-slate-600"><strong>Agent:</strong> ${escapeHtml(insp.agentName)}</div>` : ''}
+          <div class="text-slate-700"><strong>Current Inspection Total:</strong> <span class="font-extrabold text-davis-navy">$${baseTotal.toFixed(2)}</span>${insp.date ? ` &bull; ${escapeHtml(insp.date)}` : ''}</div>
+        </div>
+        ${alreadySigned ? `<div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900"><strong>Note:</strong> This inspection agreement is already marked signed. Opening the link will show the buyer a confirmed summary instead of allowing changes.</div>` : ''}
+        <div class="space-y-2">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Optional Add-Ons to Offer the Buyer</div>
+          <p class="text-[11.5px] text-slate-500">Uncheck any service that does not apply (like Sewer Scope on septic), or adjust a price for trip fees before sending.</p>
+          <div class="space-y-2">${rowsHtml}</div>
+        </div>
+        <div id="dhiBlkLinkPreviewWrap" class="hidden rounded-xl bg-sky-50 border border-sky-200 p-3 space-y-1.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-davis-navy">Buyer Booking Link</div>
+          <input type="text" id="dhiBlkLinkPreviewInput" readonly onclick="this.select()" class="w-full px-2.5 py-1.5 rounded-lg border border-sky-300 bg-white text-[11px] font-mono text-slate-700" />
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="dhiCloseBookingLinkModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">Cancel</button>
+          <button type="button" id="dhiBlkCopyBtn" onclick="dhiCopyBookingLink('${insp.id}')" class="px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Copy Link</button>
+          <button type="button" id="dhiBlkEmailBtn" onclick="dhiEmailBookingLink('${insp.id}')" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition shadow-sm">Email Link to Buyer</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function dhiCloseBookingLinkModal() {
+      const m = document.getElementById('dhiBookingLinkModal');
+      if (m) m.classList.add('hidden');
+      dhiBookingModalInspId = null;
+    }
+
+    function dhiReadBookingOfferFromModal(insp) {
+      const defs = [
+        { key: 'radon', name: '48-Hour Radon Testing' },
+        { key: 'sewer', name: 'Sewer Scope Inspection' },
+        { key: 'termite', name: 'Termite / WDI Inspection' }
+      ];
+      return defs.map(d => {
+        const alreadyIncluded = dhiInspHasAddon(insp, d.key);
+        const chk = document.getElementById('dhiBlkEnable_' + d.key);
+        const pr = document.getElementById('dhiBlkPrice_' + d.key);
+        const priceVal = pr ? Math.max(0, Number(pr.value) || 0) : 0;
+        return {
+          key: d.key,
+          name: d.name,
+          enabled: alreadyIncluded ? false : !!(chk && chk.checked),
+          price: priceVal
+        };
+      });
+    }
+
+    function dhiGenerateRandomBookingToken() {
+      try {
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint8Array(18);
+          window.crypto.getRandomValues(arr);
+          return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (_e) {}
+      return 'bk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+    }
+
+    async function dhiSaveBookingOfferAndGetUrl(inspId) {
+      const insp = (protoState.inspections || []).find(i => i.id === inspId);
+      if (!insp) throw new Error('Inspection not found.');
+      const offer = dhiReadBookingOfferFromModal(insp);
+      if (!insp.propertyInfo || typeof insp.propertyInfo !== 'object') insp.propertyInfo = {};
+      const token = insp.propertyInfo.bookingToken || dhiGenerateRandomBookingToken();
+      insp.propertyInfo.bookingToken = token;
+      insp.propertyInfo.bookingOffer = offer;
+
+      if (dhiIsLiveSession() && dhiSupabase && insp.id && insp.id !== 'insp-demo') {
+        const { error } = await dhiSupabase.from('inspections').update({
+          property_info: insp.propertyInfo
+        }).eq('id', insp.id);
+        if (error) throw new Error('Could not save booking link settings: ' + error.message);
+      }
+
+      const base = (window.location.origin && window.location.origin !== 'null')
+        ? (window.location.origin + window.location.pathname)
+        : 'https://www.davis-inspections.com/';
+      const url = `${base}?booking=${encodeURIComponent(insp.id)}&token=${encodeURIComponent(token)}`;
+      const wrap = document.getElementById('dhiBlkLinkPreviewWrap');
+      const input = document.getElementById('dhiBlkLinkPreviewInput');
+      if (wrap && input) {
+        input.value = url;
+        wrap.classList.remove('hidden');
+      }
+      return { url, offer, insp };
+    }
+
+    async function dhiCopyBookingLink(inspId) {
+      const btn = document.getElementById('dhiBlkCopyBtn');
+      const orig = btn ? btn.textContent : 'Copy Link';
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      try {
+        const { url } = await dhiSaveBookingOfferAndGetUrl(inspId);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url).catch(() => {});
+        }
+        protoToastMsg('Booking & Agreement link copied to clipboard!');
+      } catch (err) {
+        protoToastMsg(err.message || 'Could not generate booking link.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+      }
+    }
+
+    async function dhiEmailBookingLink(inspId) {
+      const insp = (protoState.inspections || []).find(i => i.id === inspId);
+      if (!insp) { protoToastMsg('Inspection not found.'); return; }
+      const toEmail = String(insp.clientEmail || '').trim();
+      if (!toEmail || !toEmail.includes('@')) {
+        protoToastMsg('Add a valid buyer email address on this inspection first.');
+        return;
+      }
+      const btn = document.getElementById('dhiBlkEmailBtn');
+      const orig = btn ? btn.textContent : 'Email Link to Buyer';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        const { url, offer } = await dhiSaveBookingOfferAndGetUrl(inspId);
+        const enabledAddons = offer.filter(a => a.enabled);
+        if (dhiIsLiveSession() && dhiSupabase) {
+          const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
+            body: {
+              type: 'booking_link',
+              to: toEmail,
+              recipientName: insp.clientName || '',
+              address: insp.address || 'Your Property',
+              inspectionDate: insp.date || '',
+              portalLink: url,
+              baseTotal: protoTotal(insp),
+              availableAddons: enabledAddons
+            }
+          });
+          if (error || (data && data.error)) {
+            throw new Error((data && data.error) || (error && error.message) || 'Email failed.');
+          }
+          if (typeof dhiFireActivityEvent === 'function') {
+            dhiFireActivityEvent(insp.id, 'email_sent', 'Sent Booking & Agreement Link to ' + toEmail);
+          }
+        }
+        protoToastMsg('Booking & Agreement link emailed to ' + toEmail + '!');
+        dhiCloseBookingLinkModal();
+      } catch (err) {
+        protoToastMsg('Email error: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+      }
+    }
+
+    function dhiClosePublicBookingModal() {
+      const m = document.getElementById('dhiPublicBookingModal');
+      if (m) m.classList.add('hidden');
+      try {
+        if (window.location.search && window.location.search.includes('booking=')) {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+      } catch (_e) {}
+    }
+
+    async function dhiCheckPublicBookingOnLoad() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const inspId = params.get('booking');
+        const token = params.get('token');
+        if (!inspId || !token) return;
+
+        const modal = document.getElementById('dhiPublicBookingModal');
+        const hdr = document.getElementById('dhiPublicBookingHdr');
+        const badge = document.getElementById('dhiPublicBookingBadge');
+        const title = document.getElementById('dhiPublicBookingTitle');
+        const body = document.getElementById('dhiPublicBookingBody');
+        if (!modal || !body) return;
+
+        modal.classList.remove('hidden');
+        if (badge) badge.textContent = 'Davis Home Inspections, LLC';
+        if (title) title.textContent = 'Loading Your Inspection Details...';
+        body.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">Loading your inspection details and agreement...</div>`;
+
+        if (!dhiSupabase) {
+          if (title) title.textContent = 'Connection Unavailable';
+          body.innerHTML = `<p class="text-rose-700 font-semibold">Unable to connect right now. Please refresh or call Matt at (719) 660-4724.</p>`;
+          return;
+        }
+
+        const { data, error } = await dhiSupabase.functions.invoke('address-lookup', {
+          body: { action: 'get_booking_link_info', inspId, token }
+        });
+        if (error || !data || data.error) {
+          if (title) title.textContent = 'Booking Link Issue';
+          body.innerHTML = `
+            <p class="text-rose-700 font-semibold">${escapeHtml((data && data.error) || (error && error.message) || 'This booking link is invalid or expired.')}</p>
+            <p class="text-xs text-slate-600">Please call or text Matt Davis at <strong>(719) 660-4724</strong> or email <strong>Matt@Davis-Inspections.com</strong> and he will get you taken care of right away.</p>
+            <div class="text-right"><button type="button" onclick="dhiClosePublicBookingModal()" class="px-4 py-2 rounded-xl bg-davis-navy text-white text-xs font-bold">Close</button></div>
+          `;
+          return;
+        }
+
+        dhiPublicBookingState = {
+          inspId,
+          token,
+          data,
+          selectedKeys: new Set(),
+          sigDataUrl: '',
+          sigHasInk: false
+        };
+
+        if (data.agreementSigned) {
+          dhiRenderPublicBookingSignedSummary();
+        } else {
+          dhiRenderPublicBookingForm();
+        }
+      } catch (_e) {}
+    }
+
+    function dhiSafeFinitePrice(v) {
+      const n = Number(v);
+      return (Number.isFinite(n) && n >= 0) ? n : 0;
+    }
+
+    function dhiGetPublicBookingRunningTotal() {
+      const st = dhiPublicBookingState;
+      if (!st || !st.data) return 0;
+      const baseServices = Array.isArray(st.data.services) ? st.data.services : [];
+      const baseSum = baseServices.reduce((sum, s) => sum + dhiSafeFinitePrice(s && (s.price != null ? s.price : s.unitPrice)), 0);
+      const addons = Array.isArray(st.data.availableAddons) ? st.data.availableAddons : [];
+      const addSum = addons.reduce((sum, a) => (a && st.selectedKeys.has(a.key)) ? (sum + dhiSafeFinitePrice(a.price)) : sum, 0);
+      return Number.isFinite(baseSum + addSum) ? (baseSum + addSum) : 0;
+    }
+
+    function dhiGetPublicBookingCombinedServices() {
+      const st = dhiPublicBookingState;
+      if (!st || !st.data) return [];
+      const baseServices = (Array.isArray(st.data.services) ? st.data.services : []).map(s => ({
+        name: (s && s.name) || 'Home Inspection',
+        price: dhiSafeFinitePrice(s && (s.price != null ? s.price : s.unitPrice))
+      }));
+      const addons = Array.isArray(st.data.availableAddons) ? st.data.availableAddons : [];
+      addons.forEach(a => {
+        if (a && st.selectedKeys.has(a.key)) {
+          baseServices.push({ name: a.name || a.key, price: dhiSafeFinitePrice(a.price) });
+        }
+      });
+      return baseServices;
+    }
+
+    function dhiRenderPublicBookingForm() {
+      const st = dhiPublicBookingState;
+      if (!st || !st.data) return;
+      const d = st.data;
+      const hdr = document.getElementById('dhiPublicBookingHdr');
+      const badge = document.getElementById('dhiPublicBookingBadge');
+      const title = document.getElementById('dhiPublicBookingTitle');
+      const body = document.getElementById('dhiPublicBookingBody');
+      if (hdr) hdr.className = 'px-5 sm:px-6 py-4 bg-davis-navy text-white flex items-start justify-between gap-3 shrink-0';
+      if (badge) badge.textContent = 'Confirm Services & Sign Agreement';
+      if (title) title.textContent = d.address || 'Home Inspection Confirmation';
+
+      const baseServices = Array.isArray(d.services) ? d.services : [];
+      const baseRowsHtml = baseServices.length
+        ? baseServices.map(s => `
+            <div class="flex items-center justify-between text-xs py-1">
+              <span class="font-semibold text-slate-800">${escapeHtml(s.name || 'Home Inspection')}</span>
+              <span class="font-bold text-slate-900">$${(Number(s.price != null ? s.price : s.unitPrice) || 0).toFixed(2)}</span>
+            </div>
+          `).join('')
+        : `<div class="flex items-center justify-between text-xs py-1"><span class="font-semibold text-slate-800">Home Inspection</span><span class="font-bold text-slate-900">$${(Number(d.total) || 0).toFixed(2)}</span></div>`;
+
+      const addons = Array.isArray(d.availableAddons) ? d.availableAddons : [];
+      const addonsHtml = addons.length ? `
+        <div class="space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">Optional Add-On Services</div>
+          <p class="text-xs text-slate-500">Check any additional services you would like to add to your inspection. Your total updates immediately.</p>
+          <div class="space-y-2">
+            ${addons.map(a => `
+              <label class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:border-davis-navy cursor-pointer transition">
+                <span class="flex items-center gap-2.5">
+                  <input type="checkbox" id="dhiPubAddon_${a.key}" ${st.selectedKeys.has(a.key) ? 'checked' : ''} onchange="dhiTogglePublicBookingAddon('${a.key}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-davis-navy focus:ring-davis-navy" />
+                  <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(a.name)}</span>
+                </span>
+                <span class="text-xs sm:text-sm font-extrabold text-davis-navy">+$${(Number(a.price) || 0).toFixed(2)}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const runningTotal = dhiGetPublicBookingRunningTotal();
+      const clausesHtml = (typeof DHI_AGREEMENT_CLAUSES !== 'undefined' ? DHI_AGREEMENT_CLAUSES : []).map(c => `<p class="mb-2">${escapeHtml(c)}</p>`).join('');
+
+      body.innerHTML = `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div><div class="text-[10px] font-bold uppercase text-slate-400">Property Address</div><div class="font-extrabold text-slate-900 mt-0.5">${escapeHtml(d.address || '')}</div></div>
+          ${d.inspectionDate ? `<div><div class="text-[10px] font-bold uppercase text-slate-400">Scheduled Date &amp; Time</div><div class="font-bold text-slate-800 mt-0.5">${escapeHtml(d.inspectionDate)}</div></div>` : ''}
+          <div><div class="text-[10px] font-bold uppercase text-slate-400">Client</div><div class="font-bold text-slate-800 mt-0.5">${escapeHtml(d.clientName || '')}</div><div class="text-slate-500">${escapeHtml(d.clientEmail || '')}</div></div>
+          ${d.agentName ? `<div><div class="text-[10px] font-bold uppercase text-slate-400">Real Estate Agent</div><div class="font-bold text-slate-800 mt-0.5">${escapeHtml(d.agentName)}</div></div>` : ''}
+          <div class="sm:col-span-2 pt-1">
+            <label for="dhiPubBookingPhone" class="block text-[10.5px] font-bold uppercase text-slate-500 mb-1">Your Best Phone Number (Optional)</label>
+            <input type="tel" id="dhiPubBookingPhone" value="${escapeHtml(d.clientPhone || '')}" placeholder="(719) 555-0123" class="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:border-davis-navy outline-none" />
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Included Inspection Services</div>
+          <div class="divide-y divide-slate-100">${baseRowsHtml}</div>
+        </div>
+
+        ${addonsHtml}
+
+        <div class="rounded-xl bg-sky-50 border border-sky-200 px-4 py-3 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-extrabold text-davis-navy">Updated Inspection Total</div>
+            <div class="text-[11px] text-slate-600">Payment is not due today. You can pay online once your report is ready.</div>
+          </div>
+          <div id="dhiPubBookingTotalDisplay" class="text-lg font-extrabold text-davis-navy">$${runningTotal.toFixed(2)}</div>
+        </div>
+
+        <div class="space-y-3 pt-2 border-t border-slate-200">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">Colorado Home Inspection Agreement</div>
+            <p class="text-[11.5px] text-slate-500 mt-0.5">Please review the agreement below, type your full name, and sign to confirm your selected services.</p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 max-h-48 overflow-y-auto text-[11.5px] text-slate-700 leading-relaxed">
+            <div class="font-extrabold text-slate-900 mb-2">INSPECTION AGREEMENT - THIS IS A LEGALLY BINDING CONTRACT</div>
+            <div class="mb-2 text-slate-800"><strong>Property:</strong> ${escapeHtml(d.address || '')} &bull; <strong>Total Fee:</strong> <span id="dhiPubAgreementFeeInline">$${runningTotal.toFixed(2)}</span></div>
+            ${clausesHtml}
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="dhiPubBookingSignerName" class="block text-xs font-bold text-slate-700 mb-1">Type Your Full Legal Name <span class="text-rose-600">*</span></label>
+              <input type="text" id="dhiPubBookingSignerName" value="${escapeHtml(d.clientName || '')}" placeholder="Full Legal Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:border-davis-navy outline-none" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-700">Draw Your Signature <span class="text-rose-600">*</span></label>
+                <button type="button" onclick="dhiClearPublicBookingSigPad()" class="text-[11px] font-bold text-slate-500 hover:text-rose-600">Clear Signature</button>
+              </div>
+              <div class="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 overflow-hidden">
+                <canvas id="dhiPubBookingSigCanvas" width="560" height="120" class="w-full h-28 touch-none cursor-crosshair block bg-white"></canvas>
+              </div>
+            </div>
+            <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+              <input type="checkbox" id="dhiPubBookingAgreeChk" class="mt-0.5 rounded border-slate-300 text-davis-navy focus:ring-davis-navy" />
+              <span>I have read and agree to the Colorado Home Inspection Agreement and confirm the selected inspection services and total fee above.</span>
+            </label>
+            <div id="dhiPubBookingErrBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700"></div>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button type="button" id="dhiPubBookingSubmitBtn" onclick="dhiSubmitPublicBooking()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-sm font-extrabold transition shadow-sm">Confirm Services &amp; Sign Agreement</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      setTimeout(dhiInitPublicBookingSigPad, 50);
+    }
+
+    function dhiTogglePublicBookingAddon(key, checked) {
+      if (!dhiPublicBookingState) return;
+      if (checked) dhiPublicBookingState.selectedKeys.add(key);
+      else dhiPublicBookingState.selectedKeys.delete(key);
+      const total = dhiGetPublicBookingRunningTotal();
+      const el1 = document.getElementById('dhiPubBookingTotalDisplay');
+      const el2 = document.getElementById('dhiPubAgreementFeeInline');
+      if (el1) el1.textContent = '$' + total.toFixed(2);
+      if (el2) el2.textContent = '$' + total.toFixed(2);
+    }
+
+    function dhiInitPublicBookingSigPad() {
+      const canvas = document.getElementById('dhiPubBookingSigCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      let drawing = false;
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const t = (e.touches && e.touches[0]) ? e.touches[0] : e;
+        return {
+          x: (t.clientX - rect.left) * (canvas.width / (rect.width || 1)),
+          y: (t.clientY - rect.top) * (canvas.height / (rect.height || 1))
+        };
+      };
+      const start = (e) => {
+        drawing = true;
+        const p = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        if (dhiPublicBookingState) dhiPublicBookingState.sigHasInk = true;
+      };
+      const move = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        if (dhiPublicBookingState) dhiPublicBookingState.sigHasInk = true;
+      };
+      const end = () => {
+        if (!drawing) return;
+        drawing = false;
+        if (dhiPublicBookingState) {
+          try { dhiPublicBookingState.sigDataUrl = canvas.toDataURL('image/png'); } catch (_e) {}
+        }
+      };
+      canvas.onmousedown = start;
+      canvas.onmousemove = move;
+      canvas.onmouseup = end;
+      canvas.onmouseleave = end;
+      canvas.ontouchstart = start;
+      canvas.ontouchmove = move;
+      canvas.ontouchend = end;
+    }
+
+    function dhiClearPublicBookingSigPad() {
+      const canvas = document.getElementById('dhiPubBookingSigCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      if (dhiPublicBookingState) {
+        dhiPublicBookingState.sigHasInk = false;
+        dhiPublicBookingState.sigDataUrl = '';
+      }
+    }
+
+    async function dhiSubmitPublicBooking() {
+      const st = dhiPublicBookingState;
+      if (!st || !st.data) return;
+      const errBox = document.getElementById('dhiPubBookingErrBox');
+      const showErr = (m) => { if (errBox) { errBox.textContent = m; errBox.classList.remove('hidden'); } };
+      if (errBox) errBox.classList.add('hidden');
+
+      const signerName = (document.getElementById('dhiPubBookingSignerName')?.value || '').trim();
+      const agreed = !!document.getElementById('dhiPubBookingAgreeChk')?.checked;
+      const phone = (document.getElementById('dhiPubBookingPhone')?.value || '').trim();
+
+      if (!signerName || signerName.length < 2) { showErr('Please type your full legal name.'); return; }
+      if (!st.sigHasInk) { showErr('Please draw your signature in the signature box.'); return; }
+      if (!agreed) { showErr('Please check the box confirming you agree to the inspection agreement.'); return; }
+
+      const btn = document.getElementById('dhiPubBookingSubmitBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving Confirmation...'; }
+
+      try {
+        const canvas = document.getElementById('dhiPubBookingSigCanvas');
+        if (canvas && !st.sigDataUrl) {
+          try { st.sigDataUrl = canvas.toDataURL('image/png'); } catch (_e) {}
+        }
+        const signedAt = new Date().toISOString();
+        const combinedServices = dhiGetPublicBookingCombinedServices();
+        const finalTotal = dhiGetPublicBookingRunningTotal();
+        const rawText = [
+          st.data.address || '',
+          signerName,
+          signedAt,
+          finalTotal.toFixed(2),
+          combinedServices.map(s => s.name + ':' + s.price).join('|'),
+          (typeof DHI_AGREEMENT_CLAUSES !== 'undefined' ? DHI_AGREEMENT_CLAUSES.join('\n') : '')
+        ].join('\n');
+        const auditHash = await dhiHashAgreement(rawText);
+
+        const { data, error } = await dhiSupabase.functions.invoke('address-lookup', {
+          body: {
+            action: 'submit_booking_link',
+            inspId: st.inspId,
+            token: st.token,
+            clientPhone: phone,
+            selectedAddonKeys: Array.from(st.selectedKeys),
+            signerName,
+            signedAt,
+            auditHash
+          }
+        });
+
+        if (error || !data || data.error) {
+          showErr((data && data.error) || (error && error.message) || 'Could not save your confirmation. Please try again.');
+          if (btn) { btn.disabled = false; btn.textContent = 'Confirm Services & Sign Agreement'; }
+          return;
+        }
+
+        st.data.agreementSigned = true;
+        st.data.signedName = signerName;
+        st.data.signedAt = signedAt;
+        st.data.auditHash = auditHash;
+        st.data.services = Array.isArray(data.services) ? data.services : combinedServices;
+        st.data.total = Number.isFinite(Number(data.total)) ? Number(data.total) : finalTotal;
+        dhiRenderPublicBookingSignedSummary();
+      } catch (err) {
+        showErr(err.message || 'Unexpected error saving confirmation.');
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirm Services & Sign Agreement'; }
+      }
+    }
+
+    function dhiRenderPublicBookingSignedSummary() {
+      const st = dhiPublicBookingState;
+      if (!st || !st.data) return;
+      const d = st.data;
+      const hdr = document.getElementById('dhiPublicBookingHdr');
+      const badge = document.getElementById('dhiPublicBookingBadge');
+      const title = document.getElementById('dhiPublicBookingTitle');
+      const body = document.getElementById('dhiPublicBookingBody');
+      if (hdr) hdr.className = 'px-5 sm:px-6 py-4 bg-emerald-600 text-white flex items-start justify-between gap-3 shrink-0';
+      if (badge) badge.textContent = 'Confirmed & Signed';
+      if (title) title.textContent = d.address || 'Inspection Confirmed';
+
+      const svcs = Array.isArray(d.services) ? d.services : [];
+      const total = Number.isFinite(Number(d.total)) ? Number(d.total) : svcs.reduce((s, x) => s + (Number(x.price != null ? x.price : x.unitPrice) || 0), 0);
+      const signedDateStr = d.signedAt ? new Date(d.signedAt).toLocaleString() : '';
+
+      body.innerHTML = `
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 space-y-2 text-xs sm:text-sm text-slate-800">
+          <div class="font-extrabold text-emerald-900">Your inspection services are confirmed and your agreement is signed.</div>
+          <div><strong>Property:</strong> ${escapeHtml(d.address || '')}</div>
+          ${d.inspectionDate ? `<div><strong>Scheduled:</strong> ${escapeHtml(d.inspectionDate)}</div>` : ''}
+          ${d.signedName ? `<div><strong>Signed By:</strong> ${escapeHtml(d.signedName)}${signedDateStr ? ` on ${escapeHtml(signedDateStr)}` : ''}</div>` : ''}
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5 text-xs">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Confirmed Services</div>
+          ${svcs.map(s => `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span>${escapeHtml(s.name || 'Inspection')}</span><span class="font-bold">$${(Number(s.price != null ? s.price : s.unitPrice) || 0).toFixed(2)}</span></div>`).join('')}
+          <div class="flex justify-between pt-2 text-sm font-extrabold text-davis-navy"><span>Total Inspection Fee</span><span>$${total.toFixed(2)}</span></div>
+        </div>
+        <p class="text-xs text-slate-600">Matt has been notified of your selections. Payment is not due today; you will receive an email when your report is ready in the Client Portal.</p>
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="dhiDownloadPublicBookingSignedPDF()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-800 text-xs font-bold transition">Download Signed Agreement PDF</button>
+          <button type="button" onclick="dhiClosePublicBookingModal(); switchMainView('portal');" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Go to Client Portal</button>
+        </div>
+      `;
+    }
+
+    function dhiDownloadPublicBookingSignedPDF() {
+      const st = dhiPublicBookingState;
+      if (!st || !st.data) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) { protoToastMsg('PDF library is still loading.'); return; }
+      const d = st.data;
+      const svcs = Array.isArray(d.services) ? d.services : [];
+      const total = Number.isFinite(Number(d.total)) ? Number(d.total) : svcs.reduce((s, x) => s + (Number(x.price != null ? x.price : x.unitPrice) || 0), 0);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+      const margin = 44;
+      const maxW = 612 - margin * 2;
+      let y = 48;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.setTextColor(0, 70, 119);
+      doc.text('DAVIS HOME INSPECTIONS, LLC', margin, y);
+      y += 18;
+      doc.setFontSize(12);
+      doc.setTextColor(15, 23, 42);
+      doc.text('SIGNED HOME INSPECTION AGREEMENT', margin, y);
+      y += 18;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.text('Property: ' + (d.address || ''), margin, y); y += 14;
+      doc.text('Client: ' + (d.clientName || ''), margin, y); y += 14;
+      doc.text('Services: ' + svcs.map(s => `${s.name} ($${(Number(s.price != null ? s.price : s.unitPrice) || 0).toFixed(2)})`).join(', '), margin, y); y += 14;
+      doc.text('Total Fee: $' + total.toFixed(2), margin, y); y += 18;
+      doc.setFontSize(9);
+      (typeof DHI_AGREEMENT_CLAUSES !== 'undefined' ? DHI_AGREEMENT_CLAUSES : []).forEach(clause => {
+        const ls = doc.splitTextToSize(clause, maxW);
+        if (y + ls.length * 11.5 > 730) { doc.addPage(); y = 48; }
+        doc.text(ls, margin, y);
+        y += ls.length * 11.5 + 6;
+      });
+      if (y > 650) { doc.addPage(); y = 48; }
+      y += 10;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Electronic Signature Record', margin, y); y += 14;
+      doc.setFont('helvetica', 'normal');
+      doc.text('Signed By: ' + (d.signedName || d.clientName || ''), margin, y); y += 13;
+      doc.text('Signed At: ' + (d.signedAt || ''), margin, y); y += 13;
+      doc.text('Verification Hash: ' + (d.auditHash || ''), margin, y);
+      doc.save('Davis-Signed-Agreement-' + String(d.address || 'Inspection').replace(/[^a-z0-9]+/gi, '-').slice(0, 40) + '.pdf');
+    }
+
+    setTimeout(() => { if (typeof dhiCheckPublicBookingOnLoad === 'function') dhiCheckPublicBookingOnLoad(); }, 220);
+
     function dhiRenderLaunchOutreachTabHTML() {
       const { eligibleCusts, sentCusts, remCusts, eligibleAgents, sentAgents, remAgents } = dhiGetOutreachLists();
       const sent24Total = dhiGetOutreachSendLog().reduce((s, x) => s + (Number(x.count) || 0), 0);
@@ -16971,9 +17709,12 @@ async function protoSavePersonEdit() {
               <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Launch Outreach &amp; Review Queue</h2>
               <p class="text-xs text-slate-500 mt-0.5">Export eligible customers to <strong>Resend Broadcasts</strong> (free for up to 1,000 contacts, separate from your 100/day transactional cap), or click individual Send buttons below.</p>
             </div>
-            <div class="rounded-xl border ${sent24Total >= 80 ? 'border-amber-300 bg-amber-50' : 'border-sky-200 bg-sky-50'} px-3.5 py-2 text-right">
-              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1-Click Sends (Last 24h)</div>
-              <div class="text-sm font-extrabold ${sent24Total >= 80 ? 'text-amber-900' : 'text-davis-navy'}">${sent24Total} / 100 Free Daily Budget</div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" id="dhiOutreachInstructionsBtn" onclick="dhiOpenOutreachInstructionsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-800 text-xs font-bold transition shadow-sm">Instructions</button>
+              <div class="rounded-xl border ${sent24Total >= 80 ? 'border-amber-300 bg-amber-50' : 'border-sky-200 bg-sky-50'} px-3.5 py-2 text-right">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">1-Click Sends (Last 24h)</div>
+                <div class="text-sm font-extrabold ${sent24Total >= 80 ? 'text-amber-900' : 'text-davis-navy'}">${sent24Total} / 100 Free Daily Budget</div>
+              </div>
             </div>
           </div>
 
