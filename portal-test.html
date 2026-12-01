@@ -18059,10 +18059,14 @@ async function protoSavePersonEdit() {
         doc.text(ls, margin, y);
         y += ls.length * 11.5 + 6;
       });
-      if (y > 650) { doc.addPage(); y = 48; }
+      if (y > 590) { doc.addPage(); y = 48; }
       y += 10;
       doc.setFont('helvetica', 'bold');
       doc.text('Electronic Signature Record', margin, y); y += 14;
+      const bkSigImg = st.sigDataUrl || d.sigDataUrl || '';
+      if (bkSigImg && String(bkSigImg).startsWith('data:image/')) {
+        try { doc.addImage(bkSigImg, 'PNG', margin, y, 180, 48); y += 54; } catch (_sigE) {}
+      }
       doc.setFont('helvetica', 'normal');
       doc.text('Signed By: ' + (d.signedName || d.clientName || ''), margin, y); y += 13;
       doc.text('Signed At: ' + (d.signedAt || ''), margin, y); y += 13;
