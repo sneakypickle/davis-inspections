@@ -3603,6 +3603,7 @@
 
       const safeName = insp.address.split(',')[0].replace(/[^a-zA-Z0-9]+/g, '_');
       doc.save('Signed_Inspection_Agreement_' + safeName + '.pdf');
+      if (insp && insp.id && typeof dhiFireActivityEvent === 'function') dhiFireActivityEvent(insp.id, 'pdf_downloaded', 'Downloaded Signed Inspection Agreement PDF.');
       protoToastMsg('Downloaded Signed Agreement PDF!');
     }
 
@@ -3615,6 +3616,7 @@
     function dhiGetLiveCollabColor() {
       if (protoState.demoMode) return COLLAB_COLORS[protoState.activeCollaborator] || '#0ea5e9';
       if (protoState.role === 'admin') return '#f59e0b';
+      if (protoState.role === 'third_party') return '#14b8a6';
       const insp = protoGetActiveInsp();
       const myEmail = String(protoState.authUser?.email || '').trim().toLowerCase();
       if (protoState.role === 'agent') {
@@ -3634,6 +3636,13 @@
       if (protoState.role === 'admin') return 'Matt (Inspector)';
       const insp = protoGetActiveInsp();
       const myEmail = String(protoState.authUser?.email || '').trim().toLowerCase();
+      if (protoState.role === 'third_party') {
+        const gName = (insp && insp.shareRecipientName && !insp.shareRecipientName.includes('@') ? insp.shareRecipientName.trim() : '')
+          || protoState.authUser?.user_metadata?.full_name
+          || protoState.authUser?.email
+          || 'Guest';
+        return gName + ' (Guest)';
+      }
       if (protoState.role === 'agent') {
         const ags = insp ? dhiGetInspAgents(insp) : [];
         const matchedAg = myEmail ? ags.find(a => String(a.email || '').trim().toLowerCase() === myEmail) : null;
@@ -6131,11 +6140,20 @@ async function dhiSaveEditInspModal() {
         const shares = shareRes.data || [];
 
         const badgeMap = {
+          booking_link_viewed: ['Booking Link Viewed', 'bg-sky-100 text-sky-800'],
+          agreement_viewed: ['Agreement Viewed', 'bg-amber-100 text-amber-800'],
           agreement_signed: ['Agreement Signed', 'bg-emerald-100 text-emerald-800'],
+          invoice_viewed: ['Invoice Viewed', 'bg-amber-100 text-amber-800'],
           invoice_paid: ['Invoice Paid', 'bg-emerald-100 text-emerald-800'],
           report_viewed: ['Report Viewed', 'bg-sky-100 text-sky-800'],
-          report_forwarded: ['Forwarded', 'bg-indigo-100 text-indigo-800'],
+          forwarded_report_viewed: ['Forwarded Report Viewed', 'bg-teal-100 text-teal-800'],
+          report_forwarded: ['Report Forwarded', 'bg-indigo-100 text-indigo-800'],
+          pdf_downloaded: ['PDF Downloaded', 'bg-slate-100 text-slate-700'],
+          objection_exported: ['Objection Exported', 'bg-purple-100 text-purple-800'],
+          note_posted: ['Note Posted', 'bg-sky-100 text-sky-800'],
           email_sent: ['Email Sent', 'bg-slate-100 text-slate-700'],
+          report_uploaded: ['Report Uploaded', 'bg-sky-100 text-sky-800'],
+          inspection_created: ['Created', 'bg-slate-100 text-slate-700'],
           inspection_edited: ['Edited', 'bg-amber-100 text-amber-800']
         };
 
@@ -6159,7 +6177,8 @@ async function dhiSaveEditInspModal() {
 
         const eventsHtml = events.length ? events.map(ev => {
           const [lbl, cls] = badgeMap[ev.event_type] || [ev.event_type, 'bg-slate-100 text-slate-700'];
-          const roleStr = ev.actor_role ? ev.actor_role.replace('_', ' ') : '';
+          const roleMap = { buyer: 'customer', third_party: 'guest', agent: 'agent', admin: 'admin' };
+          const roleStr = ev.actor_role ? (roleMap[ev.actor_role] || ev.actor_role.replace('_', ' ')) : '';
           return `
             <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 flex flex-wrap items-start justify-between gap-2">
               <div class="space-y-0.5">
@@ -6215,6 +6234,25 @@ async function dhiSaveEditInspModal() {
           </div>
         </div>
         <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Viewer Access Level *</label>
+          <div class="space-y-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:border-davis-navy transition">
+              <input type="radio" name="dhiFwdAccessMode" value="clean" checked class="mt-0.5 text-davis-navy focus:ring-davis-navy" />
+              <div class="text-xs">
+                <div class="font-bold text-slate-900">Clean Report Only (Recommended for Listing Agents &amp; Contractors)</div>
+                <div class="text-[11px] text-slate-500">Read-only official report, full-size photos, and videos. Hides all buyer/agent notes, markups, and Objection List.</div>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:border-davis-navy transition">
+              <input type="radio" name="dhiFwdAccessMode" value="collab_readonly" class="mt-0.5 text-davis-navy focus:ring-davis-navy" />
+              <div class="text-xs">
+                <div class="font-bold text-slate-900">Include Notes, Markups &amp; Objection List (Read-Only)</div>
+                <div class="text-[11px] text-slate-500">Displays existing buyer/agent notes, photo markups, and Objection List without allowing edits.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+        <div>
           <label class="block font-bold text-slate-700 mb-1">Optional Note</label>
           <textarea id="dhiFwdNote" rows="2" placeholder="Optional note included in the email..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"></textarea>
         </div>
@@ -6231,12 +6269,14 @@ async function dhiSaveEditInspModal() {
       if (!checkedEls.length) { protoToastMsg('Select at least one report to forward.'); return; }
       const allowedDocs = checkedEls.map(el => el.value);
       const allowedDocLabels = checkedEls.map(el => el.dataset.title || el.value);
+      const shareModeEl = document.querySelector('input[name="dhiFwdAccessMode"]:checked');
+      const includeCollab = Boolean(shareModeEl && shareModeEl.value === 'collab_readonly');
       const btn = document.getElementById('dhiForwardSendBtn');
       if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
       try {
         const portalLink = window.location.origin + window.location.pathname + '?view=portal';
         const { data, error } = await dhiSupabase.functions.invoke('forward-report', {
-          body: { inspectionId: dhiForwardInspId, recipientEmail: email, recipientName: name, allowedDocs, allowedDocLabels, note, portalLink }
+          body: { inspectionId: dhiForwardInspId, recipientEmail: email, recipientName: name, allowedDocs, allowedDocLabels, includeCollab, note, portalLink }
         });
         if (error) throw new Error(error.message || 'Forward failed');
         if (data && data.error) throw new Error(data.error);
@@ -8649,6 +8689,7 @@ async function dhiSaveEditInspModal() {
 
           insp.reportSections = sections;
           insp.reportUploaded = true;
+          if (typeof dhiFireActivityEvent === 'function') dhiFireActivityEvent(inspId, 'report_uploaded', 'Uploaded HomeGauge report archive (' + findings.length + ' items).');
           renderProtoPortal();
           const summaryCount = findings.filter(f => f.isSummary).length;
           protoToastMsg(`Uploaded report archive: ${sections.length} sections, ${findings.length} items (${summaryCount} summary), ${uploadedPathByLow.size} photos!`);
@@ -10292,6 +10333,17 @@ async function dhiSaveEditInspModal() {
 
       const isStandalone = insp.agreementRequired === false;
       const canViewReport = (isStandalone || insp.agreementSigned) && insp.paid;
+      if (dhiIsLiveSession() && protoState.role === 'buyer' && insp.id && insp.id !== 'insp-demo') {
+        if (!window._dhiCustViewLogged) window._dhiCustViewLogged = new Set();
+        if (!isStandalone && !insp.agreementSigned && !window._dhiCustViewLogged.has('agr:' + insp.id)) {
+          window._dhiCustViewLogged.add('agr:' + insp.id);
+          dhiFireActivityEvent(insp.id, 'agreement_viewed', 'Viewed unsigned Colorado Home Inspection Agreement.');
+        }
+        if (!insp.paid && !window._dhiCustViewLogged.has('inv:' + insp.id)) {
+          window._dhiCustViewLogged.add('inv:' + insp.id);
+          dhiFireActivityEvent(insp.id, 'invoice_viewed', 'Viewed unpaid invoice ($' + total.toFixed(2) + ').');
+        }
+      }
       const extraDocPills = (insp.extraDocs || []).map(d => `
         <button type="button" ${canViewReport ? `onclick="protoOpenReport('${insp.id}','${d.id}')"` : 'disabled'} class="px-3 py-2 rounded-xl border text-left transition ${canViewReport ? 'bg-white border-slate-200 hover:border-davis-navy text-slate-800' : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'}">
           <div class="text-xs font-bold">${d.title}</div>
@@ -10783,16 +10835,14 @@ async function dhiSaveEditInspModal() {
     function dhiNotifyDocViewedOnce(inspId, docTab) {
       if (!dhiIsLiveSession() || !inspId || inspId === 'insp-demo' || protoState.role === 'admin') return;
       const tabKey = String(docTab || 'main');
-      const dedupKey = inspId + ':' + tabKey;
-      if (dhiViewedDocsSession.has(dedupKey)) return;
-      dhiViewedDocsSession.add(dedupKey);
+      // Log every occurrence to History (notify-admin handles 24-hour email throttling)
       const insp = (protoState.inspections || []).find(i => i.id === inspId);
       let docLabel = 'Main Home Inspection Report';
       if (tabKey !== 'main') {
         const matched = insp && Array.isArray(insp.extraDocs) ? insp.extraDocs.find(d => String(d.id) === tabKey) : null;
         docLabel = matched && matched.title ? matched.title : 'Attached PDF Document';
       }
-      dhiFireActivityEvent(inspId, 'report_viewed', 'Opened ' + docLabel + '.');
+      dhiFireActivityEvent(inspId, protoState.role === 'third_party' ? 'forwarded_report_viewed' : 'report_viewed', 'Opened ' + docLabel + '.');
     }
 
     function dhiSwitchReportDocTab(docTab) {
@@ -12001,6 +12051,8 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       const insp = protoGetActiveInsp();
       const extraDocs = insp.extraDocs || [];
       const allowMainTab = protoState.role !== 'third_party' || !insp.allowedDocs || insp.allowedDocs.includes('main');
+      const isThirdPartyGuest = protoState.role === 'third_party';
+      const isCleanGuest = isThirdPartyGuest && !(insp && insp.shareIncludeCollab);
       if (!allowMainTab && protoState.activeDocTab === 'main' && extraDocs.length) {
         protoState.activeDocTab = extraDocs[0].id;
       }
@@ -12102,7 +12154,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                       ? `<a href="${activeExtraDoc.pdfViewUrl || activeExtraDoc.pdfPreviewUrl}" target="_blank" rel="noopener noreferrer" class="px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-[11px] sm:text-xs font-bold transition whitespace-nowrap">Download ${escapeHtml(activeExtraDoc.title)} &nearr;</a>`
                       : '')}
               </div>
-              ${(protoState.activeDocTab === 'main' && protoState.role !== 'third_party') ? `<button type="button" onclick="dhiJumpToReportSection('__objections__')" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 ml-auto sm:ml-0"><span class="hidden sm:inline">Jump to Objection List &darr;</span><span class="sm:hidden">Objections &darr;</span></button>` : ''}
+              ${(protoState.activeDocTab === 'main' && !isCleanGuest) ? `<button type="button" onclick="dhiJumpToReportSection('__objections__')" class="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 ml-auto sm:ml-0"><span class="hidden sm:inline">Jump to Objection List &darr;</span><span class="sm:hidden">Objections &darr;</span></button>` : ''}
             </div>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-emerald-200/80">
@@ -12258,7 +12310,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             return `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${tag}</span>`;
           }).join('');
 
-          const commentsHTML = (f.comments || []).map(c => `
+          const commentsHTML = isCleanGuest ? '' : (f.comments || []).map(c => `
             <div class="text-xs bg-slate-50 rounded-lg px-2.5 py-1.5 border-l-2" style="border-color:${c.color}">
               <strong style="color:${c.color}">${c.author}:</strong> ${c.text}
             </div>
@@ -12415,7 +12467,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                   ${!item.approvedByAgent ? `<button type="button" onclick="protoApproveObj('${f.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white">Approve</button>` : ''}
                   <button type="button" onclick="protoSetObjMode('${f.id}','repair')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${item.mode === 'repair' ? 'bg-davis-navy text-white' : 'bg-white border border-slate-200 text-slate-600'}">Repair</button>
                   <button type="button" onclick="protoSetObjMode('${f.id}','credit')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${item.mode === 'credit' ? 'bg-davis-navy text-white' : 'bg-white border border-slate-200 text-slate-600'}">Credit $</button>
-                  <button type="button" onclick="protoToggleObjection('${f.id}')" class="ml-1 text-slate-400 hover:text-rose-600 text-xs font-bold px-1">✕</button>
+                  ${protoState.role !== 'third_party' ? `<button type="button" onclick="protoToggleObjection('${f.id}')" class="ml-1 text-slate-400 hover:text-rose-600 text-xs font-bold px-1">✕</button>` : ''}
                 </div>
               ` : ''}
             </div>
@@ -12589,7 +12641,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                   : (sectionsHTML || ((protoState.findings || []).length ? '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No summary items in this section - switch to All Report Items or choose All Sections above.</div>' : '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No main home inspection report has been uploaded for this property yet.</div>')))}
           </div>
 
-          <div id="objectionListPanel" class="${(protoState.role === 'third_party' || isPrelistingReport) ? 'hidden' : ''} scroll-mt-32 sm:scroll-mt-28 bg-emerald-50 rounded-2xl border-2 border-emerald-200 shadow-sm p-5 space-y-4 mt-6 no-print">
+          <div id="objectionListPanel" class="${(isCleanGuest || isPrelistingReport) ? 'hidden' : ''} scroll-mt-32 sm:scroll-mt-28 bg-emerald-50 rounded-2xl border-2 border-emerald-200 shadow-sm p-5 space-y-4 mt-6 no-print">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">AI-Rewritten for CREC NTC43</span>
@@ -12633,6 +12685,10 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       const input = document.getElementById('docCommentInput-' + docId);
       if (!input || !input.value.trim()) return;
       const text = input.value.trim();
+      const actInspId = protoState.activeInspectionId;
+      if (actInspId && typeof dhiFireActivityEvent === 'function') {
+        dhiFireActivityEvent(actInspId, 'note_posted', 'Posted live note: "' + text.slice(0, 120) + '"');
+      }
       const authorLabel = dhiGetLiveCollabLabel();
       const color = dhiGetLiveCollabColor();
       const insp = protoGetActiveInsp();
@@ -13824,10 +13880,14 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           const allVisible = inspRes.data || [];
           const shareRows = shareRes && Array.isArray(shareRes.data) ? shareRes.data : [];
           const shareByInsp = {};
+          const shareNameByInsp = {};
           shareRows.forEach(sr => {
             const cur = shareByInsp[sr.inspection_id] || new Set();
             (Array.isArray(sr.allowed_docs) ? sr.allowed_docs : ['main']).forEach(x => cur.add(String(x)));
             shareByInsp[sr.inspection_id] = cur;
+            if (sr.recipient_name && !shareNameByInsp[sr.inspection_id]) {
+              shareNameByInsp[sr.inspection_id] = String(sr.recipient_name).trim();
+            }
           });
 
           const hasAddlEmail = (arr) => Array.isArray(arr) && arr.some(e => String(e || '').toLowerCase() === email);
@@ -13860,7 +13920,9 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             let docs = docsByInsp[row.id] || [];
             if (isThirdPartyOnly && shareByInsp[row.id]) {
               const allowed = shareByInsp[row.id];
-              row.allowedDocs = Array.from(allowed);
+              row.allowedDocs = Array.from(allowed).filter(x => x !== '__include_collab__');
+              row.shareIncludeCollab = allowed.has('__include_collab__');
+              row.shareRecipientName = shareNameByInsp[row.id] || '';
               docs = docs.filter(d => allowed.has(String(d.id)));
             }
             row.extraDocs = docs;
