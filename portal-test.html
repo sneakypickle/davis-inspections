@@ -788,9 +788,15 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="reqClientName" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Your Name <span class="text-rose-600">*</span></label>
-              <input type="text" id="reqClientName" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-davis-navy outline-none" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="reqClientFirstName" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">First Name <span class="text-rose-600">*</span></label>
+                <input type="text" id="reqClientFirstName" autocomplete="given-name" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-davis-navy outline-none" />
+              </div>
+              <div>
+                <label for="reqClientLastName" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Last Name <span class="text-rose-600">*</span></label>
+                <input type="text" id="reqClientLastName" autocomplete="family-name" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-davis-navy outline-none" />
+              </div>
             </div>
             <div>
               <label for="reqClientRole" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">I Am A...</label>
@@ -2551,7 +2557,9 @@
         document.getElementById('reqIntentBtnSchedule')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
-      const clientName = document.getElementById('reqClientName').value.trim();
+      const clientFirstName = (document.getElementById('reqClientFirstName')?.value || '').trim();
+      const clientLastName = (document.getElementById('reqClientLastName')?.value || '').trim();
+      const clientName = [clientFirstName, clientLastName].filter(Boolean).join(' ');
       const clientRole = document.getElementById('reqClientRole').value;
       const clientEmail = document.getElementById('reqClientEmail').value.trim();
       const clientPhone = document.getElementById('reqClientPhone').value.trim();
@@ -2576,8 +2584,8 @@
       const cpEmail = (document.getElementById('reqCounterpartyEmail')?.value || '').trim().toLowerCase();
       const cpPhone = (document.getElementById('reqCounterpartyPhone')?.value || '').trim();
 
-      if (!clientName || !clientEmail || !clientPhone || !responsePreference || !propAddress || !propSqft) {
-        alertEl.textContent = 'Please complete your name, email, phone number, preferred response method, property address, and approximate square footage.';
+      if (!clientFirstName || !clientLastName || !clientEmail || !clientPhone || !responsePreference || !propAddress || !propSqft) {
+        alertEl.textContent = 'Please complete your first name, last name, email, phone number, preferred response method, property address, and approximate square footage.';
         alertEl.classList.remove('hidden');
         showToast('Missing Fields', 'Please fill in all required inspection request fields.', true);
         return;
@@ -3199,6 +3207,7 @@
       document.body.removeChild(ta);
     }
 
+    function dhiEscJsAttr(str) { return escapeHtml(String(str == null ? '' : str).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -6509,10 +6518,10 @@ async function dhiSaveEditInspModal() {
         const custsList = dhiGetInspCustomers(insp);
         const agsList = dhiGetInspAgents(insp);
         const custLinksHTML = custsList.length
-          ? '<div class="text-slate-600">Customer: ' + custsList.map(c => `<button type="button" onclick="dhiOpenPersonFromCard('customer', '${(c.email || '').replace(/'/g, "\\'")}', '${(c.name || '').replace(/'/g, "\\'")}')" class="font-bold text-davis-navy hover:underline text-left">${escapeHtml(c.name || c.email)}</button>`).join('<span class="text-slate-400">, </span>') + '</div>'
+          ? '<div class="text-slate-600">Customer: ' + custsList.map(c => `<button type="button" onclick="dhiOpenPersonFromCard('customer', '${dhiEscJsAttr(c.email || '')}', '${dhiEscJsAttr(c.name || '')}')" class="font-bold text-davis-navy hover:underline text-left">${escapeHtml(c.name || c.email)}</button>`).join('<span class="text-slate-400">, </span>') + '</div>'
           : '';
         const agLinksHTML = agsList.length
-          ? '<div class="text-slate-600">Agent: ' + agsList.map(a => `<button type="button" onclick="dhiOpenPersonFromCard('agent', '${(a.email || '').replace(/'/g, "\\'")}', '${(a.name || '').replace(/'/g, "\\'")}')" class="font-bold text-davis-navy hover:underline text-left">${escapeHtml(a.name || a.email)}</button>`).join('<span class="text-slate-400">, </span>') + '</div>'
+          ? '<div class="text-slate-600">Agent: ' + agsList.map(a => `<button type="button" onclick="dhiOpenPersonFromCard('agent', '${dhiEscJsAttr(a.email || '')}', '${dhiEscJsAttr(a.name || '')}')" class="font-bold text-davis-navy hover:underline text-left">${escapeHtml(a.name || a.email)}</button>`).join('<span class="text-slate-400">, </span>') + '</div>'
           : '';
         const statusPillsHTML = `
           ${insp.agreementRequired === false
@@ -7168,15 +7177,15 @@ async function dhiSaveEditInspModal() {
         const agentRows = pagedAgents.map(a => {
           const sp = dhiSplitFullName(a.name, a.firstName, a.lastName);
           return `
-          <tr onclick="protoOpenPersonModal('agent', '${(a.email || '').replace(/'/g, "\\'")}')" class="border-t border-slate-100 hover:bg-sky-50/60 cursor-pointer transition">
+          <tr onclick="protoOpenPersonModal('agent', '${dhiEscJsAttr(a.email || '')}')" class="border-t border-slate-100 hover:bg-sky-50/60 cursor-pointer transition">
             <td class="py-2.5 pr-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.firstName || ' - ')}</td>
             <td class="py-2.5 px-2 font-bold text-davis-navy hover:underline text-xs">${escapeHtml(sp.lastName || ' - ')}</td>
             <td class="py-2.5 px-2 text-xs text-slate-700">${escapeHtml(a.email)}</td>
             <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(a.phone || ' - ')}</td>
             <td class="py-2.5 px-2 text-xs text-slate-600">${escapeHtml(a.brokerage || ' - ')}</td>
             <td class="py-2.5 pl-2 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
-              <button type="button" onclick="protoOpenPersonModal('agent', '${(a.email || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-davis-navy text-slate-700 text-[11px] font-bold transition">Edit / Reports</button>
-              <button type="button" onclick="protoRequestDelete('agent', '${a.id || ''}', '${(a.email || '').replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition">Delete</button>
+              <button type="button" onclick="protoOpenPersonModal('agent', '${dhiEscJsAttr(a.email || '')}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-davis-navy text-slate-700 text-[11px] font-bold transition">Edit / Reports</button>
+              <button type="button" onclick="protoRequestDelete('agent', '${dhiEscJsAttr(a.id || '')}', '${dhiEscJsAttr(a.email || '')}')" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold transition">Delete</button>
             </td>
           </tr>
         `;
@@ -7329,7 +7338,7 @@ async function dhiSaveEditInspModal() {
                 ${shortAddr ? `<div class="text-[11px] font-semibold text-slate-500 truncate">${escapeHtml(shortAddr)}</div>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                <button type="button" onclick="dhiSendQuickCustomerReview('${escEm}', '${(sp.firstName || sp.name || '').replace(/'/g, "\\'")}', this)" class="px-2 py-1 rounded-lg border ${dhiGetPersonReviewSentAt(c) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-900'} text-[11px] font-bold">${dhiGetPersonReviewSentAt(c) ? 'Sent' : 'Review'}</button>
+                <button type="button" onclick="dhiSendQuickCustomerReview('${dhiEscJsAttr(escEm)}', '${dhiEscJsAttr(sp.firstName || sp.name || '')}', this)" class="px-2 py-1 rounded-lg border ${dhiGetPersonReviewSentAt(c) ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-900'} text-[11px] font-bold">${dhiGetPersonReviewSentAt(c) ? 'Sent' : 'Review'}</button>
                 <button type="button" onclick="protoOpenPersonModal('customer', '${escEm}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-bold text-slate-700">Edit</button>
                 <button type="button" onclick="protoRequestDelete('customer', '${c.id || ''}', '${escEm}')" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold">Delete</button>
               </div>
@@ -10199,25 +10208,39 @@ async function dhiSaveEditInspModal() {
         const extraBtns = (insp.extraDocs || []).map(d => `
           <button type="button" onclick="protoOpenReport('${insp.id}','${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">${escapeHtml(d.title)} (PDF)</button>
         `).join('');
+        const isReportReady = !!(insp.reportNotified || insp.reportReady || insp.reportUploaded);
+        const isAgreementReq = insp.agreementRequired !== false;
+        const customerViewed = !!(insp.customerViewedReportAt || (insp.propertyInfo && insp.propertyInfo.customerViewedReportAt));
+        const statusPills = [
+          `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isReportReady ? 'bg-sky-100 text-sky-800' : 'bg-slate-100 text-slate-600'}">${isReportReady ? 'Report Ready' : 'Scheduled'}</span>`,
+          isAgreementReq
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${insp.agreementSigned ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${insp.agreementSigned ? 'Agreement Signed' : 'Needs Client Signature'}</span>`
+            : '',
+          `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${insp.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${insp.paid ? 'Report Unlocked' : 'Awaiting Client Payment'}</span>`,
+          isReportReady
+            ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${customerViewed ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-600'}">${customerViewed ? 'Viewed by Customer' : 'Not Viewed by Customer'}</span>`
+            : ''
+        ].filter(Boolean).join('');
         return `
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col gap-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="flex items-center gap-3.5">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div class="flex items-start gap-3.5 min-w-0 flex-1">
                 ${insp.coverPhotoUrl ? `<img src="${insp.coverPhotoUrl}" alt="${escapeHtml(insp.address)}" class="w-20 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />` : ''}
-                <div class="space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(insp.address)}</h3>
-                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${insp.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${insp.paid ? 'Report Unlocked' : 'Awaiting Client Payment'}</span>
-                </div>
-                <p class="text-xs text-slate-600">Customer: <strong>${escapeHtml(insp.clientName)}</strong> • ${escapeHtml(insp.date)}</p>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <h3 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(insp.address)}</h3>
+                  <p class="text-xs text-slate-600">Customer: <strong>${escapeHtml(insp.clientName)}</strong> &bull; ${escapeHtml(insp.date)}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 pt-0.5">${statusPills}</div>
                 </div>
               </div>
-              <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
-                <button type="button" onclick="protoOpenReport('${insp.id}','main')" class="sm:order-2 w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold text-center transition">Open Report &amp; Objection Builder →</button>
-                <button type="button" onclick="dhiOpenForwardModal('${insp.id}')" class="sm:order-1 w-full sm:w-auto px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold text-center transition">Forward Report</button>
+              <div class="flex flex-col sm:items-end gap-2 shrink-0 w-full sm:w-auto">
+                <button type="button" onclick="protoOpenReport('${insp.id}','main')" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold text-center transition">Open Report &amp; Objection Builder &rarr;</button>
+                <button type="button" onclick="dhiOpenForwardModal('${insp.id}')" class="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold text-center transition">Forward Report</button>
               </div>
             </div>
-            ${extraBtns ? `<div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100"><span class="text-[11px] font-bold text-slate-400 uppercase mr-1">Additional Reports:</span>${extraBtns}</div>` : ''}
+            <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100">
+              <span class="text-[11px] font-bold text-slate-400 uppercase mr-1">Additional Reports:</span>
+              ${extraBtns || '<span class="text-xs text-slate-400 font-medium">None</span>'}
+            </div>
           </div>
         `;
       }).join('');
@@ -10841,6 +10864,9 @@ async function dhiSaveEditInspModal() {
       if (tabKey !== 'main') {
         const matched = insp && Array.isArray(insp.extraDocs) ? insp.extraDocs.find(d => String(d.id) === tabKey) : null;
         docLabel = matched && matched.title ? matched.title : 'Attached PDF Document';
+      }
+      if (protoState.role === 'buyer' && tabKey === 'main' && insp && !insp.customerViewedReportAt) {
+        insp.customerViewedReportAt = new Date().toISOString();
       }
       dhiFireActivityEvent(inspId, protoState.role === 'third_party' ? 'forwarded_report_viewed' : 'report_viewed', 'Opened ' + docLabel + '.');
     }
@@ -12374,6 +12400,16 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                         <video controls playsinline preload="metadata" ${activePhoto.posterUrl ? `poster="${activePhoto.posterUrl}"` : ''} src="${activePhoto.dataUrl}" class="w-full max-h-[360px] block"></video>
                       </div>
                       <div class="text-[11px] text-slate-500 font-semibold">${escapeHtml(activePhoto.label || 'Inspection Video Clip')}</div>
+                    ` : (activePhoto && dhiIsGifPhoto(activePhoto, f.photoDataUrl)) ? `
+                      <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 group">
+                        <img src="${activePhoto.dataUrl || f.photoDataUrl}" alt="${escapeHtml(activePhoto.label || f.title || 'Inspection GIF')}" onclick="dhiOpenPhotoLightbox('${f.id}')" class="w-full h-auto block cursor-pointer" />
+                        <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-[10px] font-extrabold tracking-wide">GIF</span>
+                        <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" title="Expand GIF to full view" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-bold shadow backdrop-blur-xs transition">Expand &#x2922;</button>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span class="truncate font-semibold">${escapeHtml(activePhoto.label || 'Looping Inspection Clip')}</span>
+                        <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" class="text-davis-navy font-bold hover:underline shrink-0">Expand</button>
+                      </div>
                     ` : `
                       <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 group">
                         <canvas id="photoCanvas-${f.id}" width="320" height="220" class="w-full h-auto cursor-crosshair block" data-finding-id="${f.id}" data-label="${activePhoto.label}"></canvas>
@@ -13190,6 +13226,12 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
 
     let dhiLightboxFindingId = null;
 
+    function dhiIsGifPhoto(p, fallbackUrl) {
+      const mt = (p && p.mimeType) ? String(p.mimeType).toLowerCase() : '';
+      const u = String((p && p.dataUrl) || fallbackUrl || '');
+      return mt === 'image/gif' || u.startsWith('data:image/gif') || /\.gif(\?|$)/i.test(u);
+    }
+
     function dhiRedrawOpenLightbox() {
       if (!dhiLightboxFindingId) return;
       const modal = document.getElementById('dhiPhotoLightbox');
@@ -13208,6 +13250,21 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       if (countEl) countEl.textContent = total > 1 ? ('Photo ' + (idx + 1) + ' of ' + total) : 'Full View';
       if (prevBtn) prevBtn.classList.toggle('hidden', total <= 1);
       if (nextBtn) nextBtn.classList.toggle('hidden', total <= 1);
+      const activePh = (f.photos && f.photos[idx]) ? f.photos[idx] : null;
+      const gifImg = document.getElementById('dhiLightboxGifImg');
+      const isGif = dhiIsGifPhoto(activePh, f.photoDataUrl);
+      if (gifImg) {
+        if (isGif) {
+          gifImg.src = (activePh && activePh.dataUrl) || f.photoDataUrl || '';
+          gifImg.classList.remove('hidden');
+          lbCanvas.classList.add('hidden');
+          return;
+        } else {
+          gifImg.classList.add('hidden');
+          gifImg.removeAttribute('src');
+          lbCanvas.classList.remove('hidden');
+        }
+      }
       lbCanvas.setAttribute('data-finding-id', f.id);
       dhiDrawFindingToCanvas(lbCanvas, f, 1600);
     }
@@ -13264,6 +13321,38 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       else if (e.key === 'ArrowLeft' && dhiLightboxFindingId) dhiStepLightboxPhoto(-1);
       else if (e.key === 'ArrowRight' && dhiLightboxFindingId) dhiStepLightboxPhoto(1);
     });
+
+    (function dhiInitLightboxSwipe() {
+      const bind = () => {
+        const modal = document.getElementById('dhiPhotoLightbox');
+        if (!modal || modal.dataset.swipeBound) return;
+        modal.dataset.swipeBound = '1';
+        let sx = 0, sy = 0, tracking = false;
+        modal.addEventListener('touchstart', (e) => {
+          if (!dhiLightboxFindingId || !e.touches || e.touches.length !== 1) return;
+          const onCanvas = e.target && e.target.id === 'dhiLightboxCanvas';
+          const isReadOnly = protoState.role === 'third_party';
+          if (onCanvas && !isReadOnly) { tracking = false; return; }
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          tracking = true;
+        }, { passive: true });
+        modal.addEventListener('touchend', (e) => {
+          if (!tracking || !dhiLightboxFindingId || !e.changedTouches || !e.changedTouches.length) {
+            tracking = false;
+            return;
+          }
+          tracking = false;
+          const dx = e.changedTouches[0].clientX - sx;
+          const dy = e.changedTouches[0].clientY - sy;
+          if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            dhiStepLightboxPhoto(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+      else bind();
+    })();
 
     document.addEventListener('DOMContentLoaded', () => {
       renderProtoPortal();
@@ -13573,6 +13662,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         paidAt: r.paid_at || '',
         reportNotified: !!r.report_notified,
         reportReady: !!r.report_notified,
+        customerViewedReportAt: (r.property_info && r.property_info.customerViewedReportAt) ? String(r.property_info.customerViewedReportAt) : '',
         services: Array.isArray(r.services) ? r.services : [],
         reportSections: Array.isArray(r.report_sections) ? r.report_sections : [],
         propertyInfo: (r.property_info && typeof r.property_info === 'object') ? r.property_info : {},
@@ -15147,8 +15237,11 @@ async function protoSavePersonEdit() {
         if (!refAgent && !refEmail && !refBuyer) return;
         setTimeout(() => {
           if (refBuyer) {
-            const el = document.getElementById('reqClientName');
-            if (el && !el.value) el.value = refBuyer;
+            const parts = refBuyer.trim().split(/\s+/);
+            const fnEl = document.getElementById('reqClientFirstName');
+            const lnEl = document.getElementById('reqClientLastName');
+            if (fnEl && !fnEl.value && parts[0]) fnEl.value = parts[0];
+            if (lnEl && !lnEl.value && parts.length > 1) lnEl.value = parts.slice(1).join(' ');
           }
           if (refBuyerEmail) {
             const el = document.getElementById('reqClientEmail');
@@ -16347,6 +16440,7 @@ async function protoSavePersonEdit() {
       </div>
       <div class="p-2 sm:p-4 flex items-center justify-center bg-slate-900 overflow-auto">
         <canvas id="dhiLightboxCanvas" class="touch-none max-w-full max-h-[78vh] w-auto h-auto rounded-xl cursor-crosshair block shadow-2xl border border-slate-700"></canvas>
+        <img id="dhiLightboxGifImg" alt="Animated inspection GIF" class="hidden max-w-full max-h-[78vh] w-auto h-auto rounded-xl block shadow-2xl border border-slate-700 select-none" />
       </div>
       <div class="px-4 py-2 bg-slate-950/80 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between gap-2">
         <span>Draw directly on the photo to highlight or circle details. Changes sync live.</span>
@@ -18079,7 +18173,7 @@ async function protoSavePersonEdit() {
         <p class="text-xs text-slate-600">Matt has been notified of your selections. Payment is not due today; you will receive an email when your report is ready in the Client Portal.</p>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button type="button" onclick="dhiDownloadPublicBookingSignedPDF()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-800 text-xs font-bold transition">Download Signed Agreement PDF</button>
-          <button type="button" onclick="dhiClosePublicBookingModal(); switchMainView('portal');" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Go to Client Portal</button>
+          <button type="button" onclick="dhiClosePublicBookingModal(); navigatePage('portal');" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Go to Your Dashboard</button>
         </div>
       `;
     }
