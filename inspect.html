@@ -5392,7 +5392,7 @@ For every item:
             photos: (state.draft.npma33.photos || []).map(ph => ({ label: ph.label || '', dataUrl: ph.dataUrl || '' }))
           };
         }
-        if (piObj.coverPhoto && !piObj.coverPhotoPath) {
+        if (piObj.coverPhoto && String(piObj.coverPhoto).startsWith('data:')) {
           const cBlob = dataUrlToBlob(piObj.coverPhoto);
           const cPath = `${inspId}/photos/cover-${Date.now()}.jpg`;
           const { error: cErr } = await sb.storage.from('reports').upload(cPath, cBlob, { contentType: 'image/jpeg', upsert: true });
