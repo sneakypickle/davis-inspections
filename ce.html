@@ -255,21 +255,19 @@
     </section>
 
 
-    <!-- VIEW 4B: OPEN Q&A SLIDE (AGENT VIEW, AFTER TRIVIA) -->
+    <!-- VIEW 4B: OPEN Q&A SLIDE (AGENT VIEW) -->
     <section id="viewQa" class="ce-hidden max-w-2xl mx-auto">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="bg-davis-dark text-white px-6 py-5">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200 mb-1">Non-Instructional Closing | Rule 4.4.A.4</div>
           <h1 class="text-2xl font-extrabold tracking-tight">Open Q&amp;A</h1>
         </div>
         <div class="p-6 space-y-4">
-          <p class="text-base text-slate-700 font-medium">Ask anything about electrical panels, wiring defects, inspection reports, or Colorado disclosure strategy.</p>
+          <p class="text-base text-slate-700 font-medium">Questions about electrical panels, wiring defects, or inspection reports?</p>
           <div class="bg-davis-light border border-sky-200 rounded-xl p-4 text-sm text-slate-800 space-y-1">
-            <div class="font-extrabold text-davis-dark">Matthew Davis | Davis Home Inspections, LLC</div>
+            <div class="font-extrabold text-davis-dark">Matt | Davis Home Inspections, LLC</div>
             <div>Colorado Springs, CO</div>
             <div>Matt@Davis-Inspections.com | 719-660-4724 | www.davis-inspections.com</div>
           </div>
-          <p class="text-xs text-slate-500">Your Colorado Rule 4.7.A completion certificate will appear automatically on this screen as soon as Q&amp;A wraps up.</p>
         </div>
       </div>
     </section>
@@ -464,12 +462,13 @@
             <div id="instPresenterNotes" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></div>
           </div>
 
-          <!-- Open Q&A & Release Certificates -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-xs text-slate-600">After Module 6 Trivia, switch to the Open Q&amp;A slide, then release Rule 4.7.A certificates to verified attendees.</div>
+          <!-- Closing Controls: Release Certificates, Open Q&A (Any Order), and End & Close Class -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="text-xs text-slate-600">You can release certificates before or after Open Q&amp;A. When everyone has left and saved their PDF, click <strong>End &amp; Close Class</strong> to shut down check-in, clear the projector, and lock all class links.</div>
             <div class="flex flex-wrap gap-2">
+              <button id="releaseCertsBtn" type="button" onclick="releaseCertificates()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold hover:bg-emerald-700 transition shadow-sm">Release Certificates</button>
               <button id="btnOpenQa" type="button" onclick="openQaSlide()" class="px-4 py-2.5 rounded-xl bg-davis-blue text-white text-xs sm:text-sm font-extrabold hover:bg-davis-navy transition shadow-sm">Open Q&amp;A Slide</button>
-              <button id="releaseCertsBtn" type="button" onclick="releaseCertificates()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold hover:bg-emerald-700 transition shadow-sm">Release Certificates</button>
+              <button id="endClassBtn" type="button" onclick="endAndCloseClass()" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs sm:text-sm font-extrabold hover:bg-rose-700 transition shadow-sm">End &amp; Close Class</button>
             </div>
           </div>
         </div>
@@ -1211,9 +1210,14 @@
         try {
           await loadAttendeeSession(attendeeToken);
           return;
-        } catch (_e) {
+        } catch (err) {
           safeRemoveStorage('dhi_ce_token');
           attendeeToken = null;
+          if (err && String(err.message || '').toLowerCase().includes('closed')) {
+            $('emptyMsg').textContent = err.message;
+            showOnly('viewEmpty');
+            return;
+          }
         }
       }
 
@@ -1712,6 +1716,15 @@
               if (!activeSession.allow_agent_drawing && agentDrawMode) toggleAgentDrawMode();
             }
 
+            if (activeSession.links_locked) {
+              closeLightbox();
+              safeRemoveStorage('dhi_ce_token');
+              $('emptyMsg').textContent = 'This class session has closed. Contact Matt@Davis-Inspections.com if you need another copy of your certificate.';
+              $('liveStatusPill').classList.add('ce-hidden');
+              $('moduleJumpBanner').classList.add('ce-hidden');
+              showOnly('viewEmpty');
+              return;
+            }
             if (activeSession.certificates_released && !prevCerts) {
               closeLightbox();
               await refreshAttendeeState();
@@ -2181,9 +2194,11 @@
       $('projAttendeeBadge').textContent = `${projAttendeeCount} Checked In`;
 
       const stage = $('projStage');
-      const mode = activeSession.certificates_released
-        ? 'certs'
-        : activeSession.projector_mode || (activeSession.trivia_state !== 'hidden' ? 'trivia' : 'slides');
+      if (activeSession.links_locked || activeSession.status === 'ended') {
+        stage.innerHTML = '<div class="text-center space-y-3"><h1 class="text-4xl font-extrabold">Class Session Closed</h1><p class="text-xl text-sky-200">Thank you for attending.</p></div>';
+        return;
+      }
+      const mode = activeSession.projector_mode || (activeSession.certificates_released ? 'certs' : (activeSession.trivia_state !== 'hidden' ? 'trivia' : 'slides'));
 
       // 1. CHECK-IN QR MODE
       if (mode === 'qr') {
@@ -2246,15 +2261,14 @@
         return;
       }
 
-      // 3B. OPEN Q&A SLIDE (AFTER TRIVIA, BEFORE CERTIFICATES)
+      // 3B. OPEN Q&A SLIDE (PROJECTOR)
       if (mode === 'qa') {
         stage.innerHTML = `
           <div class="max-w-4xl text-center space-y-6">
-            <div class="inline-block px-4 py-1.5 rounded-full bg-sky-500/20 border border-sky-300/30 text-sky-200 text-sm font-bold uppercase tracking-widest">Non-Instructional Closing | Rule 4.4.A.4</div>
             <h1 class="text-5xl font-extrabold leading-tight">Open Q&amp;A</h1>
-            <p class="text-2xl text-sky-100">Questions about electrical panels, wiring defects, inspection reports, or Colorado disclosure rules?</p>
+            <p class="text-2xl text-sky-100">Questions about electrical panels, wiring defects, or inspection reports?</p>
             <div class="inline-block bg-white/10 border border-white/15 rounded-2xl px-8 py-4 text-lg text-sky-100">
-              <strong class="text-white">Matthew Davis</strong> | Davis Home Inspections, LLC | Colorado Springs, CO<br>
+              <strong class="text-white">Matt</strong> | Davis Home Inspections, LLC | Colorado Springs, CO<br>
               Matt@Davis-Inspections.com | 719-660-4724 | www.davis-inspections.com
             </div>
           </div>
@@ -2391,6 +2405,18 @@
       });
     }
 
+
+    function resetInstructorNoSessionUi() {
+      instActiveSession = null;
+      $('instPresentBody').classList.add('ce-hidden');
+      $('instNoSessionPrompt').classList.remove('ce-hidden');
+      $('instBannerCredits').textContent = 'No Active Session';
+      $('instBannerTitle').textContent = 'Select or Create a Class Session';
+      $('instBannerSub').textContent = '';
+      $('instLiveState').classList.add('ce-hidden');
+      $('topCourseTitle').textContent = 'Davis Home Inspections, LLC';
+    }
+
     async function loadInstructorDashboard() {
       try {
         const res = await callCeApi({ action: 'admin_list_sessions' }, instAuthToken);
@@ -2403,6 +2429,7 @@
           await selectInstructorSession(instSessions[0].id);
           switchInstTab('present');
         } else {
+          resetInstructorNoSessionUi();
           switchInstTab('setup');
         }
       } catch (e) {
@@ -2506,15 +2533,25 @@
         ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white shadow-sm'
         : 'px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition';
 
-      $('instLiveState').textContent = instActiveSession.certificates_released
-        ? 'Certs Released'
-        : qrActive
-          ? 'Projector: QR'
-          : lbActive
-            ? 'Projector: Top 5'
-            : inTrivia
-              ? `Trivia Q${instActiveSession.active_trivia_q}`
-              : (course.modules[instActiveSession.current_module_index || 0]?.shortLabel || 'Live');
+      const isEnded = instActiveSession.status === 'ended' || instActiveSession.links_locked;
+      const qaActive = instActiveSession.projector_mode === 'qa';
+      $('instLiveState').classList.remove('ce-hidden');
+      $('instLiveState').textContent = isEnded
+        ? 'Class Ended'
+        : qaActive
+          ? (instActiveSession.certificates_released ? 'Open Q&A (Certs Live)' : 'Open Q&A')
+          : instActiveSession.certificates_released && instActiveSession.projector_mode === 'certs'
+            ? 'Certs Released'
+            : qrActive
+              ? 'Projector: QR'
+              : lbActive
+                ? 'Projector: Top 5'
+                : inTrivia
+                  ? `Trivia Q${instActiveSession.active_trivia_q}`
+                  : (course.modules[instActiveSession.current_module_index || 0]?.shortLabel || 'Live');
+      $('instLiveState').className = isEnded
+        ? 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800'
+        : 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
 
       // Module jump strip
       $('instModuleBtns').innerHTML = course.modules.map((m, idx) => {
@@ -2568,7 +2605,7 @@
     }
 
     function renderInstructorLivePreview(course, inTrivia) {
-      if (instActiveSession.projector_mode === 'qa' && !instActiveSession.certificates_released) {
+      if (instActiveSession.projector_mode === 'qa' && !instActiveSession.links_locked) {
         $('instBigNavRow').classList.add('ce-hidden');
         $('instPrevPhotosWrap').classList.add('ce-hidden');
         $('instPrivateVotesWrap').classList.add('ce-hidden');
@@ -2759,9 +2796,19 @@
       await updateInstructorSession({
         status: 'live',
         trivia_state: 'hidden',
-        projector_mode: 'qa',
-        certificates_released: false
+        projector_mode: 'qa'
       });
+    }
+
+    async function endAndCloseClass() {
+      if (!confirm('End this class now? This will shut down Check-In (/ce), clear the Projector (/tv), and lock all attendee magic links. Your attendance roster and DORA CSV stay saved in Setup.')) return;
+      await updateInstructorSession({
+        status: 'ended',
+        links_locked: true,
+        trivia_state: 'hidden',
+        projector_mode: 'ended'
+      });
+      await refreshInstructorRoster();
     }
 
     function renderSessionsArchive() {
@@ -2801,19 +2848,15 @@
         renderSessionsArchive();
       renderSessionsArchive();
       if (instActiveSession && instActiveSession.id === sessionId) {
-        instActiveSession = null;
         if (instSessions.length > 0) await selectInstructorSession(instSessions[0].id);
-        else {
-          $('instPresentBody').classList.add('ce-hidden');
-          $('instNoSessionPrompt').classList.remove('ce-hidden');
-        }
+        else resetInstructorNoSessionUi();
       }
     }
 
     async function releaseCertificates() {
-      if (!confirm('Release completion certificates to all verified attendees now?')) return;
+      if (!confirm('Release completion certificates to all verified attendees now? (You can still show Open Q&A afterward, then click End & Close Class when finished.)')) return;
       await updateInstructorSession({
-        status: 'ended',
+        status: 'live',
         trivia_state: 'hidden',
         projector_mode: 'certs',
         certificates_released: true
