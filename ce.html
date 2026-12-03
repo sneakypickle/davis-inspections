@@ -110,9 +110,15 @@
         <div id="checkinFormWrap" class="p-6">
           <p class="text-sm text-slate-600 mb-5">Enter your name and email below. We will email you a direct one-tap link to join the live slides, inspect photos on your screen, play trivia, and download your completion certificate at the end of class.</p>
           <form onsubmit="handleAgentCheckin(event)" class="space-y-4">
-            <div>
-              <label for="checkinName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Full Name</label>
-              <input id="checkinName" type="text" required autocomplete="name" placeholder="Jane Broker" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="checkinFirstName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">First Name</label>
+                <input id="checkinFirstName" type="text" required autocomplete="given-name" placeholder="Jane" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+              </div>
+              <div>
+                <label for="checkinLastName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Last Name</label>
+                <input id="checkinLastName" type="text" required autocomplete="family-name" placeholder="Broker" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+              </div>
             </div>
             <div>
               <label for="checkinEmail" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
@@ -148,22 +154,28 @@
         <h1 class="text-xl font-extrabold text-slate-900 mb-1.5">Confirm Your Information</h1>
         <p class="text-sm text-slate-600 mb-5">Your name and license number print directly onto your Colorado Rule 4.7.A completion certificate at the end of class.</p>
         <form onsubmit="handleProfileSubmit(event)" class="space-y-4">
-          <div>
-            <label for="profName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Full Legal Name (For Certificate)</label>
-            <input id="profName" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="profFirstName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">First Name *</label>
+              <input id="profFirstName" type="text" required autocomplete="given-name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            </div>
+            <div>
+              <label for="profLastName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Last Name *</label>
+              <input id="profLastName" type="text" required autocomplete="family-name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            </div>
           </div>
           <div>
-            <label for="profLicense" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Colorado Broker License Number</label>
-            <input id="profLicense" type="text" placeholder="e.g. FA.100012345 or ER.100012345" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            <label for="profLicense" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Colorado Broker License Number *</label>
+            <input id="profLicense" type="text" required placeholder="e.g. FA.100012345 or ER.100012345" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label for="profBrokerage" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Brokerage</label>
-              <input id="profBrokerage" type="text" placeholder="Brokerage name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+              <label for="profBrokerage" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Brokerage *</label>
+              <input id="profBrokerage" type="text" required placeholder="Brokerage name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
             </div>
             <div>
-              <label for="profPhone" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Phone Number</label>
-              <input id="profPhone" type="tel" placeholder="(719) 555-0123" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+              <label for="profPhone" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Phone Number *</label>
+              <input id="profPhone" type="tel" required placeholder="(719) 555-0123" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
             </div>
           </div>
           <div id="profError" class="ce-hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
@@ -238,6 +250,26 @@
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">Live Room Answers (Anonymous)</div>
             <div id="triviaBars" class="space-y-2"></div>
           </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- VIEW 4B: OPEN Q&A SLIDE (AGENT VIEW, AFTER TRIVIA) -->
+    <section id="viewQa" class="ce-hidden max-w-2xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-davis-dark text-white px-6 py-5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200 mb-1">Non-Instructional Closing | Rule 4.4.A.4</div>
+          <h1 class="text-2xl font-extrabold tracking-tight">Open Q&amp;A</h1>
+        </div>
+        <div class="p-6 space-y-4">
+          <p class="text-base text-slate-700 font-medium">Ask anything about electrical panels, wiring defects, inspection reports, or Colorado disclosure strategy.</p>
+          <div class="bg-davis-light border border-sky-200 rounded-xl p-4 text-sm text-slate-800 space-y-1">
+            <div class="font-extrabold text-davis-dark">Matthew Davis | Davis Home Inspections, LLC</div>
+            <div>Colorado Springs, CO</div>
+            <div>Matt@Davis-Inspections.com | 719-660-4724 | www.davis-inspections.com</div>
+          </div>
+          <p class="text-xs text-slate-500">Your Colorado Rule 4.7.A completion certificate will appear automatically on this screen as soon as Q&amp;A wraps up.</p>
         </div>
       </div>
     </section>
@@ -376,6 +408,7 @@
               <button type="button" onclick="openQrModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">QR on Phone</button>
               <button id="btnToggleDraw" type="button" onclick="toggleAllowAgentDrawing()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Agent Drawing: OFF</button>
               <button id="btnProjLeaderboard" type="button" onclick="toggleProjectorLeaderboard()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Show Top 5</button>
+              <button type="button" onclick="openCheatSheetModal()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">Code &amp; Statute Cheat Sheet</button>
             </div>
           </div>
 
@@ -431,10 +464,13 @@
             <div id="instPresenterNotes" class="text-xs sm:text-sm text-slate-800 leading-relaxed"></div>
           </div>
 
-          <!-- Release Certificates -->
+          <!-- Open Q&A & Release Certificates -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-xs text-slate-600">Finished with Module 6? Release Rule 4.7.A certificates to all verified attendees.</div>
-            <button id="releaseCertsBtn" type="button" onclick="releaseCertificates()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold hover:bg-emerald-700 transition shadow-sm">Release Certificates</button>
+            <div class="text-xs text-slate-600">After Module 6 Trivia, switch to the Open Q&amp;A slide, then release Rule 4.7.A certificates to verified attendees.</div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnOpenQa" type="button" onclick="openQaSlide()" class="px-4 py-2.5 rounded-xl bg-davis-blue text-white text-xs sm:text-sm font-extrabold hover:bg-davis-navy transition shadow-sm">Open Q&amp;A Slide</button>
+              <button id="releaseCertsBtn" type="button" onclick="releaseCertificates()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-extrabold hover:bg-emerald-700 transition shadow-sm">Release Certificates</button>
+            </div>
           </div>
         </div>
       </div>
@@ -484,6 +520,18 @@
             <button type="submit" class="w-full py-2.5 rounded-xl bg-davis-navy text-white text-xs font-extrabold hover:bg-davis-dark transition">Create Session &amp; Open Present Tab</button>
           </form>
         </div>
+
+        <!-- Past & Active Classes Archive (4-Year DORA Retention & Test Cleanup) -->
+        <div class="pt-4 border-t border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-davis-blue">All Saved Classes &amp; Attendance Archives</div>
+              <div class="text-xs text-slate-500">Every class roster stays saved here for your 4-year DORA record retention. Delete test runs anytime.</div>
+            </div>
+            <button type="button" onclick="loadInstructorDashboard()" class="text-xs font-bold text-davis-blue hover:underline">Refresh List</button>
+          </div>
+          <div id="instSessionsArchiveList" class="space-y-2"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -530,13 +578,15 @@
 
     <!-- Bottom Controls: Instructor Drawing Toolbar OR Agent Drawing/Nav Bar -->
     <div class="px-4 pb-5 pt-2 flex flex-wrap items-center justify-center gap-2 border-t border-white/10">
-      <!-- Instructor Drawing Tools -->
+      <!-- Instructor Drawing & Crop Tools -->
       <div id="instDrawTools" class="ce-hidden flex flex-wrap items-center justify-center gap-2">
-        <button id="penRedBtn" type="button" onclick="setDrawColor('#E11D48')" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold ring-2 ring-white">Red Pen</button>
-        <button id="penAmberBtn" type="button" onclick="setDrawColor('#F59E0B')" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">Amber Pen</button>
+        <button id="penRedBtn" type="button" onclick="setInstTool('draw', '#E11D48')" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold ring-2 ring-white">Red Pen</button>
+        <button id="penAmberBtn" type="button" onclick="setInstTool('draw', '#F59E0B')" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold">Amber Pen</button>
+        <button id="cropToolBtn" type="button" onclick="setInstTool('crop')" class="px-3 py-2 rounded-xl bg-white/15 text-white text-xs font-extrabold hover:bg-white/25">Crop Box</button>
+        <button id="resetCropBtn" type="button" onclick="resetCropBroadcast()" class="ce-hidden px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700">Reset Zoom</button>
         <button type="button" onclick="undoInstructorStroke()" class="px-3 py-2 rounded-xl bg-white/15 text-white text-xs font-bold hover:bg-white/25">Undo</button>
-        <button type="button" onclick="clearStrokesBroadcast('instructor')" class="px-3 py-2 rounded-xl bg-white/15 text-white text-xs font-bold hover:bg-white/25">Clear My Marks</button>
-        <button type="button" onclick="clearStrokesBroadcast('agent')" class="px-3 py-2 rounded-xl bg-sky-600/80 text-white text-xs font-bold hover:bg-sky-600">Clear Agent Marks</button>
+        <button type="button" onclick="clearStrokesBroadcast('instructor')" class="px-3 py-2 rounded-xl bg-white/15 text-white text-xs font-bold hover:bg-white/25">Clear Marks</button>
+        <button type="button" onclick="clearStrokesBroadcast('agent')" class="px-3 py-2 rounded-xl bg-sky-600/80 text-white text-xs font-bold hover:bg-sky-600">Clear Agents</button>
       </div>
 
       <!-- Agent Tools (Prev/Next + Optional Blue Draw Toggle when Enabled by Instructor) -->
@@ -562,6 +612,24 @@
         <button type="button" onclick="copyText($('qrUrlText').textContent)" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50">Copy URL</button>
         <button type="button" onclick="closeQrModal()" class="flex-1 py-2.5 rounded-xl bg-davis-navy text-white text-sm font-bold hover:bg-davis-dark">Close</button>
       </div>
+    </div>
+  </div>
+
+
+  <!-- ====================================================================== -->
+  <!-- INSTRUCTOR CODE & STATUTE CHEAT SHEET MODAL (POP-UP, OPEN/CLOSE)       -->
+  <!-- ====================================================================== -->
+  <div id="cheatSheetModal" class="ce-hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="bg-davis-dark text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-200">Instructor Reference (Hidden from Room)</div>
+          <h2 class="text-base sm:text-lg font-extrabold">Colorado Statutes, DORA Rules &amp; NEC Code Cheat Sheet</h2>
+        </div>
+        <button type="button" onclick="closeCheatSheetModal()" class="px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold hover:bg-white/25">Close</button>
+      </div>
+      <div id="cheatSheetTabs" class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
+      <div id="cheatSheetBody" class="p-5 overflow-y-auto space-y-3 text-sm text-slate-700 flex-1"></div>
     </div>
   </div>
 
@@ -593,7 +661,7 @@
             notes: 'Welcome everyone (3 min non-instructional intro per Rule 4.4.A.4). Confirm sign-in, explain 50 qualifying instructional minutes, zero sales pitch per Rule 4.4.B.2.g, and let brokers know they can tap any photo on their phone to zoom in.',
             slides: [
               {
-                kicker: 'Welcome & Ground Rules',
+                kicker: 'Welcome & Course Overview',
                 title: 'What you will spot and protect against today',
                 subtitle: '1.0 Elective CE Credit Hour | Real Estate Construction',
                 points: [
@@ -842,6 +910,127 @@
       }
     ];
 
+
+    // ========================================================================
+    // INSTRUCTOR CODE & STATUTE CHEAT SHEET (CONCISE PLAIN-ENGLISH RULES)
+    // ========================================================================
+    const CHEAT_SHEETS = [
+      {
+        id: 'law',
+        label: 'CO Law & DORA',
+        items: [
+          {
+            code: 'C.R.S. 12-10-404 (Seller Agent Disclosure Duty)',
+            rule: 'Requires a seller agent to disclose to any prospective buyer all adverse material facts actually known by the broker, including physical defects, environmental hazards, or electrical safety issues.'
+          },
+          {
+            code: 'C.R.S. 12-10-405 (Buyer Agent & Transaction-Broker Duty)',
+            rule: 'Applies the same mandatory adverse material fact disclosure duty to buyer agents and transaction-brokers. If a prior terminated inspection report gives a broker actual knowledge of scorched wiring or a hazard, it must be disclosed unless properly remediated.'
+          },
+          {
+            code: 'C.R.S. 12-10-213(3) (Colorado CE Authority)',
+            rule: 'Statutory authority requiring active Colorado real estate brokers to complete 24 hours of continuing education every 3-year cycle (12 hours Annual Commission Update + 12 hours approved electives).'
+          },
+          {
+            code: '4 CCR 725-1 Rule 4.4.A.4 (50-Minute Rule & Q&A)',
+            rule: 'Each 1.0 CE credit hour requires 50 qualifying instructional minutes. Welcome/housekeeping, breaks, and open Q&A do not count toward the 50 minutes. Structured trivia counts when tied to learning objectives.'
+          },
+          {
+            code: '4 CCR 725-1 Rule 4.4.B.2.g (Zero Promotion)',
+            rule: 'No selling, marketing, or soliciting inspection services during CE instruction. Keep all slides, emails, and class delivery strictly educational.'
+          },
+          {
+            code: '4 CCR 725-1 Rules 4.7.A, 4.7.C, 4.7.E & 4.7.G',
+            rule: '4.7.A: Certificates must show licensee name, exact approved course title, approval #, credits, date attended, and provider authentication. 4.7.C/E: Verify active attendance and retain records for 4 years. 4.7.G: No substantive changes to approved outline without Division permission.'
+          }
+        ]
+      },
+      {
+        id: 'mod1',
+        label: 'Mod 1: Panels',
+        items: [
+          {
+            code: 'NEC 110.3(B) (Listed & Labeled Equipment)',
+            rule: 'Electrical panels and breakers must be installed and used strictly according to their UL/listing instructions. Obsolete FPE Stab-Lok and Zinsco panels have documented failure-to-trip and bus overheating histories.'
+          },
+          {
+            code: 'NEC 110.26 (Panel Working Clearance)',
+            rule: 'Requires a clear working space in front of every panel: 30 inches wide (or width of panel), 36 inches deep in front, and 6.5 feet high, with the door able to open at least 90 degrees.'
+          },
+          {
+            code: 'Underwriting Reality (FPE / Zinsco / Pushmatic / Fuse Boxes)',
+            rule: 'Homeowner insurance carriers frequently refuse to bind coverage or demand replacement within 30 days on FPE Stab-Lok, Zinsco/GTE-Sylvania, and 60-amp Edison screw-in fuse boxes, even if all lights currently work.'
+          }
+        ]
+      },
+      {
+        id: 'mod2',
+        label: 'Mod 2: Inside Panel',
+        items: [
+          {
+            code: 'NEC 110.14(A) (Double-Tapped Breakers)',
+            rule: 'Terminals are rated for ONE conductor unless specifically identified for more. Two wires under a single lug cause uneven clamping, looseness, and arcing. Exception: Square D QO and Homeline pressure-plate breakers are listed for two equal-gauge copper wires.'
+          },
+          {
+            code: 'NEC 110.12(A) & 312.5(A) (Knockouts & Cable Clamps)',
+            rule: 'Unused cabinet knockout openings and empty breaker slots must be closed with listed fillers to contain sparks/arcs and block contact with live parts. Cables entering the cabinet must be secured with listed clamps/connectors.'
+          },
+          {
+            code: 'NEC 240.4(D) (Over-Fused Circuits / Ampacity Limits)',
+            rule: 'Small copper branch conductors have strict maximum breaker sizes: 14 AWG = 15A max, 12 AWG = 20A max, 10 AWG = 30A max. Putting a 20A or 30A breaker on 14-gauge wire lets the wire overheat inside walls before the breaker trips.'
+          },
+          {
+            code: 'NEC 250.24(A)(5) & 250.32 (Subpanel Neutral-Ground Separation)',
+            rule: 'Neutrals and equipment grounds are bonded ONLY at the main service disconnect. In any downstream subpanel, neutrals must sit on an isolated bus bar and grounds on a separate bonded bar so return current never energizes metal enclosures.'
+          }
+        ]
+      },
+      {
+        id: 'mod3',
+        label: 'Mod 3: Wiring',
+        items: [
+          {
+            code: 'NEC 110.14 (1960s-70s Aluminum Branch Wiring)',
+            rule: 'Dissimilar metals (aluminum + copper) cannot be twisted together in standard wire nuts because oxidation and thermal creep cause high-resistance hot spots. Accepted remedies: listed AlumiConn 3-port lugs (with antioxidant) or COPALUM cold-weld crimps by a licensed electrician.'
+          },
+          {
+            code: 'NEC 334.15(B) (Exposed NM / Romex Protection)',
+            rule: 'Nonmetallic-sheathed cable (Romex) must be protected from physical damage (conduit, framing guards, or drywall) in exposed areas like garages and storage rooms where ladders or tools can strike it.'
+          },
+          {
+            code: 'NEC 314.25 & 314.29 (Junction Box Covers & Access)',
+            rule: 'Every splice must be enclosed inside a listed junction box with a cover plate installed, and the box must remain permanently accessible (never buried behind drywall).'
+          },
+          {
+            code: 'NEC 230.24 (Overhead Service Drop Clearances)',
+            rule: 'Overhead utility service drops require at least 10 ft above finished grade/sidewalks, 12 ft above residential driveways, and 3 ft clearance from windows that open, decks, porches, or stairs.'
+          }
+        ]
+      },
+      {
+        id: 'mod4',
+        label: 'Mod 4: Outlets',
+        items: [
+          {
+            code: 'NEC 200.11 (Polarity)',
+            rule: 'Hot (black/red) connects to the smaller brass slot; neutral (white) connects to the wider silver slot. Reverse polarity leaves light sockets and appliances energized even when switched off.'
+          },
+          {
+            code: 'NEC 250.142(B) (Bootleg Grounds Prohibited)',
+            rule: 'Jumping a wire from the neutral screw to the ground screw on an outlet is prohibited and dangerous: it fools basic 3-light testers, and if the neutral breaks upstream, metal appliance frames become live at 120V.'
+          },
+          {
+            code: 'NEC 406.4(D)(2) (2-Wire Home GFCI Remedy)',
+            rule: 'In pre-1960s homes without an equipment ground wire, ungrounded 3-prong outlets may be replaced with a GFCI receptacle (or protected by an upstream GFCI) labeled "No Equipment Ground." Protects people from shock, but does not ground surge protectors.'
+          },
+          {
+            code: 'NEC 210.8 (GFCI) & 210.12 (AFCI)',
+            rule: 'GFCI protects against shock in wet/damp areas (kitchens, bathrooms, garages, exteriors, unfinished basements, laundry). AFCI detects hidden wire/cord arcing to prevent fires in bedrooms and living areas.'
+          }
+        ]
+      }
+    ];
+
     function getCourseBySlug(slug) {
       return COURSES.find((c) => c.slug === slug) || COURSES[0];
     }
@@ -882,6 +1071,10 @@
     let lightboxOpen = false;
     let lightboxIsInstructorSpotlight = false;
     let drawColor = '#E11D48';
+    let instTool = 'draw'; // 'draw' | 'crop'
+    let activeCropRect = null; // { x, y, w, h } normalized 0..1
+    let cropDragStart = null;
+    let cropDraftRect = null;
     let agentDrawMode = false;
     let isDrawing = false;
     let currentStroke = null;
@@ -906,7 +1099,7 @@
     }
 
     function showOnly(viewId) {
-      ['viewLoading', 'viewEmpty', 'viewCheckin', 'viewProfile', 'viewClassroom', 'viewTrivia', 'viewCertificate', 'viewInstructorAuth', 'viewInstructor']
+      ['viewLoading', 'viewEmpty', 'viewCheckin', 'viewProfile', 'viewClassroom', 'viewTrivia', 'viewQa', 'viewCertificate', 'viewInstructorAuth', 'viewInstructor']
         .forEach((id) => $(id).classList.toggle('ce-hidden', id !== viewId));
     }
 
@@ -1065,6 +1258,15 @@
           }
           redrawVisibleCanvases();
         })
+        .on('broadcast', { event: 'crop_viewport' }, ({ payload }) => {
+          activeCropRect = (payload && payload.crop) ? payload.crop : null;
+          applyCropTransformToVisible();
+        })
+        .on('broadcast', { event: 'trivia_vote_ping' }, () => {
+          if (appMode === 'instructor' && instActiveSession) {
+            refreshInstructorRoster();
+          }
+        })
         .subscribe();
     }
 
@@ -1122,6 +1324,20 @@
       if (isDrawing && currentStroke && currentStroke.photoKey === photoKey) {
         drawOne(currentStroke);
       }
+      if (canvasId === 'lightboxCanvas' && cropDraftRect) {
+        ctx.save();
+        ctx.strokeStyle = '#F59E0B';
+        ctx.lineWidth = Math.max(3, canvas.width * 0.005);
+        ctx.setLineDash([10, 6]);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        const rx = cropDraftRect.x * canvas.width;
+        const ry = cropDraftRect.y * canvas.height;
+        const rw = cropDraftRect.w * canvas.width;
+        const rh = cropDraftRect.h * canvas.height;
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.restore();
+      }
     }
 
     function setupLightboxDrawingEvents() {
@@ -1146,14 +1362,32 @@
       const start = (ev) => {
         if (!canDrawNow()) return;
         ev.preventDefault();
+        const pos = getNormPos(ev);
+        if (lightboxIsInstructorSpotlight && instTool === 'crop') {
+          cropDragStart = pos;
+          cropDraftRect = { x: pos.x, y: pos.y, w: 0, h: 0 };
+          return;
+        }
         isDrawing = true;
         const pKey = photoKeyFromSrc($('lightboxImg').src);
         const role = lightboxIsInstructorSpotlight ? 'instructor' : 'agent';
         const color = role === 'instructor' ? drawColor : '#0EA5E9';
-        currentStroke = { photoKey: pKey, role, color, points: [getNormPos(ev)] };
+        currentStroke = { photoKey: pKey, role, color, points: [pos] };
       };
 
       const move = (ev) => {
+        if (cropDragStart) {
+          ev.preventDefault();
+          const pos = getNormPos(ev);
+          cropDraftRect = {
+            x: Math.min(cropDragStart.x, pos.x),
+            y: Math.min(cropDragStart.y, pos.y),
+            w: Math.abs(pos.x - cropDragStart.x),
+            h: Math.abs(pos.y - cropDragStart.y)
+          };
+          redrawCanvasForPhoto('lightboxCanvas', photoKeyFromSrc($('lightboxImg').src));
+          return;
+        }
         if (!isDrawing || !currentStroke) return;
         ev.preventDefault();
         currentStroke.points.push(getNormPos(ev));
@@ -1161,6 +1395,19 @@
       };
 
       const end = () => {
+        if (cropDragStart) {
+          const rect = cropDraftRect;
+          cropDragStart = null;
+          cropDraftRect = null;
+          if (rect && rect.w >= 0.08 && rect.h >= 0.08) {
+            activeCropRect = rect;
+            applyCropTransformToVisible();
+            broadcastDrawEvent('crop_viewport', { crop: activeCropRect });
+            setInstTool('draw', drawColor); // switch right back to pen so you can circle inside the crop!
+          }
+          redrawVisibleCanvases();
+          return;
+        }
         if (!isDrawing || !currentStroke) return;
         isDrawing = false;
         const st = currentStroke;
@@ -1186,6 +1433,79 @@
         if (lightboxOpen) syncCanvasSize('lightboxImg', 'lightboxCanvas');
         if (appMode === 'projector' && $('projSpotlightImg')) syncCanvasSize('projSpotlightImg', 'projSpotlightCanvas');
       });
+    }
+
+
+    function applyCropTransformToVisible() {
+      const applyTo = (stageId) => {
+        const el = $(stageId);
+        if (!el) return;
+        if (!activeCropRect || activeCropRect.w <= 0.05 || activeCropRect.h <= 0.05) {
+          el.style.transform = '';
+          el.style.transformOrigin = 'center center';
+          return;
+        }
+        const scale = Math.min(4.5, Math.min(1 / activeCropRect.w, 1 / activeCropRect.h));
+        const cx = (activeCropRect.x + activeCropRect.w / 2) * 100;
+        const cy = (activeCropRect.y + activeCropRect.h / 2) * 100;
+        el.style.transformOrigin = `${cx}% ${cy}%`;
+        el.style.transform = `scale(${scale.toFixed(3)})`;
+      };
+      applyTo('lightboxDrawStage');
+      applyTo('projSpotlightStage');
+      if ($('resetCropBtn')) {
+        $('resetCropBtn').classList.toggle('ce-hidden', !activeCropRect);
+      }
+    }
+
+    function setInstTool(tool, colorHex) {
+      instTool = tool;
+      if (colorHex) drawColor = colorHex;
+      $('penRedBtn').classList.toggle('ring-2', tool === 'draw' && drawColor === '#E11D48');
+      $('penRedBtn').classList.toggle('ring-white', tool === 'draw' && drawColor === '#E11D48');
+      $('penAmberBtn').classList.toggle('ring-2', tool === 'draw' && drawColor === '#F59E0B');
+      $('penAmberBtn').classList.toggle('ring-white', tool === 'draw' && drawColor === '#F59E0B');
+      $('cropToolBtn').classList.toggle('ring-2', tool === 'crop');
+      $('cropToolBtn').classList.toggle('ring-white', tool === 'crop');
+      $('cropToolBtn').classList.toggle('bg-amber-600', tool === 'crop');
+    }
+
+    function resetCropBroadcast() {
+      activeCropRect = null;
+      cropDraftRect = null;
+      applyCropTransformToVisible();
+      broadcastDrawEvent('crop_viewport', { crop: null });
+      redrawVisibleCanvases();
+    }
+
+    function openCheatSheetModal(tabId) {
+      let activeId = tabId;
+      if (!activeId && instActiveSession) {
+        const mIdx = instActiveSession.current_module_index || 0;
+        const map = { 0: 'law', 1: 'mod1', 2: 'mod2', 3: 'mod3', 4: 'mod4', 5: 'law' };
+        activeId = map[mIdx] || 'law';
+      }
+      renderCheatSheetTab(activeId || 'law');
+      $('cheatSheetModal').classList.remove('ce-hidden');
+    }
+
+    function closeCheatSheetModal() {
+      $('cheatSheetModal').classList.add('ce-hidden');
+    }
+
+    function renderCheatSheetTab(tabId) {
+      const sheet = CHEAT_SHEETS.find((s) => s.id === tabId) || CHEAT_SHEETS[0];
+      $('cheatSheetTabs').innerHTML = CHEAT_SHEETS.map((s) => `
+        <button type="button" onclick="renderCheatSheetTab('${s.id}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          s.id === sheet.id ? 'bg-davis-navy text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+        }">${s.label}</button>
+      `).join('');
+      $('cheatSheetBody').innerHTML = sheet.items.map((it) => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="text-xs font-extrabold text-davis-dark mb-1">${it.code}</div>
+          <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">${it.rule}</div>
+        </div>
+      `).join('');
     }
 
     function setDrawColor(hex) {
@@ -1268,7 +1588,7 @@
 
     async function handleAgentCheckin(ev) {
       ev.preventDefault();
-      const fullName = $('checkinName').value.trim();
+      const fullName = `${$('checkinFirstName').value.trim()} ${$('checkinLastName').value.trim()}`.trim();
       const email = $('checkinEmail').value.trim();
       $('checkinError').classList.add('ce-hidden');
       $('checkinSubmitBtn').disabled = true;
@@ -1295,7 +1615,7 @@
         const res = await callCeApi({
           action: 'checkin',
           sessionId: activeSession.id,
-          fullName: $('checkinName').value.trim(),
+          fullName: `${$('checkinFirstName').value.trim()} ${$('checkinLastName').value.trim()}`.trim(),
           email: $('checkinEmail').value.trim()
         });
         $('resendMsg').textContent = res.message || 'Link resent. Check your inbox.';
@@ -1334,7 +1654,9 @@
     }
 
     function openProfileView() {
-      $('profName').value = currentAttendee.full_name || '';
+      const nameParts = String(currentAttendee.full_name || '').trim().split(/\s+/);
+      $('profFirstName').value = nameParts[0] || '';
+      $('profLastName').value = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
       $('profLicense').value = currentAttendee.broker_license_number || '';
       $('profBrokerage').value = currentAttendee.brokerage || '';
       $('profPhone').value = currentAttendee.phone || '';
@@ -1352,7 +1674,7 @@
         const res = await callCeApi({
           action: 'complete_profile',
           token: attendeeToken,
-          fullName: $('profName').value.trim(),
+          fullName: `${$('profFirstName').value.trim()} ${$('profLastName').value.trim()}`.trim(),
           brokerLicenseNumber: $('profLicense').value.trim(),
           brokerage: $('profBrokerage').value.trim(),
           phone: $('profPhone').value.trim()
@@ -1380,6 +1702,7 @@
             const prevTriviaState = activeSession ? activeSession.trivia_state : 'hidden';
             const prevTriviaQ = activeSession ? activeSession.active_trivia_q : 0;
             const prevCerts = activeSession ? activeSession.certificates_released : false;
+            const prevProjMode = activeSession ? activeSession.projector_mode : 'slides';
 
             activeSession = payload.new;
 
@@ -1406,6 +1729,7 @@
               return;
             }
 
+            if (activeSession.projector_mode === 'qa' || (prevProjMode === 'qa' && activeSession.projector_mode !== 'qa')) { closeLightbox(); routeAgentView(true); return; }
             if (activeSession.trivia_state === 'hidden' && prevTriviaState !== 'hidden') {
               routeAgentView(true);
               return;
@@ -1451,6 +1775,12 @@
         $('moduleJumpBanner').classList.add('ce-hidden');
         renderCertificateView();
         showOnly('viewCertificate');
+        return;
+      }
+      if (activeSession.projector_mode === 'qa') {
+        $('liveStatusPill').classList.add('ce-hidden');
+        $('moduleJumpBanner').classList.add('ce-hidden');
+        showOnly('viewQa');
         return;
       }
       if (activeSession.trivia_state !== 'hidden' && activeSession.active_trivia_q > 0) {
@@ -1616,6 +1946,7 @@
       lightboxOpen = false;
       lightboxIsInstructorSpotlight = false;
       $('photoLightbox').classList.add('ce-hidden');
+      if (wasSpotlight) { activeCropRect = null; applyCropTransformToVisible(); broadcastDrawEvent('crop_viewport', { crop: null }); }
       if (wasSpotlight && instActiveSession) {
         await updateInstructorSession({
           projector_mode: instActiveSession.trivia_state !== 'hidden' ? 'trivia' : 'slides',
@@ -1713,6 +2044,7 @@
       renderTriviaView();
       try {
         await callCeApi({ action: 'submit_trivia', token: attendeeToken, questionIndex: qNum, selectedOption: letter });
+        broadcastDrawEvent('trivia_vote_ping', { q: qNum });
       } catch (_e) {}
     }
 
@@ -1878,14 +2210,14 @@
       if (mode === 'spotlight' && activeSession.spotlight_photo_url) {
         stage.innerHTML = `
           <div class="w-full h-full flex flex-col items-center justify-center gap-4">
-            <div class="draw-stage">
+            <div class="draw-stage" id="projSpotlightStage">
               <img id="projSpotlightImg" src="${activeSession.spotlight_photo_url}" alt="${activeSession.spotlight_caption || ''}" onload="syncCanvasSize('projSpotlightImg','projSpotlightCanvas')" class="max-h-[76vh] max-w-[90vw] object-contain rounded-2xl shadow-2xl border-2 border-white/20" />
               <canvas id="projSpotlightCanvas"></canvas>
             </div>
             <div class="text-lg font-bold text-sky-100">${activeSession.spotlight_caption || ''}</div>
           </div>
         `;
-        setTimeout(() => syncCanvasSize('projSpotlightImg', 'projSpotlightCanvas'), 80);
+        setTimeout(() => { syncCanvasSize('projSpotlightImg', 'projSpotlightCanvas'); applyCropTransformToVisible(); }, 80);
         return;
       }
 
@@ -1909,6 +2241,22 @@
               <h1 class="text-4xl font-extrabold">Top 5 Leaderboard</h1>
             </div>
             <div class="space-y-3">${rows}</div>
+          </div>
+        `;
+        return;
+      }
+
+      // 3B. OPEN Q&A SLIDE (AFTER TRIVIA, BEFORE CERTIFICATES)
+      if (mode === 'qa') {
+        stage.innerHTML = `
+          <div class="max-w-4xl text-center space-y-6">
+            <div class="inline-block px-4 py-1.5 rounded-full bg-sky-500/20 border border-sky-300/30 text-sky-200 text-sm font-bold uppercase tracking-widest">Non-Instructional Closing | Rule 4.4.A.4</div>
+            <h1 class="text-5xl font-extrabold leading-tight">Open Q&amp;A</h1>
+            <p class="text-2xl text-sky-100">Questions about electrical panels, wiring defects, inspection reports, or Colorado disclosure rules?</p>
+            <div class="inline-block bg-white/10 border border-white/15 rounded-2xl px-8 py-4 text-lg text-sky-100">
+              <strong class="text-white">Matthew Davis</strong> | Davis Home Inspections, LLC | Colorado Springs, CO<br>
+              Matt@Davis-Inspections.com | 719-660-4724 | www.davis-inspections.com
+            </div>
           </div>
         `;
         return;
@@ -2048,6 +2396,7 @@
         const res = await callCeApi({ action: 'admin_list_sessions' }, instAuthToken);
         instSessions = res.sessions || [];
         renderSessionDropdown();
+        renderSessionsArchive();
         $('topSignOutBtn').classList.remove('ce-hidden');
         showOnly('viewInstructor');
         if (instSessions.length > 0) {
@@ -2089,6 +2438,7 @@
       }, instAuthToken);
       instSessions.unshift(res.session);
       renderSessionDropdown();
+        renderSessionsArchive();
       $('instSessionSelect').value = res.session.id;
       await selectInstructorSession(res.session.id);
       switchInstTab('present');
@@ -2218,6 +2568,18 @@
     }
 
     function renderInstructorLivePreview(course, inTrivia) {
+      if (instActiveSession.projector_mode === 'qa' && !instActiveSession.certificates_released) {
+        $('instBigNavRow').classList.add('ce-hidden');
+        $('instPrevPhotosWrap').classList.add('ce-hidden');
+        $('instPrivateVotesWrap').classList.add('ce-hidden');
+        $('instPrevKicker').textContent = 'Non-Instructional Closing | Open Q&A';
+        $('instPrevSlideCount').textContent = 'Live on Projector & Phones';
+        $('instPrevTitle').textContent = 'Open Q&A Slide Active';
+        $('instPrevBody').innerHTML = '<p>Take questions from the room (7 min non-instructional per Rule 4.4.A.4). When ready, tap Release Certificates below.</p>';
+        $('instPresenterNotes').textContent = 'Non-instructional Q&A window. Answer broker questions, then click Release Certificates so verified attendees can download or email their PDF.';
+        return;
+      }
+
       if (instActiveSession.certificates_released) {
         $('instBigNavRow').classList.add('ce-hidden');
         $('instPrevPhotosWrap').classList.add('ce-hidden');
@@ -2238,7 +2600,8 @@
 
         $('instBigNavRow').classList.add('ce-hidden');
         $('instPrevKicker').textContent = `Module 6 Trivia | Scenario ${t.q} of ${course.trivia.length} (${instActiveSession.trivia_state.toUpperCase()})`;
-        $('instPrevSlideCount').textContent = `${qRes.length} voted`;
+        const inClassCount = instRoster.filter((a) => a.profile_completed_at).length || instRoster.length;
+        $('instPrevSlideCount').textContent = `${qRes.length} of ${inClassCount} voted`;
         $('instPrevTitle').textContent = t.title;
         $('instPrevBody').innerHTML = `
           <p class="mb-2 text-slate-600">${t.body}</p>
@@ -2389,6 +2752,62 @@
 
     async function closeTriviaMode() {
       await updateInstructorSession({ trivia_state: 'hidden', projector_mode: 'slides' });
+    }
+
+
+    async function openQaSlide() {
+      await updateInstructorSession({
+        status: 'live',
+        trivia_state: 'hidden',
+        projector_mode: 'qa',
+        certificates_released: false
+      });
+    }
+
+    function renderSessionsArchive() {
+      const el = $('instSessionsArchiveList');
+      if (!el) return;
+      if (!instSessions.length) {
+        el.innerHTML = '<div class="text-xs text-slate-500 py-3">No saved classes yet.</div>';
+        return;
+      }
+      el.innerHTML = instSessions.map((s) => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${s.class_date} | ${s.course_title.split(':')[0]}</div>
+            <div class="text-[11px] text-slate-600">${s.location_name || 'No location'} | Code: <span class="font-mono font-bold">${s.join_code}</span> | ${s.attendee_count ?? 0} attendees</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openArchivedRoster('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-davis-navy hover:bg-davis-light">Open Roster</button>
+            <button type="button" onclick="deleteInstructorSession('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold text-rose-700 hover:bg-rose-50">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function openArchivedRoster(sessionId) {
+      $('instSessionSelect').value = sessionId;
+      await selectInstructorSession(sessionId);
+      switchInstTab('roster');
+    }
+
+    async function deleteInstructorSession(sessionId) {
+      const s = instSessions.find((x) => x.id === sessionId);
+      const label = s ? `${s.class_date} (${s.location_name || s.join_code})` : 'this session';
+      if (!confirm(`Delete ${label} and its attendance/trivia records permanently? (Agents already added to your Agent Directory will NOT be deleted.)`)) return;
+      await callCeApi({ action: 'admin_delete_session', sessionId }, instAuthToken);
+      instSessions = instSessions.filter((x) => x.id !== sessionId);
+      renderSessionDropdown();
+        renderSessionsArchive();
+      renderSessionsArchive();
+      if (instActiveSession && instActiveSession.id === sessionId) {
+        instActiveSession = null;
+        if (instSessions.length > 0) await selectInstructorSession(instSessions[0].id);
+        else {
+          $('instPresentBody').classList.add('ce-hidden');
+          $('instNoSessionPrompt').classList.remove('ce-hidden');
+        }
+      }
     }
 
     async function releaseCertificates() {
