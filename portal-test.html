@@ -4613,7 +4613,7 @@
         try { emEl.focus(); } catch (_e) {}
       }
       if (typeof dhiSyncEditAgentNotifyVisibility === 'function') dhiSyncEditAgentNotifyVisibility();
-      protoToastMsg('Pre-filled new email. Click Save Changes to migrate their portal login and reports.');
+      protoToastMsg('Pre-filled new email. Click Save Changes to migrate their dashboard login and reports.');
     }
 
     function dhiDownscaleCardImageFile(file, maxDim = 1600, quality = 0.85) {
@@ -5736,7 +5736,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="text-xs font-bold text-slate-700">Cover Page Photo</div>
-                  <div class="text-[11px] text-slate-500 truncate">Shown on customer portal &amp; report cover</div>
+                  <div class="text-[11px] text-slate-500 truncate">Shown on customer dashboard &amp; report cover</div>
                 </div>
               </div>
               <div class="flex flex-col items-end gap-1.5 shrink-0">
@@ -6112,7 +6112,7 @@ async function dhiSaveEditInspModal() {
             dhiSupabase.from('agents').upsert({ email: a.email, first_name: sp.firstName, last_name: sp.lastName, name: sp.name || a.email }, { onConflict: 'email' });
           }
         });
-        dhiFireActivityEvent(insp.id, 'inspection_edited', 'Updated inspection details/invoice in Admin Portal.');
+        dhiFireActivityEvent(insp.id, 'inspection_edited', 'Updated inspection details/invoice in Admin Dashboard.');
       }
 
       const emailNewlyAdded = !!document.getElementById('editInspEmailNewlyAdded')?.checked;
@@ -7279,7 +7279,7 @@ async function dhiSaveEditInspModal() {
                   <input id="dhiScanCardCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="dhiHandleBusinessCardScan(this)" />
                   <input id="dhiScanCardFileInput" type="file" accept="image/*" class="hidden" onchange="dhiHandleBusinessCardScan(this)" />
                 </div>
-                <p class="text-xs text-slate-500">Save realtors here so typing their email on a new inspection automatically pulls their name for Google Calendar and portal access.</p>
+                <p class="text-xs text-slate-500">Save realtors here so typing their email on a new inspection automatically pulls their name for Google Calendar and dashboard access.</p>
               </div>
               <div id="dhiCardScanStatus" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-start gap-3 text-xs"></div>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
@@ -7566,7 +7566,7 @@ async function dhiSaveEditInspModal() {
                       : `<div class="w-16 h-12 rounded-lg border border-dashed border-slate-300 bg-white flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">No Photo</div>`}
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-slate-700">Cover Page Photo</div>
-                      <div class="text-[11px] text-slate-500 truncate">Shown on the customer portal &amp; report cover</div>
+                      <div class="text-[11px] text-slate-500 truncate">Shown on the customer dashboard &amp; report cover</div>
                     </div>
                   </div>
                   <div class="flex flex-col items-end gap-1.5 shrink-0">
@@ -7619,7 +7619,7 @@ async function dhiSaveEditInspModal() {
                   <input id="protoNewClientPhone" type="tel" value="${escapeHtml(pre.clientPhone || '')}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
                 </div>
                 <div class="sm:col-span-2">
-                  <label class="block font-bold text-slate-700 mb-1">Agent Email (auto-fills agent &amp; portal)</label>
+                  <label class="block font-bold text-slate-700 mb-1">Agent Email (auto-fills agent &amp; dashboard)</label>
                   <input id="protoNewAgentEmail" type="email" list="dhiAgentEmailList" value="${escapeHtml(pre.agentEmail || '')}" oninput="protoUpdateAgentMatchHint()" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
                   <datalist id="dhiAgentEmailList">${agentDatalistOpts}</datalist>
                   <div id="protoNewAgentMatchHint" class="mt-1.5">
@@ -8941,7 +8941,7 @@ async function dhiSaveEditInspModal() {
         protoState.adminTab = 'reports';
       }
       renderProtoPortal();
-      protoToastMsg((labels[emailType] || 'Portal') + ' email sent to ' + insp.clientEmail + '!');
+      protoToastMsg((labels[emailType] || 'Dashboard') + ' email sent to ' + insp.clientEmail + '!');
     }
 
     async function protoReleaseReport(id) {
@@ -14328,7 +14328,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         protoToastMsg('Enter an email address for this agent first.');
         return;
       }
-      if (!confirm('Send the Agent Portal Invite email to ' + fullName + ' (' + email + ')?')) return;
+      if (!confirm('Send the Agent Dashboard Invite email to ' + fullName + ' (' + email + ')?')) return;
       const btn = document.getElementById('protoSendAgentInviteBtn');
       const statusEl = document.getElementById('protoAgentInviteStatus');
       if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
@@ -14358,11 +14358,11 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         const agRec = (protoState.agents || []).find(a => String(a.email || '').trim().toLowerCase() === email.toLowerCase());
         if (agRec) agRec.invite_sent_at = nowIso;
         dhiHydratePersonOutreachStatus('agent', email);
-        protoToastMsg('Sent Agent Portal Invite email to ' + email + '.');
+        protoToastMsg('Sent Agent Dashboard Invite email to ' + email + '.');
       } catch (err) {
         protoToastMsg('Could not send invite: ' + (err.message || err));
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'Send Portal Invite'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Send Dashboard Invite'; }
       }
     }
 
@@ -14413,7 +14413,7 @@ async function protoSavePersonEdit() {
           ? 'Confirmation emails WILL be sent to both addresses.'
           : 'No emails will be sent to the agent (silent migration).';
         const doMig = confirm(
-          `You changed this agent's email from ${origEmail} to ${email}.\n\nAlso update their portal login and migrate ${linkedCount} linked report(s) to ${email}?\n\n${emailNote}`
+          `You changed this agent's email from ${origEmail} to ${email}.\n\nAlso update their dashboard login and migrate ${linkedCount} linked report(s) to ${email}?\n\n${emailNote}`
         );
         if (doMig) {
           try {
@@ -16110,7 +16110,7 @@ async function protoSavePersonEdit() {
         dhiToggleAgentEmailChangePanel(false);
         try { await dhiSupabase.auth.refreshSession(); } catch (_e) {}
         renderProtoPortal();
-        protoToastMsg(`Portal email updated to ${updatedEmail} (${data.migratedCount || 0} report${data.migratedCount === 1 ? '' : 's'} moved)!`);
+        protoToastMsg(`Account email updated to ${updatedEmail} (${data.migratedCount || 0} report${data.migratedCount === 1 ? '' : 's'} moved)!`);
       } catch (err) {
         protoToastMsg('Verification error: ' + (err.message || err));
       } finally {
@@ -16157,10 +16157,10 @@ async function protoSavePersonEdit() {
       </div>
       <div id="protoAgentInviteWrap" class="hidden rounded-xl border border-sky-200 bg-sky-50/70 p-3 flex flex-wrap items-center justify-between gap-2.5">
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-extrabold text-davis-navy">New Portal Migration Invite</div>
+          <div class="text-xs font-extrabold text-davis-navy">New Dashboard Migration Invite</div>
           <div id="protoAgentInviteStatus" class="text-[11px] text-slate-600 mt-0.5">Sends 1-click sign-in link, Google/password setup, and feature overview.</div>
         </div>
-        <button type="button" id="protoSendAgentInviteBtn" onclick="protoSendAgentInviteEmail()" class="px-3.5 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark disabled:opacity-60 text-white text-xs font-bold shrink-0 transition">Send Portal Invite</button>
+        <button type="button" id="protoSendAgentInviteBtn" onclick="protoSendAgentInviteEmail()" class="px-3.5 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark disabled:opacity-60 text-white text-xs font-bold shrink-0 transition">Send Dashboard Invite</button>
       </div>
       <div id="protoCustomerReviewWrap" class="hidden rounded-xl border border-amber-200 bg-amber-50/70 p-3 flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0 flex-1">
@@ -16199,9 +16199,9 @@ async function protoSavePersonEdit() {
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-5">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Interactive Portal Demo</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Interactive Report Demo</span>
               <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Choose Your Demo View</h3>
-              <p class="text-xs text-slate-600 mt-1">Select how you'd like to preview the live portal experience:</p>
+              <p class="text-xs text-slate-600 mt-1">Select how you'd like to preview the live dashboard experience:</p>
             </div>
             <button type="button" onclick="document.getElementById('protoDemoRoleModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
           </div>
@@ -16269,7 +16269,7 @@ async function protoSavePersonEdit() {
       <p class="text-xs text-slate-600 leading-relaxed">If your brokerage email is not a Gmail address, you can still use 1-click Google Sign-In to view all of your clients' inspections:</p>
       <ol class="list-decimal list-inside space-y-2 text-xs text-slate-700 leading-relaxed">
         <li>Enter your <strong>work email address</strong> on the Agent Sign-In card and click <strong>Email me a sign-in link instead</strong> (or sign in with your password).</li>
-        <li>Once signed in to your Agent Portal, click the <strong>Link My Google Account</strong> button in the top right header and choose your personal Gmail account.</li>
+        <li>Once signed in to your Agent Dashboard, click the <strong>Link My Google Account</strong> button in the top right header and choose your personal Gmail account.</li>
         <li>From then on, just click <strong>Continue with Google</strong> on the login page to stay signed in with 1 click.</li>
       </ol>
       <div class="flex justify-end pt-2 border-t border-slate-100">
@@ -16427,7 +16427,7 @@ async function protoSavePersonEdit() {
         </div>
         <div class="sm:col-span-2 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <label class="block font-bold text-slate-600">Portal Email</label>
+            <label class="block font-bold text-slate-600">Account Email</label>
             <button type="button" id="dhiToggleChangeEmailBtn" onclick="dhiToggleAgentEmailChangePanel()" class="text-[11px] font-extrabold text-davis-navy hover:underline">Change Email</button>
           </div>
           <input id="dhiAgentProfEmail" type="email" readonly class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500 text-sm" />
@@ -16525,7 +16525,7 @@ async function protoSavePersonEdit() {
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 bg-davis-navy text-white flex items-center justify-between gap-3 shrink-0">
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Admin Portal Automation</div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Admin Dashboard Automation</div>
           <h3 class="text-base font-extrabold">Admin AI Rules (Emails &amp; Texts)</h3>
         </div>
         <button type="button" onclick="dhiCloseAdminAiRulesModal()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold">&times;</button>
@@ -16928,14 +16928,14 @@ async function protoSavePersonEdit() {
         title.textContent = 'Terms of Use';
         body.innerHTML = `
           <p><strong>Website Information:</strong> Content on www.davis-inspections.com is provided for general informational purposes. Actual inspection scope, standards of practice, and limitations of liability are governed solely by the signed Pre-Inspection Agreement for your inspection.</p>
-          <p><strong>Online Portal &amp; Report Retention:</strong> Inspection reports and attached specialty documents are retained in the online portal for at least 2 years following the inspection date and remain available upon request after that.</p>
-          <p><strong>Report Access &amp; Sharing:</strong> Portal links and reports are intended for the client, their real estate agent(s), and any party they choose to share access with. Please do not alter or misrepresent report excerpts.</p>
+          <p><strong>Online Dashboard &amp; Report Retention:</strong> Inspection reports and attached specialty documents are retained in your online dashboard for at least 2 years following the inspection date and remain available upon request after that.</p>
+          <p><strong>Report Access &amp; Sharing:</strong> Dashboard links and reports are intended for the client, their real estate agent(s), and any party they choose to share access with. Please do not alter or misrepresent report excerpts.</p>
           <p><strong>Contact:</strong> Questions about these terms can be directed to Matt Davis at <a href="mailto:Matt@Davis-Inspections.com" class="text-davis-navy font-bold underline">Matt@Davis-Inspections.com</a> or (719) 660-4724.</p>
         `;
       } else {
         title.textContent = 'Privacy Policy';
         body.innerHTML = `
-          <p><strong>Information We Collect:</strong> We collect the contact details and property information you provide when requesting an inspection, signing an agreement, or using the client and agent portal (such as name, email address, phone number, property address, and optional brokerage details).</p>
+          <p><strong>Information We Collect:</strong> We collect the contact details and property information you provide when requesting an inspection, signing an agreement, or using the customer and agent dashboard (such as name, email address, phone number, property address, and optional brokerage details).</p>
           <p><strong>How We Use Information:</strong> Your details are used only to schedule inspections, deliver agreements, receipts, and reports, and provide client support. We never sell or rent your contact information to third-party marketers.</p>
           <p><strong>Payments:</strong> Credit card payments are processed securely by a PCI-compliant third-party payment processor. Davis Home Inspections, LLC does not store full credit card numbers on its servers.</p>
           <p><strong>Report Sharing &amp; Retention:</strong> Reports are shared only with the client, their designated real estate agent(s), and anyone explicitly forwarded access by the client or agent. Reports are held online for at least 2 years and remain available upon request after that.</p>
@@ -18241,7 +18241,7 @@ async function protoSavePersonEdit() {
           ${svcs.map(s => { const n = dhiSafeSignedPrice(s && (s.price != null ? s.price : s.unitPrice)); const fmt = n < 0 ? '-$' + Math.abs(n).toFixed(2) : '$' + n.toFixed(2); return `<div class="flex justify-between py-1 border-b border-slate-100 last:border-0"><span>${escapeHtml(s.name || 'Inspection')}</span><span class="font-bold">${fmt}</span></div>`; }).join('')}
           <div class="flex justify-between pt-2 text-sm font-extrabold text-davis-navy"><span>Total Inspection Fee</span><span>$${total.toFixed(2)}</span></div>
         </div>
-        <p class="text-xs text-slate-600">Matt has been notified of your selections. Payment is not due today; you will receive an email when your report is ready in the Client Portal.</p>
+        <p class="text-xs text-slate-600">Matt has been notified of your selections. Payment is not due today; you will receive an email when your report is ready in your dashboard.</p>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button type="button" onclick="dhiDownloadPublicBookingSignedPDF()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-800 text-xs font-bold transition">Download Signed Agreement PDF</button>
           <button type="button" onclick="dhiClosePublicBookingModal(); navigatePage('portal');" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Go to Your Dashboard</button>

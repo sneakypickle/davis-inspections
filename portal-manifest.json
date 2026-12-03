@@ -1,6 +1,6 @@
 {
   "name": "Davis Home Inspections",
-  "short_name": "DHI Portal",
+  "short_name": "DHI Dashboard",
   "description": "Davis Home Inspections Agent, Client, and Admin Dashboard.",
   "start_url": "./portal-test.html?view=portal",
   "scope": "./",
