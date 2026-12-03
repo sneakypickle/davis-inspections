@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Colorado CE Classroom | Davis Home Inspections, LLC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            davis: {
+              navy: '#004677',
+              dark: '#002E50',
+              blue: '#1B6CA8',
+              light: '#EBF4FA',
+              slate: '#7A7D81',
+              canvas: '#F4F7FA'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { max-width: 100%; overflow-x: hidden; background: #F4F7FA; color: #1E293B; }
+    .ce-hidden { display: none !important; }
+    .lightbox-backdrop { background: rgba(15, 23, 42, 0.94); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ====================================================================== -->
+  <!-- TOP NAVIGATION BAR (UNLISTED CE CLASSROOM ONLY, ZERO SALES LINKS)      -->
+  <!-- ====================================================================== -->
+  <header class="bg-davis-dark text-white sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200 truncate">Colorado Real Estate Continuing Education</div>
+        <div id="topCourseTitle" class="text-sm sm:text-base font-extrabold tracking-tight truncate">Davis Home Inspections, LLC</div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="liveStatusPill" type="button" onclick="jumpToLive()" class="ce-hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-sky-500/20 text-sky-100 border border-sky-300/30 hover:bg-sky-500/30 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="liveStatusText">Live</span>
+        </button>
+        <span id="instructorBadge" class="ce-hidden px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-300/30">Instructor</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Config Setup Warning (shown only if SUPABASE_ANON_KEY has not been pasted yet) -->
+  <div id="configWarnBanner" class="ce-hidden bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-3 text-xs sm:text-sm">
+    <div class="max-w-5xl mx-auto font-medium">
+      Setup notice: paste your Supabase public anon key into <code class="font-mono bg-amber-100 px-1.5 py-0.5 rounded">SUPABASE_ANON_KEY</code> near the top of <code class="font-mono bg-amber-100 px-1.5 py-0.5 rounded">ce.html</code> before going live.
+    </div>
+  </div>
+
+  <!-- Deferred New-Module Banner (shown if instructor switches modules while agent is zoomed in on a photo) -->
+  <div id="moduleJumpBanner" class="ce-hidden bg-davis-navy text-white px-4 py-2.5 sticky top-[58px] z-20 shadow">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3 text-xs sm:text-sm">
+      <span id="moduleJumpText" class="font-semibold truncate">Instructor moved to a new section.</span>
+      <button type="button" onclick="acceptDeferredModuleJump()" class="shrink-0 bg-white text-davis-dark font-bold px-3 py-1 rounded-lg hover:bg-davis-light transition">Jump Now</button>
+    </div>
+  </div>
+
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6">
+
+    <!-- GLOBAL LOADING / ERROR -->
+    <section id="viewLoading" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center">
+      <div class="w-10 h-10 rounded-full border-4 border-davis-light border-t-davis-navy animate-spin mx-auto mb-4"></div>
+      <div class="text-sm font-semibold text-slate-600">Loading CE Classroom...</div>
+    </section>
+
+    <section id="viewEmpty" class="ce-hidden max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-7 text-center">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-davis-blue mb-1">No Active Class</div>
+      <h1 class="text-xl font-extrabold text-slate-900 mb-2">Check-In Opens When Class Starts</h1>
+      <p id="emptyMsg" class="text-sm text-slate-600 mb-5">There is no open CE session right now. If your instructor gave you a 4-letter class code, enter it below.</p>
+      <form onsubmit="submitJoinCode(event)" class="flex gap-2 max-w-xs mx-auto">
+        <input id="manualJoinCode" type="text" maxlength="6" placeholder="Class code (e.g. A7K2)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-davis-navy text-white text-sm font-bold hover:bg-davis-dark transition">Find</button>
+      </form>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- VIEW 1: AGENT CHECK-IN (NAME + EMAIL -> IMMEDIATE RESEND MAGIC LINK) -->
+    <!-- ==================================================================== -->
+    <section id="viewCheckin" class="ce-hidden max-w-lg mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-davis-navy text-white px-6 py-5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200 mb-1">1.0 Elective CE Credit | In-Person</div>
+          <h1 id="checkinCourseTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">Shocking Truths: Residential Electrical Hazards and Colorado Disclosures</h1>
+          <div id="checkinSessionMeta" class="text-xs text-sky-100 mt-2"></div>
+        </div>
+
+        <div id="checkinFormWrap" class="p-6">
+          <p class="text-sm text-slate-600 mb-5">Enter your name and email below. We will email you a direct one-tap link to join the live slides, inspect photos on your screen, play trivia, and download your completion certificate at the end of class.</p>
+          <form onsubmit="handleAgentCheckin(event)" class="space-y-4">
+            <div>
+              <label for="checkinName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Full Name</label>
+              <input id="checkinName" type="text" required autocomplete="name" placeholder="Jane Broker" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            </div>
+            <div>
+              <label for="checkinEmail" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
+              <input id="checkinEmail" type="email" required autocomplete="email" placeholder="jane@brokerage.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            </div>
+            <div id="checkinError" class="ce-hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+            <button id="checkinSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-davis-navy text-white text-sm font-bold hover:bg-davis-dark transition shadow-sm">Send My Class Link</button>
+          </form>
+        </div>
+
+        <div id="checkinSentWrap" class="ce-hidden p-6 text-center">
+          <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 font-extrabold text-lg">OK</div>
+          <h2 class="text-lg font-extrabold text-slate-900 mb-1">Check Your Email</h2>
+          <p class="text-sm text-slate-600 mb-4">We sent your personal class link to <strong id="sentEmailDisplay" class="text-slate-900"></strong>. Tap the button in that email to enter the classroom.</p>
+          <div class="bg-davis-light rounded-xl p-3.5 text-xs text-slate-700 mb-5">
+            Did not see it after 30 seconds? Check your spam or promotions folder, tap Resend below, or ask Matt to copy your direct link.
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+            <button id="resendLinkBtn" type="button" onclick="resendAgentLink()" class="px-4 py-2.5 rounded-xl bg-davis-navy text-white text-xs font-bold hover:bg-davis-dark transition">Resend Class Link</button>
+            <button type="button" onclick="resetCheckinForm()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition">Use Different Email</button>
+          </div>
+          <div id="resendMsg" class="text-xs text-slate-500 mt-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- VIEW 2: AGENT PROFILE COMPLETION (AFTER TAPPING MAGIC LINK)          -->
+    <!-- ==================================================================== -->
+    <section id="viewProfile" class="ce-hidden max-w-lg mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-davis-blue mb-1">Step 2 of 2 | Certificate Details</div>
+        <h1 class="text-xl font-extrabold text-slate-900 mb-1.5">Confirm Your Information</h1>
+        <p class="text-sm text-slate-600 mb-5">Your name and license number print directly onto your Colorado Rule 4.7.A completion certificate at the end of class.</p>
+        <form onsubmit="handleProfileSubmit(event)" class="space-y-4">
+          <div>
+            <label for="profName" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Full Legal Name (For Certificate)</label>
+            <input id="profName" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+          </div>
+          <div>
+            <label for="profLicense" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Colorado Broker License Number</label>
+            <input id="profLicense" type="text" placeholder="e.g. FA.100012345 or ER.100012345" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="profBrokerage" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Brokerage</label>
+              <input id="profBrokerage" type="text" placeholder="Brokerage name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            </div>
+            <div>
+              <label for="profPhone" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Phone Number</label>
+              <input id="profPhone" type="tel" placeholder="(719) 555-0123" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-davis-blue" />
+            </div>
+          </div>
+          <div id="profError" class="ce-hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+          <button id="profSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-davis-navy text-white text-sm font-bold hover:bg-davis-dark transition shadow-sm">Save &amp; Enter Live Class</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- VIEW 3: AGENT LIVE CO-VIEWING CLASSROOM (FREE BROWSE + SMART PULLS)  -->
+    <!-- ==================================================================== -->
+    <section id="viewClassroom" class="ce-hidden space-y-4">
+      <!-- Module Tabs (Agent can browse Modules 1-5 freely at their own speed) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2">
+        <div id="agentModuleTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <!-- Active Slide Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span id="slideKicker" class="text-[11px] font-bold uppercase tracking-wider text-davis-blue"></span>
+          <span id="slideCounter" class="text-xs font-semibold text-slate-500"></span>
+        </div>
+        <h2 id="slideTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mb-2"></h2>
+        <p id="slideSubtitle" class="text-sm text-slate-600 mb-4"></p>
+
+        <ul id="slidePoints" class="space-y-2.5 text-sm text-slate-700 mb-5"></ul>
+
+        <!-- Independent Tap-to-Zoom Photo Grid -->
+        <div id="slidePhotosWrap" class="ce-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Colorado Springs Field Photos (Tap to Zoom)</span>
+          </div>
+          <div id="slidePhotosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Self-Paced Navigation Controls -->
+        <div class="flex items-center justify-between gap-3 pt-5 mt-5 border-t border-slate-200">
+          <button id="prevSlideBtn" type="button" onclick="agentStepSlide(-1)" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition">Previous</button>
+          <button type="button" onclick="openAllPhotosGallery()" class="px-3.5 py-2 rounded-xl bg-davis-light text-davis-navy text-xs sm:text-sm font-bold hover:bg-sky-100 transition">Browse All Photos (14)</button>
+          <button id="nextSlideBtn" type="button" onclick="agentStepSlide(1)" class="px-4 py-2 rounded-xl bg-davis-navy text-white text-xs sm:text-sm font-bold hover:bg-davis-dark disabled:opacity-40 transition">Next</button>
+        </div>
+      </div>
+
+      <!-- Quick Profile Footer Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+        <div>Signed in as <strong id="agentFooterName" class="text-slate-700"></strong></div>
+        <button type="button" onclick="editAgentProfile()" class="text-davis-blue font-semibold hover:underline">Edit Certificate Details</button>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- VIEW 4: MODULE 6 INTERACTIVE TRIVIA (HARD PULL WHEN OPEN / REVEALED) -->
+    <!-- ==================================================================== -->
+    <section id="viewTrivia" class="ce-hidden max-w-2xl mx-auto">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-davis-dark text-white px-6 py-4 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Module 6 | Team Trivia Check</div>
+            <div id="triviaQHeader" class="text-lg font-extrabold">Scenario 1 of 6</div>
+          </div>
+          <span id="triviaStatePill" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-300/30">Voting Open</span>
+        </div>
+
+        <div class="p-6">
+          <h2 id="triviaQTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 mb-2"></h2>
+          <p id="triviaQBody" class="text-sm text-slate-600 mb-5"></p>
+
+          <div id="triviaPhotoWrap" class="ce-hidden mb-5">
+            <img id="triviaPhotoImg" src="" alt="Inspection scenario photo" onclick="openLightboxSingle(this.src, this.alt)" class="w-full max-h-64 object-cover rounded-xl border border-slate-200 cursor-zoom-in" />
+          </div>
+
+          <div id="triviaOptionsList" class="space-y-2.5"></div>
+
+          <div id="triviaFeedback" class="ce-hidden mt-5 rounded-xl p-4 text-sm"></div>
+
+          <div id="triviaRoomBreakdown" class="ce-hidden mt-5 pt-4 border-t border-slate-200">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">Live Room Answers</div>
+            <div id="triviaBars" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- VIEW 5: INSTANT COMPLETION CERTIFICATE (DOWNLOAD PDF + EMAIL PDF)    -->
+    <!-- ==================================================================== -->
+    <section id="viewCertificate" class="ce-hidden max-w-3xl mx-auto space-y-5">
+      <div id="certLockedNotice" class="ce-hidden bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center">
+        <h2 class="text-lg font-extrabold text-amber-900 mb-1">Attendance Verification Needed</h2>
+        <p class="text-sm text-amber-800">Your certificate is currently paused pending instructor attendance verification under Colorado Rule 4.7.E. Please speak with Matt before leaving.</p>
+      </div>
+
+      <div id="certReadyCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-davis-navy text-white px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-sky-200">Colorado Real Estate Continuing Education | Rule 4.7.A</div>
+            <h1 class="text-2xl font-extrabold tracking-tight">Certificate of Completion</h1>
+          </div>
+          <div class="bg-white/10 border border-white/25 rounded-xl px-4 py-2 text-right">
+            <div class="text-lg font-extrabold leading-tight">1.0 CE Hour</div>
+            <div class="text-[10px] uppercase tracking-wider text-sky-100">Elective Credit</div>
+          </div>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Awarded To</div>
+            <div id="certPreviewName" class="text-2xl font-extrabold text-slate-900 border-b-2 border-davis-navy pb-1.5 mt-1"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Colorado Broker License Number</div>
+              <div id="certPreviewLicense" class="text-sm font-bold text-slate-900 border-b border-slate-300 pb-1 mt-1"></div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Date Attended</div>
+              <div id="certPreviewDate" class="text-sm font-bold text-slate-900 border-b border-slate-300 pb-1 mt-1"></div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="bg-davis-light px-4 py-3 border-b border-slate-200">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-davis-navy">Approved Course Title</div>
+              <div id="certPreviewCourse" class="text-base font-extrabold text-davis-dark mt-0.5"></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white text-xs">
+              <div class="p-3">
+                <div class="font-bold uppercase text-[10px] text-davis-blue">Subject Area</div>
+                <div id="certPreviewSubject" class="font-bold text-slate-900 mt-0.5"></div>
+              </div>
+              <div class="p-3">
+                <div class="font-bold uppercase text-[10px] text-davis-blue">Credits Granted</div>
+                <div class="font-bold text-slate-900 mt-0.5">1.0 Elective Hour</div>
+              </div>
+              <div class="p-3">
+                <div class="font-bold uppercase text-[10px] text-davis-blue">Delivery Method</div>
+                <div class="font-bold text-slate-900 mt-0.5">In-Person</div>
+              </div>
+              <div class="p-3">
+                <div class="font-bold uppercase text-[10px] text-davis-blue">DORA Approval #</div>
+                <div id="certPreviewDora" class="font-bold text-slate-900 mt-0.5"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button id="downloadCertBtn" type="button" onclick="downloadCertificatePdf()" class="flex-1 py-3 px-5 rounded-xl bg-davis-navy text-white text-sm font-bold hover:bg-davis-dark transition shadow-sm">Download Certificate PDF</button>
+            <button id="emailCertBtn" type="button" onclick="emailCertificatePdf()" class="flex-1 py-3 px-5 rounded-xl border-2 border-davis-navy text-davis-navy text-sm font-bold hover:bg-davis-light transition">Email Me My Certificate</button>
+          </div>
+          <div id="certActionStatus" class="text-xs font-semibold text-center text-slate-600"></div>
+          <p class="text-xs text-slate-500 text-center">Retain this certificate for at least four (4) years per Colorado Real Estate Commission rules. Need to fix a typo in your name or license number? <button type="button" onclick="editAgentProfile()" class="text-davis-blue font-semibold hover:underline">Edit details</button>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- VIEW 6: INSTRUCTOR CONTROL PANEL (?instructor=1)                     -->
+    <!-- ==================================================================== -->
+    <section id="viewInstructorAuth" class="ce-hidden max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-davis-blue mb-1">Instructor Access</div>
+      <h1 class="text-xl font-extrabold text-slate-900 mb-4">Sign In to CE Control Panel</h1>
+      <form onsubmit="handleInstructorLogin(event)" class="space-y-4">
+        <div>
+          <label for="instEmail" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Admin Email</label>
+          <input id="instEmail" type="email" required value="Matt@Davis-Inspections.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label for="instPass" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+          <input id="instPass" type="password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div id="instAuthErr" class="ce-hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3.5 py-2.5"></div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-davis-navy text-white text-sm font-bold hover:bg-davis-dark transition">Sign In</button>
+      </form>
+    </section>
+
+    <section id="viewInstructor" class="ce-hidden space-y-5">
+      <!-- Top Session Controls -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-200">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-davis-blue">Instructor Control Panel</div>
+            <h1 class="text-xl font-extrabold text-slate-900">Manage CE Class Session</h1>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openQrModal()" id="showQrBtn" class="ce-hidden px-3.5 py-2 rounded-xl bg-davis-light text-davis-navy text-xs font-bold hover:bg-sky-100 transition">Show Check-In QR</button>
+            <button type="button" onclick="exportDoraCsv()" id="exportCsvBtn" class="ce-hidden px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">Export DORA CSV</button>
+            <button type="button" onclick="instructorLogout()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-500 text-xs font-bold hover:bg-slate-50 transition">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- Session Selector / Create New -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Active or Recent Session</label>
+            <select id="instSessionSelect" onchange="selectInstructorSession(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold"></select>
+            <div id="instActiveMeta" class="mt-3 text-xs text-slate-600 space-y-1"></div>
+          </div>
+
+          <form onsubmit="createNewSession(event)" class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+            <div class="text-xs font-extrabold text-slate-800">Start a New Class Session</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="newDate" type="date" required class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <input id="newDoraNum" type="text" placeholder="DORA Approval # (optional)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <div class="flex gap-2">
+              <input id="newLocation" type="text" placeholder="Brokerage / Location (e.g. RE/MAX Properties)" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
+              <button type="submit" class="px-4 py-2 rounded-lg bg-davis-navy text-white text-xs font-bold hover:bg-davis-dark transition">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Live Remote + Trivia + Certificates (shown once a session is selected) -->
+      <div id="instSessionControls" class="ce-hidden grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Module & Slide Remote -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-davis-blue">Section &amp; Trivia Remote</div>
+            <span id="instLiveState" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"></span>
+          </div>
+
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Jump Room to Module (Modules 1 to 5)</div>
+            <div id="instModuleBtns" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Module 6 Interactive Trivia (Pulls Room Live)</div>
+            <div id="instTriviaBtns" class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-3"></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="revealActiveTrivia()" class="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition">Reveal Active Answer</button>
+              <button type="button" onclick="closeTriviaMode()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">Return Room to Slides</button>
+            </div>
+          </div>
+
+          <!-- Presenter Notes (Instructor Only) -->
+          <div class="bg-davis-light rounded-xl p-4">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-davis-navy mb-1">Presenter Notes (Only Visible to You)</div>
+            <div id="instPresenterNotes" class="text-xs text-slate-700 leading-relaxed">Select a module or trivia question above to see your talking points and prop cues.</div>
+          </div>
+
+          <!-- Release Certificates -->
+          <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-600">When class finishes, release certificates to all verified attendees immediately.</div>
+            <button id="releaseCertsBtn" type="button" onclick="releaseCertificates()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 transition shadow-sm">Release Certificates</button>
+          </div>
+        </div>
+
+        <!-- Live Roster & Attendance Verification -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-davis-blue">Live Roster (<span id="rosterCount">0</span>)</div>
+            <button type="button" onclick="refreshInstructorRoster()" class="text-xs font-bold text-davis-blue hover:underline">Refresh</button>
+          </div>
+          <div id="instRosterList" class="space-y-2.5 flex-1 overflow-y-auto max-h-[520px]"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- PHOTO LIGHTBOX MODAL (INDEPENDENT ZOOM + SWIPE)                        -->
+  <!-- ====================================================================== -->
+  <div id="photoLightbox" class="ce-hidden fixed inset-0 z-50 lightbox-backdrop flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3 text-white">
+      <div id="lightboxCaption" class="text-xs sm:text-sm font-semibold truncate pr-3"></div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="lightboxCounter" class="text-xs text-slate-300"></span>
+        <button type="button" onclick="closeLightbox()" class="px-3 py-1.5 rounded-lg bg-white/15 text-white text-xs font-bold hover:bg-white/25">Close</button>
+      </div>
+    </div>
+    <div class="flex-1 flex items-center justify-center p-3 overflow-auto" id="lightboxStage">
+      <img id="lightboxImg" src="" alt="" class="max-h-full max-w-full object-contain rounded-lg select-none" />
+    </div>
+    <div id="lightboxNav" class="flex items-center justify-center gap-3 pb-5 pt-2 px-4">
+      <button type="button" onclick="stepLightbox(-1)" class="px-4 py-2 rounded-xl bg-white/15 text-white text-xs font-bold hover:bg-white/25">Prev Photo</button>
+      <button type="button" onclick="stepLightbox(1)" class="px-4 py-2 rounded-xl bg-white/15 text-white text-xs font-bold hover:bg-white/25">Next Photo</button>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- PROJECTABLE QR CODE MODAL (INSTRUCTOR)                                 -->
+  <!-- ====================================================================== -->
+  <div id="qrModal" class="ce-hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 text-center shadow-xl">
+      <div class="text-[11px] font-bold uppercase tracking-wider text-davis-blue mb-1">Scan to Check In</div>
+      <h2 class="text-xl font-extrabold text-slate-900 mb-3">Join the Live CE Classroom</h2>
+      <canvas id="qrCanvas" class="mx-auto mb-3"></canvas>
+      <div id="qrUrlText" class="text-xs font-mono text-slate-600 break-all bg-slate-100 rounded-lg px-3 py-2 mb-4"></div>
+      <button type="button" onclick="closeQrModal()" class="w-full py-2.5 rounded-xl bg-davis-navy text-white text-sm font-bold hover:bg-davis-dark">Close</button>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================================
+    // CONFIGURATION (PASTE YOUR SUPABASE PUBLIC ANON KEY BELOW)
+    // ========================================================================
+    const SUPABASE_URL = 'https://uzelxunzussqmxrzeyke.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6ZWx4dW56dXNzcW14cnpleWtlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzODY2MDIsImV4cCI6MjExMDk2MjYwMn0.XUy-RKI_xuFG2O4WzD0x9AEs3tWnlVRSipRWQ4UF3Hc';
+    const CE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/ce-classroom`;
+    const CERT_TEMPLATE_URL = './ce-assets/course1/Shocking_Truths_Completion_Certificate.pdf';
+    const PHOTO_BASE = './ce-assets/course1/';
+
+    // ========================================================================
+    // COURSE #1 DATA (100% ALIGNED TO DORA TIMED OUTLINE + 14 FIELD PHOTOS)
+    // ========================================================================
+    const COURSE1 = {
+      slug: 'shocking-truths',
+      title: 'Shocking Truths: Residential Electrical Hazards and Colorado Disclosures',
+      modules: [
+        {
+          index: 0,
+          shortLabel: 'Intro',
+          title: 'Welcome & Course Roadmap',
+          notes: 'Welcome everyone (3 min non-instructional intro per Rule 4.4.A.4). Confirm sign-in, explain 50 qualifying instructional minutes, zero sales pitch per Rule 4.4.B.2.g, and how to zoom photos on their phones.',
+          slides: [
+            {
+              kicker: 'Welcome & Ground Rules',
+              title: 'What you will spot and protect against today',
+              subtitle: '1.0 Elective CE Credit Hour | Real Estate Construction',
+              points: [
+                'Recognize obsolete and uninsurable panels (FPE Stab-Lok, Zinsco, Pushmatic, fuse boxes) before underwriting stalls closing.',
+                'Distinguish high-risk panel and branch wiring defects from minor items.',
+                'Apply C.R.S. 12-10-404 and 12-10-405 to known adverse material facts.',
+                'Draft clear, enforceable Inspection Objections requiring licensed electricians and permits.'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'open_panel_milam.jpg', caption: 'Real Colorado Springs residential service panel inspection' }
+              ]
+            }
+          ]
+        },
+        {
+          index: 1,
+          shortLabel: 'Mod 1: Panels',
+          title: 'Module 1: Obsolete & Uninsurable Panels',
+          notes: 'Module 1 (10 min): Walk through FPE Stab-Lok, Zinsco/Sylvania, Bulldog Pushmatic, and legacy Edison fuse boxes. Emphasize that working lights do not prove breakers will trip during an overload.',
+          slides: [
+            {
+              kicker: 'Module 1 | Obsolete Panels',
+              title: 'Federal Pacific Electric (FPE) Stab-Lok panels',
+              subtitle: 'Working lights and outlets do not mean the breakers will trip',
+              points: [
+                'Visual cue: Red-tipped or black Stab-Lok breaker handles and split-bus layouts.',
+                'Primary hazard: Documented history of failing to trip during an overload or short circuit.',
+                'Deal impact: Many homeowner insurance carriers refuse to bind coverage or demand replacement within 30 days.'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'fpe_closed.jpg', caption: 'FPE Stab-Lok closed panel with red handles and missing knockout' },
+                { src: PHOTO_BASE + 'fpe_open.jpg', caption: 'FPE Stab-Lok interior bus connections' }
+              ]
+            },
+            {
+              kicker: 'Module 1 | Legacy Equipment',
+              title: 'Zinsco, Bulldog Pushmatic, and Edison fuse boxes',
+              subtitle: 'Common Front Range panels that trigger underwriting reviews',
+              points: [
+                'Zinsco / GTE-Sylvania: Pastel multi-color breaker handles; breakers can overheat and weld onto aluminum bus bars.',
+                'Bulldog Pushmatic: Push-button breakers with no toggle switches; replacement parts are obsolete and internal grease stiffens.',
+                'Edison Screw-In Fuse Boxes: Easy to over-fuse (30A fuse on 15A wire) and usually uninsurable for new policies.'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'pushmatic_closed.jpg', caption: 'Bulldog Pushmatic push-button breaker panel' },
+                { src: PHOTO_BASE + 'pushmatic_open.jpg', caption: 'Bulldog Pushmatic open interior' }
+              ]
+            }
+          ]
+        },
+        {
+          index: 2,
+          shortLabel: 'Mod 2: Inside Panel',
+          title: 'Module 2: Inside-the-Panel Safety Defects',
+          notes: 'Module 2 (8 min): Pass around the physical circuit breaker prop so brokers can see terminal ratings. Contrast double-tapped single lugs with listed Square D QO/Homeline dual-clamp breakers.',
+          slides: [
+            {
+              kicker: 'Module 2 | Breaker Terminations',
+              title: 'Double-tapped breakers vs. listed dual-clamp terminals',
+              subtitle: 'Two wires under a single-rated screw create loose clamping and heat',
+              points: [
+                'The defect: Two conductors landed under a single terminal screw rated for only one wire.',
+                'The exception: Certain Square D QO and Homeline breakers are listed for two equal-gauge copper wires.',
+                'The fix: Usually an affordable licensed repair (pigtail splice or dedicated breaker), not a full panel swap.'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'double_tap_macro.jpg', caption: 'Close-up: two conductors clamped under one breaker lug' },
+                { src: PHOTO_BASE + 'double_tap_panel.jpg', caption: 'Multiple double-tapped breakers in a crowded panel' }
+              ]
+            },
+            {
+              kicker: 'Module 2 | Enclosure & Grounding',
+              title: 'Missing knockouts, over-fusing, and subpanel bonding',
+              subtitle: 'Panel cabinets are engineered to contain arcs and protect against shock',
+              points: [
+                'Missing knockouts and open breaker slots expose live bus bars and defeat arc containment.',
+                'Over-fused circuits (20A or 30A breaker on 14-gauge wire) let wiring overheat before tripping.',
+                'Subpanels must keep neutral and ground buses separated so return current stays off metal enclosures.'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'missing_knockout.jpg', caption: 'Open missing knockout hole in panel cabinet' },
+                { src: PHOTO_BASE + 'split_bolt_romex.jpg', caption: 'Unclamped Romex entry and split-bolt ground splice' }
+              ]
+            }
+          ]
+        },
+        {
+          index: 3,
+          shortLabel: 'Mod 3: Wiring',
+          title: 'Module 3: Residential Branch Wiring Hazards',
+          notes: 'Module 3 (9 min): Pass around the AlumiConn lug connector alongside a standard tan wire nut. Explain thermal creep and oxidation in 1960s and 1970s Colorado Springs homes.',
+          slides: [
+            {
+              kicker: 'Module 3 | 1960s and 1970s Homes',
+              title: 'Single-strand aluminum branch circuit wiring',
+              subtitle: 'Thermal expansion, oxidation, and why standard wire nuts fail',
+              points: [
+                'Found on 15A and 20A lighting and outlet circuits in many mid-1960s to mid-1970s homes (distinct from normal stranded feeder cables).',
+                'Standard twist-on wire nuts joining aluminum and copper accelerate oxidation and overheating inside wall boxes.',
+                'Accepted remediation: Listed AlumiConn lug connectors or COPALUM cold-weld crimps installed by a licensed electrician.'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'aluminum_panel.jpg', caption: 'Single-strand aluminum branch wiring inside panel' },
+                { src: PHOTO_BASE + 'aluminum_switch.jpg', caption: 'Aluminum branch wiring inside a residential switch box' }
+              ]
+            },
+            {
+              kicker: 'Module 3 | Field Conditions',
+              title: 'Exposed Romex, damaged sheathing, and low service drops',
+              subtitle: 'Physical cable damage and overhead clearance hazards',
+              points: [
+                'Exposed NM (Romex) cable in garages or storage areas is vulnerable to impact damage.',
+                'Nicked or abraded cable sheathing exposes energized inner conductors.',
+                'Low overhead service drops create contact hazards near roofs, decks, and walkways; also watch for uncovered junction boxes and knob-and-tube wiring.'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'exposed_romex.jpg', caption: 'Exposed garage Romex cable across framing' },
+                { src: PHOTO_BASE + 'damaged_romex.jpg', caption: 'Damaged outer cable sheathing exposing inner wires' },
+                { src: PHOTO_BASE + 'low_service_drop.jpg', caption: 'Low overhead exterior utility service drop' }
+              ]
+            }
+          ]
+        },
+        {
+          index: 4,
+          shortLabel: 'Mod 4: Outlets',
+          title: 'Module 4: Receptacles, Grounding & GFCI/AFCI',
+          notes: 'Module 4 (8 min): Pass around the 3-light outlet tester and heat-damaged backstabbed receptacle. Explain why bootleg grounds fool basic testers and how labeled GFCI outlets solve 2-wire homes safely.',
+          slides: [
+            {
+              kicker: 'Module 4 | Outlet Safety',
+              title: 'Reverse polarity, bootleg grounds, and 2-wire remedies',
+              subtitle: 'Protecting buyers in older homes without automatically requiring a full rewire',
+              points: [
+                'Reverse polarity swaps hot and neutral, leaving fixtures energized even when switched off.',
+                'Bootleg grounds jump neutral to ground, fooling basic 3-light testers and energizing metal appliance frames if neutral opens.',
+                'Accepted 2-wire remedy: Install GFCI protection labeled "No Equipment Ground" for life-safety shock protection (does not ground surge protectors).'
+              ],
+              photos: [
+                { src: PHOTO_BASE + 'reverse_polarity.jpg', caption: 'Outlet tester indicating reverse polarity in a garage' }
+              ]
+            }
+          ]
+        },
+        {
+          index: 5,
+          shortLabel: 'Mod 5: CO Law',
+          title: 'Module 5: Colorado Disclosures & Objection Strategy',
+          notes: 'Module 5 (7 min): Connect hazards to C.R.S. 12-10-404 and 12-10-405 adverse material facts, Seller Property Disclosures, Pikes Peak Regional Building permits, and enforceable Inspection Objection wording.',
+          slides: [
+            {
+              kicker: 'Module 5 | Brokerage Compliance',
+              title: 'Colorado disclosure duties and enforceable Inspection Objections',
+              subtitle: 'Protecting your client, your deal, and your Colorado broker license',
+              points: [
+                'C.R.S. 12-10-404 and 12-10-405 require brokers to disclose known adverse material facts, including hazards from prior terminated inspection reports unless properly remediated.',
+                'Avoid vague wording like "Seller to fix panel issues" that invites unlicensed handyman shortcuts.',
+                'Strong wording: Specify a Colorado-licensed electrical contractor to evaluate and repair cited defects, pull required Pikes Peak Regional Building (or local AHJ) permits, and provide paid invoices and final permit sign-off prior to closing.'
+              ],
+              photos: []
+            }
+          ]
+        }
+      ],
+      trivia: [
+        {
+          q: 1,
+          title: '1974 Colorado Springs home with a Federal Pacific Stab-Lok panel',
+          body: 'All lights and outlets work normally during the showing. What is the biggest closing risk?',
+          options: {
+            A: 'No risk since the breakers have never tripped.',
+            B: "Homeowner's insurance denial or underwriting hold prior to closing.",
+            C: 'Only an issue if the buyer plans to add an EV charger.',
+            D: 'Easily solved by tightening the panel cover screws.'
+          },
+          correct: 'B',
+          explanation: "Working outlets do not prove Stab-Lok breakers will trip during an overload. Carriers frequently refuse to bind coverage or require replacement within 30 days."
+        },
+        {
+          q: 2,
+          title: 'Two conductors landed under a single-wire breaker terminal',
+          body: 'How should you explain this inspection finding to your client?',
+          options: {
+            A: 'Cosmetic only; two wires per lug is standard.',
+            B: 'Acceptable as long as both wires are copper.',
+            C: 'Safety and fire hazard due to loose clamping and overheating.',
+            D: 'Automatic sign that the entire panel must be replaced.'
+          },
+          correct: 'C',
+          explanation: 'A single-rated lug cannot clamp two wires evenly, creating heat and arcing. Contrast with listed Square D QO/Homeline dual-clamp breakers.'
+        },
+        {
+          q: 3,
+          title: 'Handyman fixed 1970s aluminum wiring with standard tan wire nuts',
+          body: 'A seller says a handyman added copper pigtails using standard tan twist-on wire nuts. Is this an accepted repair?',
+          photo: PHOTO_BASE + 'aluminum_switch.jpg',
+          options: {
+            A: 'Yes, copper pigtails always solve aluminum wiring.',
+            B: 'Yes, as long as electrical tape wraps each nut.',
+            C: 'No, fire hazard requiring listed AlumiConn or COPALUM connectors by a licensed electrician.',
+            D: 'Only if the home has a modern 200-amp main panel.'
+          },
+          correct: 'C',
+          explanation: 'Standard wire nuts joining aluminum and copper oxidize and overheat inside wall boxes. Insurers require listed AlumiConn lugs or COPALUM crimps by a licensed electrician.'
+        },
+        {
+          q: 4,
+          title: '1958 2-wire home with an open ground and a hidden jumper wire',
+          body: 'Why is a bootleg ground dangerous, and what is the accepted safety alternative?',
+          options: {
+            A: 'Safe because neutral and ground bond at the main panel.',
+            B: 'Energizes metal appliance frames if neutral opens; GFCI labeled "No Equipment Ground" is accepted.',
+            C: 'The only legal option is tearing out walls for a complete copper rewire.',
+            D: 'A standard 3-light outlet tester always catches bootleg grounds.'
+          },
+          correct: 'B',
+          explanation: 'If the neutral opens upstream, a bootleg jumper puts 120V onto metal appliance housings. Removing the jumper and installing a GFCI labeled "No Equipment Ground" is an accepted safety alternative.'
+        },
+        {
+          q: 5,
+          title: 'Prior deal terminates after scorched wiring in a Zinsco panel',
+          body: 'Buyer #1 terminates and emails the inspection report to the listing broker. What is required under Colorado law?',
+          options: {
+            A: 'Delete the report so the next buyer gets an independent inspection.',
+            B: 'Disclose only if the next buyer asks about the panel.',
+            C: 'Disclose as an adverse material fact under C.R.S. 12-10-404 and 12-10-405 unless properly remediated.',
+            D: 'Wait until the next inspection objection deadline.'
+          },
+          correct: 'C',
+          explanation: 'Actual knowledge of a safety defect triggers statutory disclosure under C.R.S. 12-10-404 and 12-10-405 unless properly remediated with documentation.'
+        },
+        {
+          q: 6,
+          title: 'Drafting the Inspection Objection for multiple panel defects',
+          body: 'Which wording best protects your buyer before closing?',
+          options: {
+            A: '"Seller to repair electrical items noted in inspection report."',
+            B: '"Seller to have a handyman clean up the electrical panel before closing."',
+            C: '"Seller to have a Colorado-licensed electrical contractor evaluate and repair the cited defects, pull required permits, and provide paid invoices and permit sign-off prior to closing."',
+            D: '"Seller to give buyer $200 at closing to buy new breakers."'
+          },
+          correct: 'C',
+          explanation: 'Specifying a Colorado-licensed electrical contractor, required permits, paid invoices, and final permit sign-off prevents unlicensed patches and satisfies insurance underwriters.'
+        }
+      ]
+    };
+
+    // Flatten all 14 field photos for "Browse All Photos" gallery
+    const ALL_PHOTOS = [];
+    COURSE1.modules.forEach((m) => m.slides.forEach((s) => (s.photos || []).forEach((p) => ALL_PHOTOS.push(p))));
+
+    // ========================================================================
+    // STATE
+    // ========================================================================
+    let sb = null;
+    let realtimeChan = null;
+    let activeSession = null;
+    let currentAttendee = null;
+    let attendeeToken = null;
+    let myTriviaAnswers = {};
+    let latestRoomStats = { A: 0, B: 0, C: 0, D: 0, total: 0 };
+
+    // Agent independent browsing cursor
+    let viewModIdx = 0;
+    let viewSlideIdx = 0;
+    let lastKnownLiveMod = 0;
+    let deferredModuleJump = null;
+
+    // Lightbox state
+    let lightboxItems = [];
+    let lightboxIdx = 0;
+    let lightboxOpen = false;
+    let touchStartX = 0;
+
+    // Instructor state
+    let instAuthToken = null;
+    let instSessions = [];
+    let instActiveSession = null;
+    let instRoster = [];
+    let instResponses = [];
+
+    function $(id) { return document.getElementById(id); }
+
+    function showOnly(viewId) {
+      ['viewLoading', 'viewEmpty', 'viewCheckin', 'viewProfile', 'viewClassroom', 'viewTrivia', 'viewCertificate', 'viewInstructorAuth', 'viewInstructor']
+        .forEach((id) => $(id).classList.toggle('ce-hidden', id !== viewId));
+    }
+
+    async function callCeApi(payload, bearerToken) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (bearerToken) headers['Authorization'] = `Bearer ${bearerToken}`;
+      else if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_')) headers['apikey'] = SUPABASE_ANON_KEY;
+      const res = await fetch(CE_FUNCTION_URL, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return '';
+      const parts = String(isoDate).slice(0, 10).split('-');
+      if (parts.length !== 3) return isoDate;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    }
+
+    // ========================================================================
+    // INITIALIZATION
+    // ========================================================================
+    async function init() {
+      const keyMissing = !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('PASTE_');
+      if (keyMissing) {
+        $('configWarnBanner').classList.remove('ce-hidden');
+      } else if (window.supabase) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const isInstructor = params.get('instructor') === '1';
+      const tokenParam = params.get('t') || localStorage.getItem('dhi_ce_token') || '';
+      const codeParam = params.get('code') || '';
+
+      if (isInstructor) {
+        $('instructorBadge').classList.remove('ce-hidden');
+        await initInstructorMode();
+        return;
+      }
+
+      if (params.get('t')) {
+        attendeeToken = params.get('t').trim();
+        localStorage.setItem('dhi_ce_token', attendeeToken);
+      } else if (tokenParam && !codeParam) {
+        attendeeToken = tokenParam;
+      }
+
+      if (keyMissing) {
+        // Offline/preview fallback so Matt can inspect UI layout locally before deploying
+        activeSession = {
+          id: 'preview-local',
+          join_code: 'DEMO',
+          course_slug: 'shocking-truths',
+          course_title: COURSE1.title,
+          subject_area: 'Real Estate Construction',
+          ce_credits: 1.0,
+          dora_approval_number: 'Pending DORA #',
+          class_date: new Date().toISOString().slice(0, 10),
+          location_name: 'Colorado Springs, CO',
+          status: 'checkin',
+          current_module_index: 0,
+          current_slide_index: 0,
+          trivia_state: 'hidden',
+          active_trivia_q: 0,
+          certificates_released: false
+        };
+        renderCheckinView();
+        return;
+      }
+
+      if (attendeeToken) {
+        try {
+          await loadAttendeeSession(attendeeToken);
+          return;
+        } catch (_e) {
+          localStorage.removeItem('dhi_ce_token');
+          attendeeToken = null;
+        }
+      }
+
+      await loadActiveCheckinSession(codeParam);
+    }
+
+    async function loadActiveCheckinSession(joinCode) {
+      try {
+        const res = await callCeApi({ action: 'get_active_session', joinCode });
+        if (!res.session) {
+          showOnly('viewEmpty');
+          return;
+        }
+        activeSession = res.session;
+        renderCheckinView();
+      } catch (e) {
+        $('emptyMsg').textContent = e.message || 'Unable to load active class session.';
+        showOnly('viewEmpty');
+      }
+    }
+
+    function submitJoinCode(ev) {
+      ev.preventDefault();
+      const code = $('manualJoinCode').value.trim().toUpperCase();
+      if (!code) return;
+      showOnly('viewLoading');
+      loadActiveCheckinSession(code);
+    }
+
+    function renderCheckinView() {
+      $('topCourseTitle').textContent = activeSession.course_title;
+      $('checkinCourseTitle').textContent = activeSession.course_title;
+      const metaParts = [formatDisplayDate(activeSession.class_date)];
+      if (activeSession.location_name) metaParts.push(activeSession.location_name);
+      $('checkinSessionMeta').textContent = metaParts.join(' | ');
+      $('checkinFormWrap').classList.remove('ce-hidden');
+      $('checkinSentWrap').classList.add('ce-hidden');
+      showOnly('viewCheckin');
+    }
+
+    async function handleAgentCheckin(ev) {
+      ev.preventDefault();
+      const fullName = $('checkinName').value.trim();
+      const email = $('checkinEmail').value.trim();
+      $('checkinError').classList.add('ce-hidden');
+      $('checkinSubmitBtn').disabled = true;
+      $('checkinSubmitBtn').textContent = 'Sending Link...';
+
+      try {
+        await callCeApi({
+          action: 'checkin',
+          sessionId: activeSession.id,
+          fullName,
+          email
+        });
+        $('sentEmailDisplay').textContent = email;
+        $('checkinFormWrap').classList.add('ce-hidden');
+        $('checkinSentWrap').classList.remove('ce-hidden');
+      } catch (e) {
+        $('checkinError').textContent = e.message;
+        $('checkinError').classList.remove('ce-hidden');
+      } finally {
+        $('checkinSubmitBtn').disabled = false;
+        $('checkinSubmitBtn').textContent = 'Send My Class Link';
+      }
+    }
+
+    async function resendAgentLink() {
+      const btn = $('resendLinkBtn');
+      btn.disabled = true;
+      $('resendMsg').textContent = 'Resending...';
+      try {
+        const res = await callCeApi({
+          action: 'checkin',
+          sessionId: activeSession.id,
+          fullName: $('checkinName').value.trim(),
+          email: $('checkinEmail').value.trim()
+        });
+        $('resendMsg').textContent = res.message || 'Link resent. Check your inbox.';
+      } catch (e) {
+        $('resendMsg').textContent = e.message;
+      } finally {
+        setTimeout(() => { btn.disabled = false; }, 15000);
+      }
+    }
+
+    function resetCheckinForm() {
+      $('checkinSentWrap').classList.add('ce-hidden');
+      $('checkinFormWrap').classList.remove('ce-hidden');
+      $('checkinEmail').value = '';
+      $('checkinEmail').focus();
+    }
+
+    // ========================================================================
+    // AGENT PROFILE & LIVE SESSION SYNC
+    // ========================================================================
+    async function loadAttendeeSession(token) {
+      const data = await callCeApi({ action: 'get_attendee_session', token });
+      currentAttendee = data.attendee;
+      activeSession = data.session;
+      myTriviaAnswers = {};
+      (data.myResponses || []).forEach((r) => {
+        myTriviaAnswers[r.question_index] = r.selected_option;
+      });
+      latestRoomStats = data.roomStats || { A: 0, B: 0, C: 0, D: 0, total: 0 };
+
+      $('topCourseTitle').textContent = activeSession.course_title;
+      lastKnownLiveMod = activeSession.current_module_index || 0;
+      viewModIdx = lastKnownLiveMod;
+      viewSlideIdx = 0;
+
+      subscribeToSessionRealtime(activeSession.id);
+
+      if (!currentAttendee.profile_completed_at) {
+        openProfileView();
+      } else {
+        routeAgentView(true);
+      }
+    }
+
+    function openProfileView() {
+      $('profName').value = currentAttendee.full_name || '';
+      $('profLicense').value = currentAttendee.broker_license_number || '';
+      $('profBrokerage').value = currentAttendee.brokerage || '';
+      $('profPhone').value = currentAttendee.phone || '';
+      $('liveStatusPill').classList.add('ce-hidden');
+      showOnly('viewProfile');
+    }
+
+    function editAgentProfile() {
+      openProfileView();
+    }
+
+    async function handleProfileSubmit(ev) {
+      ev.preventDefault();
+      $('profError').classList.add('ce-hidden');
+      $('profSubmitBtn').disabled = true;
+      $('profSubmitBtn').textContent = 'Saving...';
+      try {
+        const res = await callCeApi({
+          action: 'complete_profile',
+          token: attendeeToken,
+          fullName: $('profName').value.trim(),
+          brokerLicenseNumber: $('profLicense').value.trim(),
+          brokerage: $('profBrokerage').value.trim(),
+          phone: $('profPhone').value.trim()
+        });
+        currentAttendee = res.attendee;
+        routeAgentView(true);
+      } catch (e) {
+        $('profError').textContent = e.message;
+        $('profError').classList.remove('ce-hidden');
+      } finally {
+        $('profSubmitBtn').disabled = false;
+        $('profSubmitBtn').textContent = 'Save & Enter Live Class';
+      }
+    }
+
+    function subscribeToSessionRealtime(sessionId) {
+      if (!sb || realtimeChan) return;
+      realtimeChan = sb
+        .channel(`ce-session-${sessionId}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'ce_sessions', filter: `id=eq.${sessionId}` },
+          async (payload) => {
+            const prevMod = activeSession ? activeSession.current_module_index : 0;
+            const prevTriviaState = activeSession ? activeSession.trivia_state : 'hidden';
+            const prevTriviaQ = activeSession ? activeSession.active_trivia_q : 0;
+            const prevCerts = activeSession ? activeSession.certificates_released : false;
+
+            activeSession = payload.new;
+
+            // 1. Hard pull on Certificate Release
+            if (activeSession.certificates_released && !prevCerts) {
+              closeLightbox();
+              await refreshAttendeeState();
+              routeAgentView(true);
+              return;
+            }
+
+            // 2. Hard pull on Trivia Open or Reveal
+            if (
+              activeSession.trivia_state !== 'hidden' &&
+              (activeSession.trivia_state !== prevTriviaState || activeSession.active_trivia_q !== prevTriviaQ)
+            ) {
+              closeLightbox();
+              if (activeSession.trivia_state === 'revealed') {
+                await refreshAttendeeState();
+              }
+              routeAgentView(true);
+              return;
+            }
+
+            // Return from Trivia to Slides
+            if (activeSession.trivia_state === 'hidden' && prevTriviaState !== 'hidden') {
+              routeAgentView(true);
+              return;
+            }
+
+            // 3. Smart pull ONLY when instructor enters a NEW module (never on single-slide clicks inside a module)
+            if (activeSession.current_module_index !== prevMod) {
+              lastKnownLiveMod = activeSession.current_module_index;
+              updateLivePill();
+              if (lightboxOpen) {
+                deferredModuleJump = lastKnownLiveMod;
+                const modObj = COURSE1.modules[lastKnownLiveMod];
+                $('moduleJumpText').textContent = `Instructor moved to ${modObj ? modObj.title : 'a new section'}.`;
+                $('moduleJumpBanner').classList.remove('ce-hidden');
+              } else {
+                viewModIdx = lastKnownLiveMod;
+                viewSlideIdx = 0;
+                renderClassroomSlide();
+              }
+            } else {
+              updateLivePill();
+            }
+          }
+        )
+        .subscribe();
+    }
+
+    async function refreshAttendeeState() {
+      try {
+        const data = await callCeApi({ action: 'get_attendee_session', token: attendeeToken });
+        currentAttendee = data.attendee;
+        activeSession = data.session;
+        latestRoomStats = data.roomStats || latestRoomStats;
+      } catch (_e) {}
+    }
+
+    function routeAgentView(forceRender) {
+      if (!currentAttendee || !activeSession) return;
+      $('agentFooterName').textContent = currentAttendee.full_name;
+
+      // Priority 1: Certificates Released
+      if (activeSession.certificates_released) {
+        $('liveStatusPill').classList.add('ce-hidden');
+        $('moduleJumpBanner').classList.add('ce-hidden');
+        renderCertificateView();
+        showOnly('viewCertificate');
+        return;
+      }
+
+      // Priority 2: Active Trivia Question
+      if (activeSession.trivia_state !== 'hidden' && activeSession.active_trivia_q > 0) {
+        $('liveStatusPill').classList.add('ce-hidden');
+        $('moduleJumpBanner').classList.add('ce-hidden');
+        renderTriviaView();
+        showOnly('viewTrivia');
+        return;
+      }
+
+      // Default: Independent Co-Viewing Classroom
+      updateLivePill();
+      if (forceRender) renderClassroomSlide();
+      showOnly('viewClassroom');
+    }
+
+    function updateLivePill() {
+      if (!activeSession) return;
+      const mod = COURSE1.modules[activeSession.current_module_index || 0];
+      $('liveStatusText').textContent = mod ? `Live: ${mod.shortLabel}` : 'Live';
+      $('liveStatusPill').classList.remove('ce-hidden');
+    }
+
+    function jumpToLive() {
+      if (!activeSession) return;
+      viewModIdx = activeSession.current_module_index || 0;
+      viewSlideIdx = 0;
+      deferredModuleJump = null;
+      $('moduleJumpBanner').classList.add('ce-hidden');
+      renderClassroomSlide();
+    }
+
+    function acceptDeferredModuleJump() {
+      closeLightbox();
+      if (deferredModuleJump !== null) {
+        viewModIdx = deferredModuleJump;
+        viewSlideIdx = 0;
+        deferredModuleJump = null;
+      }
+      $('moduleJumpBanner').classList.add('ce-hidden');
+      renderClassroomSlide();
+    }
+
+    // ========================================================================
+    // CLASSROOM SLIDES & INDEPENDENT PHOTO LIGHTBOX
+    // ========================================================================
+    function renderClassroomSlide() {
+      // Module selector pills
+      const tabsEl = $('agentModuleTabs');
+      tabsEl.innerHTML = COURSE1.modules.map((m, idx) => {
+        const active = idx === viewModIdx;
+        const isLive = activeSession && idx === (activeSession.current_module_index || 0);
+        return `<button type="button" onclick="agentSelectModule(${idx})" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+          active ? 'bg-davis-navy text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }">${m.shortLabel}${isLive ? ' (Live)' : ''}</button>`;
+      }).join('');
+
+      const mod = COURSE1.modules[viewModIdx] || COURSE1.modules[0];
+      const slide = mod.slides[viewSlideIdx] || mod.slides[0];
+
+      $('slideKicker').textContent = slide.kicker;
+      $('slideCounter').textContent = `Slide ${viewSlideIdx + 1} of ${mod.slides.length}`;
+      $('slideTitle').textContent = slide.title;
+      $('slideSubtitle').textContent = slide.subtitle || '';
+
+      $('slidePoints').innerHTML = (slide.points || []).map((pt) =>
+        `<li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-davis-blue mt-2 shrink-0"></span><span>${pt}</span></li>`
+      ).join('');
+
+      const photos = slide.photos || [];
+      if (photos.length > 0) {
+        $('slidePhotosWrap').classList.remove('ce-hidden');
+        $('slidePhotosGrid').innerHTML = photos.map((p, idx) => `
+          <button type="button" onclick="openLightboxSlide(${idx})" class="group text-left bg-slate-50 rounded-xl border border-slate-200 overflow-hidden hover:border-davis-blue transition focus:outline-none">
+            <div class="aspect-[4/3] bg-slate-200 overflow-hidden">
+              <img src="${p.src}" alt="${p.caption}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+            </div>
+            <div class="p-2.5 text-xs font-semibold text-slate-700 leading-snug">${p.caption}</div>
+          </button>
+        `).join('');
+      } else {
+        $('slidePhotosWrap').classList.add('ce-hidden');
+      }
+
+      const isFirst = viewModIdx === 0 && viewSlideIdx === 0;
+      const isLast = viewModIdx === COURSE1.modules.length - 1 && viewSlideIdx === mod.slides.length - 1;
+      $('prevSlideBtn').disabled = isFirst;
+      $('nextSlideBtn').disabled = isLast;
+    }
+
+    function agentSelectModule(idx) {
+      viewModIdx = idx;
+      viewSlideIdx = 0;
+      renderClassroomSlide();
+    }
+
+    function agentStepSlide(delta) {
+      const mod = COURSE1.modules[viewModIdx];
+      let nextSlide = viewSlideIdx + delta;
+      if (nextSlide >= 0 && nextSlide < mod.slides.length) {
+        viewSlideIdx = nextSlide;
+      } else if (delta > 0 && viewModIdx < COURSE1.modules.length - 1) {
+        viewModIdx++;
+        viewSlideIdx = 0;
+      } else if (delta < 0 && viewModIdx > 0) {
+        viewModIdx--;
+        viewSlideIdx = COURSE1.modules[viewModIdx].slides.length - 1;
+      }
+      renderClassroomSlide();
+    }
+
+    function openLightboxSlide(photoIdx) {
+      const mod = COURSE1.modules[viewModIdx];
+      const slide = mod.slides[viewSlideIdx];
+      lightboxItems = slide.photos || [];
+      lightboxIdx = photoIdx;
+      showLightbox();
+    }
+
+    function openAllPhotosGallery() {
+      lightboxItems = ALL_PHOTOS;
+      lightboxIdx = 0;
+      showLightbox();
+    }
+
+    function openLightboxSingle(src, caption) {
+      lightboxItems = [{ src, caption }];
+      lightboxIdx = 0;
+      showLightbox();
+    }
+
+    function showLightbox() {
+      if (!lightboxItems.length) return;
+      lightboxOpen = true;
+      renderLightboxFrame();
+      $('photoLightbox').classList.remove('ce-hidden');
+    }
+
+    function renderLightboxFrame() {
+      const item = lightboxItems[lightboxIdx];
+      $('lightboxImg').src = item.src;
+      $('lightboxImg').alt = item.caption;
+      $('lightboxCaption').textContent = item.caption;
+      $('lightboxCounter').textContent = `${lightboxIdx + 1} / ${lightboxItems.length}`;
+      $('lightboxNav').classList.toggle('ce-hidden', lightboxItems.length <= 1);
+    }
+
+    function stepLightbox(delta) {
+      if (lightboxItems.length <= 1) return;
+      lightboxIdx = (lightboxIdx + delta + lightboxItems.length) % lightboxItems.length;
+      renderLightboxFrame();
+    }
+
+    function closeLightbox() {
+      lightboxOpen = false;
+      $('photoLightbox').classList.add('ce-hidden');
+    }
+
+    // Touch swipe in photo lightbox
+    $('lightboxStage').addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    $('lightboxStage').addEventListener('touchend', (e) => {
+      if (e.changedTouches.length === 1) {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 55) stepLightbox(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+    document.addEventListener('keydown', (e) => {
+      if (!lightboxOpen) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight') stepLightbox(1);
+      if (e.key === 'ArrowLeft') stepLightbox(-1);
+    });
+
+    // ========================================================================
+    // INTERACTIVE TRIVIA (MODULE 6)
+    // ========================================================================
+    function renderTriviaView() {
+      const qNum = activeSession.active_trivia_q || 1;
+      const qObj = COURSE1.trivia.find((t) => t.q === qNum) || COURSE1.trivia[0];
+      const isRevealed = activeSession.trivia_state === 'revealed';
+      const myChoice = myTriviaAnswers[qNum] || '';
+
+      $('triviaQHeader').textContent = `Scenario ${qObj.q} of ${COURSE1.trivia.length}`;
+      $('triviaStatePill').textContent = isRevealed ? 'Answer Revealed' : 'Voting Open';
+      $('triviaStatePill').className = isRevealed
+        ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-300/30'
+        : 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-200 border border-amber-300/30';
+
+      $('triviaQTitle').textContent = qObj.title;
+      $('triviaQBody').textContent = qObj.body;
+
+      if (qObj.photo) {
+        $('triviaPhotoImg').src = qObj.photo;
+        $('triviaPhotoWrap').classList.remove('ce-hidden');
+      } else {
+        $('triviaPhotoWrap').classList.add('ce-hidden');
+      }
+
+      const optsHtml = ['A', 'B', 'C', 'D'].map((letter) => {
+        const selected = myChoice === letter;
+        const isCorrect = isRevealed && letter === qObj.correct;
+        const isWrongPick = isRevealed && selected && letter !== qObj.correct;
+        let cls = 'border-slate-200 bg-white text-slate-800 hover:border-davis-blue';
+        if (isCorrect) cls = 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
+        else if (isWrongPick) cls = 'border-rose-400 bg-rose-50 text-rose-950';
+        else if (selected) cls = 'border-davis-navy bg-davis-light text-davis-dark ring-2 ring-sky-200';
+
+        return `<button type="button" ${isRevealed ? 'disabled' : ''} onclick="submitTriviaChoice('${letter}')" class="w-full text-left p-3.5 rounded-xl border-2 transition flex items-start gap-3 ${cls}">
+          <span class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-xs shrink-0 ${
+            isCorrect ? 'bg-emerald-600 text-white' : selected ? 'bg-davis-navy text-white' : 'bg-slate-100 text-slate-700'
+          }">${letter}</span>
+          <span class="text-sm font-medium leading-snug pt-0.5">${qObj.options[letter]}</span>
+        </button>`;
+      }).join('');
+      $('triviaOptionsList').innerHTML = optsHtml;
+
+      if (isRevealed) {
+        const gotRight = myChoice === qObj.correct;
+        $('triviaFeedback').className = `mt-5 rounded-xl p-4 text-sm border ${
+          gotRight ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-davis-light border-sky-200 text-slate-800'
+        }`;
+        $('triviaFeedback').innerHTML = `<div class="font-extrabold mb-1">Correct Answer: ${qObj.correct}${myChoice ? (gotRight ? ' (You got it!)' : ` (You picked ${myChoice})`) : ''}</div><div>${qObj.explanation}</div>`;
+        $('triviaFeedback').classList.remove('ce-hidden');
+
+        // Room breakdown bars
+        const total = Math.max(latestRoomStats.total || 0, 1);
+        $('triviaBars').innerHTML = ['A', 'B', 'C', 'D'].map((l) => {
+          const cnt = latestRoomStats[l] || 0;
+          const pct = Math.round((cnt / total) * 100);
+          return `<div class="flex items-center gap-2 text-xs">
+            <span class="w-5 font-extrabold ${l === qObj.correct ? 'text-emerald-700' : 'text-slate-600'}">${l}</span>
+            <div class="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${l === qObj.correct ? 'bg-emerald-500' : 'bg-davis-blue'}" style="width:${pct}%"></div>
+            </div>
+            <span class="w-12 text-right font-semibold text-slate-600">${pct}% (${cnt})</span>
+          </div>`;
+        }).join('');
+        $('triviaRoomBreakdown').classList.remove('ce-hidden');
+      } else {
+        $('triviaFeedback').classList.add('ce-hidden');
+        $('triviaRoomBreakdown').classList.add('ce-hidden');
+      }
+    }
+
+    async function submitTriviaChoice(letter) {
+      const qNum = activeSession.active_trivia_q;
+      myTriviaAnswers[qNum] = letter;
+      renderTriviaView();
+      try {
+        await callCeApi({
+          action: 'submit_trivia',
+          token: attendeeToken,
+          questionIndex: qNum,
+          selectedOption: letter
+        });
+      } catch (_e) {}
+    }
+
+    // ========================================================================
+    // INSTANT COMPLETION CERTIFICATE (CLIENT-SIDE PDF-LIB + RESEND EMAIL)
+    // ========================================================================
+    function renderCertificateView() {
+      const verified = currentAttendee.verified_attendance !== false;
+      $('certLockedNotice').classList.toggle('ce-hidden', verified);
+      $('certReadyCard').classList.toggle('ce-hidden', !verified);
+      if (!verified) return;
+
+      $('certPreviewName').textContent = currentAttendee.full_name || '';
+      $('certPreviewLicense').textContent = currentAttendee.broker_license_number || 'Not provided';
+      $('certPreviewDate').textContent = formatDisplayDate(activeSession.class_date);
+      $('certPreviewCourse').textContent = activeSession.course_title;
+      $('certPreviewSubject').textContent = activeSession.subject_area || 'Real Estate Construction';
+      $('certPreviewDora').textContent = activeSession.dora_approval_number || 'Pending';
+    }
+
+    async function buildFilledCertificatePdfBytes() {
+      const res = await fetch(CERT_TEMPLATE_URL);
+      if (!res.ok) throw new Error('Certificate template file could not be loaded.');
+      const existingBytes = await res.arrayBuffer();
+      const pdfDoc = await PDFLib.PDFDocument.load(existingBytes);
+      const form = pdfDoc.getForm();
+
+      const setField = (name, val) => {
+        try { form.getTextField(name).setText(String(val || '')); } catch (_e) {}
+      };
+      setField('licensee_full_name', currentAttendee.full_name || '');
+      setField('broker_license_number', currentAttendee.broker_license_number || '');
+      setField('date_attended', formatDisplayDate(activeSession.class_date));
+      setField('dora_approval_number', activeSession.dora_approval_number || '');
+      setField('provider_signature', 'Matthew Davis');
+
+      form.flatten();
+      return await pdfDoc.save();
+    }
+
+    function uint8ToBase64(bytes) {
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    async function downloadCertificatePdf() {
+      $('downloadCertBtn').disabled = true;
+      $('certActionStatus').textContent = 'Generating your certificate PDF...';
+      try {
+        const bytes = await buildFilledCertificatePdfBytes();
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CE_Certificate_${(currentAttendee.full_name || 'Broker').replace(/[^A-Za-z0-9]+/g, '_')}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        $('certActionStatus').textContent = 'Certificate PDF downloaded.';
+      } catch (e) {
+        $('certActionStatus').textContent = e.message;
+      } finally {
+        $('downloadCertBtn').disabled = false;
+      }
+    }
+
+    async function emailCertificatePdf() {
+      $('emailCertBtn').disabled = true;
+      $('certActionStatus').textContent = 'Emailing your certificate PDF...';
+      try {
+        const bytes = await buildFilledCertificatePdfBytes();
+        const pdfBase64 = uint8ToBase64(bytes);
+        const res = await callCeApi({
+          action: 'email_certificate',
+          token: attendeeToken,
+          pdfBase64
+        });
+        $('certActionStatus').textContent = `Certificate emailed to ${res.emailedTo}.`;
+      } catch (e) {
+        $('certActionStatus').textContent = e.message;
+      } finally {
+        $('emailCertBtn').disabled = false;
+      }
+    }
+
+    // ========================================================================
+    // INSTRUCTOR CONTROL PANEL
+    // ========================================================================
+    async function initInstructorMode() {
+      $('newDate').value = new Date().toISOString().slice(0, 10);
+      if (!sb) {
+        showOnly('viewInstructorAuth');
+        return;
+      }
+      const { data } = await sb.auth.getSession();
+      if (data?.session?.access_token) {
+        instAuthToken = data.session.access_token;
+        await loadInstructorDashboard();
+      } else {
+        showOnly('viewInstructorAuth');
+      }
+    }
+
+    async function handleInstructorLogin(ev) {
+      ev.preventDefault();
+      $('instAuthErr').classList.add('ce-hidden');
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({
+          email: $('instEmail').value.trim(),
+          password: $('instPass').value
+        });
+        if (error) throw error;
+        instAuthToken = data.session.access_token;
+        await loadInstructorDashboard();
+      } catch (e) {
+        $('instAuthErr').textContent = e.message || 'Sign-in failed.';
+        $('instAuthErr').classList.remove('ce-hidden');
+      }
+    }
+
+    async function instructorLogout() {
+      if (sb) await sb.auth.signOut();
+      instAuthToken = null;
+      showOnly('viewInstructorAuth');
+    }
+
+    async function loadInstructorDashboard() {
+      try {
+        const res = await callCeApi({ action: 'admin_list_sessions' }, instAuthToken);
+        instSessions = res.sessions || [];
+        renderSessionDropdown();
+        showOnly('viewInstructor');
+        if (instSessions.length > 0) {
+          await selectInstructorSession(instSessions[0].id);
+        }
+      } catch (e) {
+        $('instAuthErr').textContent = e.message;
+        $('instAuthErr').classList.remove('ce-hidden');
+        showOnly('viewInstructorAuth');
+      }
+    }
+
+    function renderSessionDropdown() {
+      const sel = $('instSessionSelect');
+      if (!instSessions.length) {
+        sel.innerHTML = '<option value="">No sessions yet - create one on the right</option>';
+        return;
+      }
+      sel.innerHTML = instSessions.map((s) =>
+        `<option value="${s.id}">${s.class_date} | ${s.location_name || 'Class'} (Code: ${s.join_code}) [${s.status.toUpperCase()}]</option>`
+      ).join('');
+    }
+
+    async function createNewSession(ev) {
+      ev.preventDefault();
+      const res = await callCeApi({
+        action: 'admin_create_session',
+        courseSlug: COURSE1.slug,
+        courseTitle: COURSE1.title,
+        subjectArea: 'Real Estate Construction',
+        ceCredits: 1.0,
+        classDate: $('newDate').value,
+        doraApprovalNumber: $('newDoraNum').value.trim(),
+        locationName: $('newLocation').value.trim()
+      }, instAuthToken);
+      instSessions.unshift(res.session);
+      renderSessionDropdown();
+      $('instSessionSelect').value = res.session.id;
+      await selectInstructorSession(res.session.id);
+    }
+
+    async function selectInstructorSession(sessionId) {
+      if (!sessionId) return;
+      const res = await callCeApi({ action: 'admin_get_roster', sessionId }, instAuthToken);
+      instActiveSession = res.session;
+      instRoster = res.attendees || [];
+      instResponses = res.responses || [];
+      renderInstructorWorkspace();
+    }
+
+    async function refreshInstructorRoster() {
+      if (!instActiveSession) return;
+      await selectInstructorSession(instActiveSession.id);
+    }
+
+    function renderInstructorWorkspace() {
+      if (!instActiveSession) return;
+      $('instSessionControls').classList.remove('ce-hidden');
+      $('showQrBtn').classList.remove('ce-hidden');
+      $('exportCsvBtn').classList.remove('ce-hidden');
+
+      const joinUrl = `${window.location.origin}${window.location.pathname}?code=${instActiveSession.join_code}`;
+      $('instActiveMeta').innerHTML = `
+        <div><strong>Join Code:</strong> <span class="font-mono font-bold text-davis-navy">${instActiveSession.join_code}</span> | <strong>DORA #:</strong> ${instActiveSession.dora_approval_number || 'Pending'}</div>
+        <div class="truncate"><strong>Check-In URL:</strong> <a href="${joinUrl}" target="_blank" class="text-davis-blue underline">${joinUrl}</a></div>
+      `;
+
+      const stateLabel = instActiveSession.certificates_released
+        ? 'Certificates Released'
+        : instActiveSession.trivia_state !== 'hidden'
+          ? `Trivia Q${instActiveSession.active_trivia_q} (${instActiveSession.trivia_state})`
+          : `Module ${instActiveSession.current_module_index} Active`;
+      $('instLiveState').textContent = stateLabel;
+
+      $('instModuleBtns').innerHTML = COURSE1.modules.map((m, idx) => {
+        const active = instActiveSession.trivia_state === 'hidden' && !instActiveSession.certificates_released && instActiveSession.current_module_index === idx;
+        return `<button type="button" onclick="instSetModule(${idx})" class="px-3 py-2 rounded-xl text-xs font-bold border transition ${
+          active ? 'bg-davis-navy text-white border-davis-navy' : 'bg-white text-slate-700 border-slate-200 hover:border-davis-blue'
+        }">${m.shortLabel}</button>`;
+      }).join('');
+
+      $('instTriviaBtns').innerHTML = COURSE1.trivia.map((t) => {
+        const active = instActiveSession.trivia_state !== 'hidden' && instActiveSession.active_trivia_q === t.q;
+        const ansCount = instResponses.filter((r) => r.question_index === t.q).length;
+        return `<button type="button" onclick="instOpenTrivia(${t.q})" class="px-2.5 py-2 rounded-xl text-xs font-bold border transition ${
+          active ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-700 border-slate-200 hover:border-amber-500'
+        }">Q${t.q} <span class="opacity-75">(${ansCount})</span></button>`;
+      }).join('');
+
+      // Presenter notes
+      if (instActiveSession.trivia_state !== 'hidden' && instActiveSession.active_trivia_q > 0) {
+        const t = COURSE1.trivia.find((x) => x.q === instActiveSession.active_trivia_q);
+        $('instPresenterNotes').textContent = t ? `Q${t.q} Answer: ${t.correct}. ${t.explanation}` : '';
+      } else {
+        const m = COURSE1.modules[instActiveSession.current_module_index || 0];
+        $('instPresenterNotes').textContent = m ? m.notes : '';
+      }
+
+      // Live Roster
+      $('rosterCount').textContent = String(instRoster.length);
+      $('instRosterList').innerHTML = instRoster.length === 0
+        ? '<div class="text-xs text-slate-500 py-4 text-center">No attendees checked in yet. Show the QR code to start check-in.</div>'
+        : instRoster.map((a) => {
+            const directLink = `${window.location.origin}${window.location.pathname}?t=${a.session_token}`;
+            const statusPill = a.certificate_emailed_at
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Cert Emailed</span>'
+              : a.profile_completed_at
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800">In Class</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Link Sent</span>';
+            return `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${a.full_name}</div>
+                ${statusPill}
+              </div>
+              <div class="text-[11px] text-slate-600 truncate">${a.email}${a.broker_license_number ? ` | Lic: ${a.broker_license_number}` : ''}</div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                  <input type="checkbox" ${a.verified_attendance ? 'checked' : ''} onchange="instToggleVerified('${a.id}', this.checked)" class="rounded text-davis-navy" />
+                  Verified
+                </label>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="copyText('${directLink}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-700 hover:bg-slate-100">Copy Link</button>
+                  <button type="button" onclick="instResend('${a.id}')" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-davis-blue hover:bg-davis-light">Resend</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('');
+    }
+
+    async function instSetModule(modIdx) {
+      const res = await callCeApi({
+        action: 'admin_update_session',
+        sessionId: instActiveSession.id,
+        status: 'live',
+        current_module_index: modIdx,
+        current_slide_index: 0,
+        trivia_state: 'hidden',
+        certificates_released: false
+      }, instAuthToken);
+      instActiveSession = res.session;
+      renderInstructorWorkspace();
+    }
+
+    async function instOpenTrivia(qNum) {
+      const res = await callCeApi({
+        action: 'admin_update_session',
+        sessionId: instActiveSession.id,
+        status: 'live',
+        trivia_state: 'open',
+        active_trivia_q: qNum,
+        certificates_released: false
+      }, instAuthToken);
+      instActiveSession = res.session;
+      await refreshInstructorRoster();
+    }
+
+    async function revealActiveTrivia() {
+      if (!instActiveSession || !instActiveSession.active_trivia_q) return;
+      const res = await callCeApi({
+        action: 'admin_update_session',
+        sessionId: instActiveSession.id,
+        trivia_state: 'revealed'
+      }, instAuthToken);
+      instActiveSession = res.session;
+      await refreshInstructorRoster();
+    }
+
+    async function closeTriviaMode() {
+      const res = await callCeApi({
+        action: 'admin_update_session',
+        sessionId: instActiveSession.id,
+        trivia_state: 'hidden'
+      }, instAuthToken);
+      instActiveSession = res.session;
+      renderInstructorWorkspace();
+    }
+
+    async function releaseCertificates() {
+      if (!confirm('Release completion certificates to all verified attendees now?')) return;
+      const res = await callCeApi({
+        action: 'admin_update_session',
+        sessionId: instActiveSession.id,
+        status: 'ended',
+        trivia_state: 'hidden',
+        certificates_released: true
+      }, instAuthToken);
+      instActiveSession = res.session;
+      await refreshInstructorRoster();
+    }
+
+    async function instToggleVerified(attendeeId, checked) {
+      await callCeApi({
+        action: 'admin_toggle_attendance',
+        attendeeId,
+        verifiedAttendance: checked
+      }, instAuthToken);
+    }
+
+    async function instResend(attendeeId) {
+      await callCeApi({ action: 'admin_resend_link', attendeeId }, instAuthToken);
+      alert('Class link resent.');
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt).then(() => alert('Direct class link copied to clipboard.'));
+    }
+
+    function openQrModal() {
+      if (!instActiveSession) return;
+      const url = `${window.location.origin}${window.location.pathname}?code=${instActiveSession.join_code}`;
+      $('qrUrlText').textContent = url;
+      if (window.QRCode) {
+        QRCode.toCanvas($('qrCanvas'), url, { width: 240, margin: 1, color: { dark: '#002E50', light: '#FFFFFF' } });
+      }
+      $('qrModal').classList.remove('ce-hidden');
+    }
+
+    function closeQrModal() {
+      $('qrModal').classList.add('ce-hidden');
+    }
+
+    function exportDoraCsv() {
+      if (!instActiveSession) return;
+      const rows = [
+        ['Course Title', 'Class Date', 'Location', 'DORA Approval #', 'Full Name', 'Email', 'Broker License #', 'Brokerage', 'Phone', 'Checked In At', 'Verified Attendance', 'Trivia Correct', 'Certificate Issued At']
+      ];
+      instRoster.forEach((a) => {
+        const myAns = instResponses.filter((r) => r.attendee_id === a.id);
+        const correctCount = myAns.filter((r) => r.is_correct).length;
+        rows.push([
+          instActiveSession.course_title,
+          instActiveSession.class_date,
+          instActiveSession.location_name || '',
+          instActiveSession.dora_approval_number || '',
+          a.full_name,
+          a.email,
+          a.broker_license_number || '',
+          a.brokerage || '',
+          a.phone || '',
+          a.checked_in_at || '',
+          a.verified_attendance ? 'YES' : 'NO',
+          `${correctCount}/${myAns.length}`,
+          a.certificate_issued_at || ''
+        ]);
+      });
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `DORA_Attendance_${instActiveSession.class_date}_${instActiveSession.join_code}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    init();
+  </script>
+</body>
+</html>
