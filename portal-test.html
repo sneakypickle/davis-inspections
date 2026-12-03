@@ -552,13 +552,13 @@
 
         <div class="relative p-6 sm:p-10 -mt-56 sm:-mt-72 flex flex-col justify-end min-h-[16rem] sm:min-h-[18rem]">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-white text-xs font-semibold w-fit mb-3 border border-white/20">
-            <span>InterNACHI Certified • NRSB Certified Radon Specialist • Colorado Springs &amp; The Front Range</span>
+            <span>3,000+ Inspections &bull; Colorado Licensed Radon Professional &bull; Fully Insured</span>
           </div>
           <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-2xl">
             Thorough, Independent Home Inspections in Colorado Springs
           </h1>
           <p class="text-xs sm:text-base text-slate-200 mt-2.5 max-w-2xl leading-relaxed">
-            <strong>Davis Home Inspections</strong> brings nearly 15 years of experience and 2500+ completed inspections across Colorado Springs and the Pikes Peak region. Every inspection comes with a clear, photo-rich digital report delivered within 24 hours, helping homeowners, buyers, sellers, and agents understand every major system of the home.
+            <strong>Davis Home Inspections</strong> brings nearly 15 years of experience and 3,000+ completed inspections across Colorado Springs and the Pikes Peak region. Every inspection comes with a clear, photo-rich digital report delivered within 24 hours, helping homeowners, buyers, sellers, and agents understand every major system of the home.
           </p>
           <div class="flex flex-wrap items-center gap-3 mt-5">
             <button
@@ -756,6 +756,37 @@
 
         </div>
       </section>
+
+      <!-- Credentials, Licensing & Insurance Strip -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-davis-blue">Experience, Licensing &amp; Coverage</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Trusted Across Colorado Springs &amp; the Pikes Peak Region</h2>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-davis-light text-davis-navy text-xs font-bold">Since 2012 &bull; 3,000+ Inspections</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">Proven Local Track Record</div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Serving Colorado Springs, El Paso County, and the Pikes Peak region since 2012 with <strong>3,000+ completed inspections</strong>, from early 1900s historic homes through brand-new construction.
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">State Licensed &amp; Certified</div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <strong>Colorado DORA Licensed Radon Measurement Professional (#RME.0000430)</strong>, <strong>NRSB Certified Radon Measurement Specialist (RMS)</strong>, and inspections performed to <strong>ASHI Standards of Practice</strong>.
+            </p>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">Comprehensive Insurance</div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Backed by full <strong>Errors &amp; Omissions (E&amp;O)</strong> and <strong>General Liability</strong> insurance, including dedicated coverage for <strong>Radon</strong> and <strong>Termite / WDI</strong> inspections.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- ================================================================= -->
@@ -907,10 +938,13 @@
                 </label>
                 <a href="https://cdphe.colorado.gov/hm/understanding-radon" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-davis-blue hover:text-davis-navy hover:underline whitespace-nowrap">(CO Radon Info &nearr;)</a>
               </div>
-              <label class="flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-                <input type="checkbox" id="reqAddonTermite" class="rounded border-slate-300 text-davis-navy" />
-                <span>Termite / WDI Inspection ($125)</span>
-              </label>
+              <div class="flex items-center gap-1.5 whitespace-nowrap">
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="reqAddonTermite" class="rounded border-slate-300 text-davis-navy" />
+                  <span>Termite / WDI Inspection ($125)</span>
+                </label>
+                <button type="button" onclick="dhiOpenVaTermiteModal()" class="text-[11px] font-bold text-davis-blue hover:text-davis-navy hover:underline whitespace-nowrap">(Required for VA Loans)</button>
+              </div>
             </div>
           </div>
 
@@ -1018,7 +1052,7 @@
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
               <h3 class="font-bold text-slate-900">Professional Continuous Electronic Monitoring</h3>
               <ul class="list-disc list-inside text-xs space-y-1 text-slate-600">
-                <li><strong>NRSB Certified Specialist:</strong> Matt Davis is certified by the National Radon Safety Board (NRSB #23MS022; Davis Home Inspections NRSB #1156).</li>
+                <li><strong>Colorado State Licensed &amp; NRSB Certified:</strong> Matt Davis is a <strong>Colorado DORA Licensed Radon Measurement Professional (#RME.0000430)</strong> and an NRSB Certified Radon Measurement Specialist (NRSB #23MS022; Davis Home Inspections NRSB #1156).</li>
                 <li><strong>Airthings Corentium Pro Monitors:</strong> Lab-calibrated continuous monitors record hourly radon, temperature, humidity, and barometric pressure readings over a 48-hour period.</li>
                 <li><strong>Fast Results:</strong> No waiting weeks for mail-in charcoal canisters, your detailed hourly graph report is generated right after pickup.</li>
               </ul>
@@ -1094,7 +1128,7 @@
             <div class="p-4 rounded-xl bg-davis-light/60 border border-davis-blue/20 space-y-1.5">
               <h3 class="font-bold text-davis-navy">Official NPMA-33 Documentation for VA Buyers</h3>
               <p class="text-xs text-slate-700">
-                We are InterNACHI WDO-certified and insured for Termite &amp; Wood-Destroying Insect inspections. Your $125 inspection includes the completed, signed <strong>Form NPMA-33</strong> ready to submit directly to your lender and real estate agent.
+                We have completed specialized Wood-Destroying Organism (WDO) inspection training and carry dedicated Termite &amp; WDI insurance coverage. Your $125 inspection includes the completed, signed <strong>Form NPMA-33</strong> ready to submit directly to your lender and real estate agent.
               </p>
             </div>
           </div>
@@ -3208,6 +3242,15 @@
     }
 
     function dhiEscJsAttr(str) { return escapeHtml(String(str == null ? '' : str).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
+    function dhiIsUuid(val) {
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(val || '').trim());
+    }
+    function dhiOpenVaTermiteModal() {
+      document.getElementById('dhiVaTermiteModal')?.classList.remove('hidden');
+    }
+    function dhiCloseVaTermiteModal() {
+      document.getElementById('dhiVaTermiteModal')?.classList.add('hidden');
+    }
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -6022,7 +6065,7 @@ async function dhiSaveEditInspModal() {
         nextCoverUrl = '';
       } else if (dhiEditCoverState && dhiEditCoverState.newDataUrl) {
         nextCoverUrl = dhiEditCoverState.newDataUrl;
-        if (dhiIsLiveSession() && insp.id !== 'insp-demo') {
+        if (dhiIsLiveSession() && dhiIsUuid(insp.id)) {
           const uploadedPath = await dhiUploadAdminCoverPhoto(insp.id, dhiEditCoverState.newDataUrl);
           if (uploadedPath) mergedPropInfo.coverPhotoPath = uploadedPath;
         }
@@ -13392,6 +13435,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         if (activeInspObj && activeInspObj.coverPhotoPath && !activeInspObj.coverPhotoUrl) {
           await dhiSignCoverPhotosForList([activeInspObj]);
         }
+        if (!dhiIsUuid(inspectionId)) { protoState.loadingReport = false; renderProtoPortal(); return; }
         const [fRes, dRes, oRes, mRes, cRes] = await Promise.all([
           dhiSupabase.from('inspection_findings').select('*').eq('inspection_id', inspectionId).order('item_code', { ascending: true }),
           dhiSupabase.from('inspection_documents').select('*').eq('inspection_id', inspectionId),
@@ -15559,11 +15603,12 @@ async function protoSavePersonEdit() {
         const ids = recent.map(i => i.id).filter(Boolean);
         const byId = {};
         ids.forEach(id => { byId[id] = { sections: [], findings: [] }; });
-        if (ids.length) {
+        const validUuidIds = ids.filter(dhiIsUuid);
+        if (validUuidIds.length) {
           const { data: findData } = await dhiSupabase
             .from('inspection_findings')
             .select('*')
-            .in('inspection_id', ids)
+            .in('inspection_id', validUuidIds)
             .order('item_code', { ascending: true });
           (findData || []).forEach(f => {
             if (byId[f.inspection_id]) byId[f.inspection_id].findings.push(f);
@@ -16423,6 +16468,31 @@ async function protoSavePersonEdit() {
     </div>
   </div>
 
+  <!-- VA Loan Termite / WDI Requirement Info Modal -->
+  <div id="dhiVaTermiteModal" onclick="if(event.target===this) dhiCloseVaTermiteModal()" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-davis-blue">VA Home Loan Requirement</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Termite / WDI Inspection for VA Loans</h3>
+        </div>
+        <button type="button" onclick="dhiCloseVaTermiteModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <p>
+          The Department of Veterans Affairs requires a <strong>Wood-Destroying Insect (WDI)</strong> inspection completed on <strong>Form NPMA-33</strong> before issuing a Notice of Value in <strong>El Paso, Teller, Pueblo, Fremont, Douglas, Arapahoe, Elbert</strong>, and most Colorado Front Range counties.
+        </p>
+        <p>
+          If you are using a VA loan, please <strong>ask your lender for details</strong> so your report is completed in time for closing.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <a href="https://www.benefits.va.gov/HOMELOANS/appraiser_cv_local_req.asp" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-davis-blue hover:text-davis-navy hover:underline">View Official VA Local Requirements &nearr;</a>
+        <button type="button" onclick="dhiCloseVaTermiteModal()" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Got It</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Full-View Interactive Drawing Photo Lightbox -->
   <div id="dhiPhotoLightbox" onclick="if(event.target===this) dhiClosePhotoLightbox()" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 no-print">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl max-w-[95vw] max-h-[94vh] w-full sm:w-auto flex flex-col overflow-hidden">
@@ -17229,7 +17299,7 @@ async function protoSavePersonEdit() {
                   'Total Fee: $' + protoTotal(insp).toFixed(2),
                   '--------------------------------------------------------------------'
                 ];
-                if (dhiSupabase && dhiIsLiveSession()) {
+                if (dhiSupabase && dhiIsLiveSession() && dhiIsUuid(insp.id)) {
                   const { data: fRows } = await dhiSupabase.from('inspection_findings').select('section_num, category, item_name, severity, narrative').eq('inspection_id', insp.id).order('section_num', { ascending: true });
                   (fRows || []).forEach((f, fi) => {
                     lines.push(`${fi + 1}. [${f.severity || 'Info'}] ${f.category || ''} - ${f.item_name || ''}`);
@@ -17917,6 +17987,7 @@ async function protoSavePersonEdit() {
                 <span class="flex items-center gap-2.5">
                   <input type="checkbox" id="dhiPubAddon_${a.key}" ${st.selectedKeys.has(a.key) ? 'checked' : ''} onchange="dhiTogglePublicBookingAddon('${a.key}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-davis-navy focus:ring-davis-navy" />
                   <span class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(a.name)}</span>
+                  ${/termite|wdi|wdo/i.test(String(a.name || a.key || '')) ? `<button type="button" onclick="event.preventDefault(); event.stopPropagation(); dhiOpenVaTermiteModal();" class="text-[11px] font-bold text-davis-blue hover:text-davis-navy hover:underline whitespace-nowrap">(Required for VA Loans)</button>` : ''}
                 </span>
                 <span class="text-xs sm:text-sm font-extrabold text-davis-navy">+$${(Number(a.price) || 0).toFixed(2)}</span>
               </label>

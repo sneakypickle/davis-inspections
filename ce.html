@@ -59,6 +59,7 @@
           <span id="liveStatusText">Live</span>
         </button>
         <span id="instructorBadge" class="ce-hidden px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-300/30">Instructor</span>
+        <button id="topSignOutBtn" type="button" onclick="instructorLogout()" class="ce-hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 text-white border border-white/25 hover:bg-white/20 transition">Sign Out</button>
       </div>
     </div>
   </header>
@@ -361,13 +362,21 @@
         </div>
 
         <div id="instPresentBody" class="ce-hidden space-y-4">
-          <!-- Projector Quick Bar -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center gap-2">
-            <button id="btnProjQr" type="button" onclick="toggleProjectorQr()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-davis-navy bg-davis-light text-davis-navy hover:bg-sky-100 transition">Show QR on Projector</button>
-            <button type="button" onclick="openQrModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">QR on Phone</button>
-            <button type="button" onclick="copyProjectorUrl()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Copy Projector URL</button>
-            <button id="btnToggleDraw" type="button" onclick="toggleAllowAgentDrawing()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Agent Drawing: OFF</button>
-            <button id="btnProjLeaderboard" type="button" onclick="toggleProjectorLeaderboard()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Show Top 5</button>
+          <!-- Projector / TV Helper & Room Controls -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-davis-blue">Projector / Conference Room TV (No Login Needed)</div>
+                <div class="text-xs text-slate-600 mt-0.5">On any laptop or room PC, open <strong class="font-mono text-davis-dark">davis-inspections.com/tv</strong></div>
+              </div>
+              <button type="button" onclick="openProjectorHere()" class="shrink-0 px-3 py-1.5 rounded-xl bg-davis-navy text-white text-xs font-bold hover:bg-davis-dark transition">Open Projector Here</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnProjQr" type="button" onclick="toggleProjectorQr()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-davis-navy bg-davis-light text-davis-navy hover:bg-sky-100 transition">Show QR on Projector</button>
+              <button type="button" onclick="openQrModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">QR on Phone</button>
+              <button id="btnToggleDraw" type="button" onclick="toggleAllowAgentDrawing()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Agent Drawing: OFF</button>
+              <button id="btnProjLeaderboard" type="button" onclick="toggleProjectorLeaderboard()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">Show Top 5</button>
+            </div>
           </div>
 
           <!-- LIVE PREVIEW CARD (EXACT VIEW OF WHAT THE ROOM SEES) -->
@@ -903,8 +912,14 @@
 
     async function callCeApi(payload, bearerToken) {
       const headers = { 'Content-Type': 'application/json' };
-      if (bearerToken) headers['Authorization'] = `Bearer ${bearerToken}`;
-      else if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_')) headers['apikey'] = SUPABASE_ANON_KEY;
+      if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_')) {
+        headers['apikey'] = SUPABASE_ANON_KEY;
+      }
+      if (bearerToken) {
+        headers['Authorization'] = `Bearer ${bearerToken}`;
+      } else if (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('PASTE_')) {
+        headers['Authorization'] = `Bearer ${SUPABASE_ANON_KEY}`;
+      }
       const res = await fetch(CE_FUNCTION_URL, {
         method: 'POST',
         headers,
@@ -2014,6 +2029,7 @@
     async function instructorLogout() {
       if (sb) await sb.auth.signOut();
       instAuthToken = null;
+      $('topSignOutBtn').classList.add('ce-hidden');
       showOnly('viewInstructorAuth');
     }
 
@@ -2032,6 +2048,7 @@
         const res = await callCeApi({ action: 'admin_list_sessions' }, instAuthToken);
         instSessions = res.sessions || [];
         renderSessionDropdown();
+        $('topSignOutBtn').classList.remove('ce-hidden');
         showOnly('viewInstructor');
         if (instSessions.length > 0) {
           await selectInstructorSession(instSessions[0].id);
@@ -2111,12 +2128,13 @@
       $('instBannerTitle').textContent = instActiveSession.course_title;
       $('instBannerSub').textContent = `${formatDisplayDate(instActiveSession.class_date)} | ${instActiveSession.location_name || 'Colorado Springs'} | Code: ${instActiveSession.join_code}`;
 
-      const joinUrl = `${window.location.origin}${window.location.pathname}?code=${instActiveSession.join_code}`;
-      const projUrl = `${window.location.origin}${window.location.pathname}?projector=1&code=${instActiveSession.join_code}`;
+      const joinUrl = `${window.location.origin}/ce`;
+      const projUrl = `${window.location.origin}/tv`;
       $('instActiveMeta').innerHTML = `
         <div><strong>DORA Approval #:</strong> ${instActiveSession.dora_approval_number || 'Pending'}</div>
-        <div class="truncate"><strong>Agent Check-In URL:</strong> <a href="${joinUrl}" target="_blank" class="text-davis-blue underline">${joinUrl}</a></div>
-        <div class="truncate"><strong>Projector View URL:</strong> <a href="${projUrl}" target="_blank" class="text-davis-blue underline">${projUrl}</a></div>
+        <div class="truncate"><strong>Agent Check-In:</strong> <a href="${joinUrl}" target="_blank" class="text-davis-blue underline">davis-inspections.com/ce</a></div>
+        <div class="truncate"><strong>Projector / TV:</strong> <a href="${projUrl}" target="_blank" class="text-davis-blue underline">davis-inspections.com/tv</a></div>
+        <div class="truncate"><strong>Instructor Remote:</strong> <span class="font-mono text-slate-800">davis-inspections.com/instructor</span></div>
       `;
 
       const inTrivia = instActiveSession.trivia_state !== 'hidden' && instActiveSession.active_trivia_q > 0;
@@ -2395,6 +2413,12 @@
 
     function copyText(txt) {
       navigator.clipboard.writeText(txt).then(() => alert('Copied to clipboard.'));
+    }
+
+    function openProjectorHere() {
+      if (!instActiveSession) return;
+      const url = `${window.location.origin}/ce.html?projector=1&code=${instActiveSession.join_code}`;
+      window.open(url, '_blank');
     }
 
     function copyProjectorUrl() {
