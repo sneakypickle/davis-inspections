@@ -436,6 +436,7 @@
         </div>
         <button type="button" id="mob-nav-samples" onclick="dhiCloseMobileNav(); navigatePage('samples', false);" class="w-full text-left px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition">Sample Reports</button>
         <button type="button" id="mob-nav-contractors" onclick="dhiCloseMobileNav(); navigatePage('contractors', false);" class="w-full text-left px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition">Recommended Contractors</button>
+        <button type="button" id="mob-nav-faq" onclick="dhiCloseMobileNav(); navigatePage('faq', false);" class="w-full text-left px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition">Help &amp; FAQ</button>
         <button type="button" id="dhiHeaderFeedbackBtnMobile" onclick="dhiCloseMobileNav(); dhiOpenFeedbackModal(protoState.role === 'agent' ? 'Agent' : 'Customer');" class="hidden w-full text-left px-3 py-2 rounded-lg text-davis-blue hover:bg-sky-50 font-bold">Report Issue / Feedback</button>
       </div>
 
@@ -472,6 +473,9 @@
         </button>
         <button type="button" id="nav-contractors" onclick="navigatePage('contractors', false)" class="nav-btn px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-davis-navy hover:bg-slate-100 font-medium transition">
           Recommended Contractors
+        </button>
+        <button type="button" id="nav-faq" onclick="navigatePage('faq', false)" class="nav-btn px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-davis-navy hover:bg-slate-100 font-medium transition">
+          Help &amp; FAQ
         </button>
       </nav>
       <div class="ml-auto flex items-center gap-2 text-xs sm:text-sm shrink-0">
@@ -1435,6 +1439,312 @@
     <!-- ================================================================= -->
     <!-- PAGE 8.5: DAVIS INSPECTIONS NATIVE PORTAL PROTOTYPE (PHASE 1)     -->
     <!-- ================================================================= -->
+    <!-- ================================================================= -->
+    <!-- PAGE: HELP & FAQ (CUSTOMERS & REAL ESTATE AGENTS)                 -->
+    <!-- ================================================================= -->
+    <div id="page-faq" class="hidden max-w-4xl mx-auto space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-davis-blue">Step-by-Step Guides &amp; Troubleshooting</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Help &amp; Frequently Asked Questions</h1>
+          <p class="text-xs sm:text-sm text-slate-600">Select your role below to see step-by-step instructions following the exact flow of your inspection, with clickable troubleshooting tips inside every step.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" id="faqRoleBtnCustomer" onclick="dhiSwitchFaqRole('customer')" class="px-4 py-3 rounded-xl border-2 border-davis-navy bg-davis-navy text-white text-xs sm:text-sm font-extrabold text-center shadow-sm transition">
+            For Customers (Buyers &amp; Sellers)
+          </button>
+          <button type="button" id="faqRoleBtnAgent" onclick="dhiSwitchFaqRole('agent')" class="px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-extrabold text-center transition">
+            For Real Estate Agents
+          </button>
+        </div>
+      </div>
+
+      <div id="faqPanelCustomer" class="space-y-4">
+        
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Requesting an Inspection or Quote</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Request Inspection</strong> in the top menu and select either <strong>Ready to Schedule</strong> or <strong>Just Looking for a Quote</strong>. Enter your first and last name, email address, phone number, preferred response method, property address, and approximate square footage (Year Built is optional). Check any add-on services you need, including <strong>Sewer Scope ($145)</strong>, <strong>48-Hour Radon Testing ($125+)</strong>, or <strong>Termite / WDI Inspection ($125)</strong> (required for VA loans in El Paso, Teller, Pueblo, Fremont, Douglas, Arapahoe, Elbert, and most Front Range counties). Confirm the property address box and submit.</p><p>We will confirm availability and pricing using your preferred response method (text, call, or email). No payment is due when submitting a request.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Form will not submit:</strong> Make sure you selected Ready to Schedule or Just Looking for a Quote at the top, filled in both First Name and Last Name, chose a preferred response method, and checked the property address confirmation box.</li><li><strong>Unsure about square footage or Year Built:</strong> Enter your best estimate for total square footage. Year Built is optional and can be left blank.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Signing Your Inspection Agreement &amp; Confirming Details</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Once your inspection is scheduled, we will email you a link to review your inspection details and sign the Colorado Home Inspection Agreement. Verify that the property address and selected services look accurate, type your full name, draw your signature in the signature box, and click <strong>Sign Agreement</strong>. You can download a copy of your signed PDF immediately and anytime later from your dashboard.</p><p>If you only ordered a standalone specialty test (such as Radon Testing or a Sewer Scope without a full home inspection), a home inspection agreement is not required.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Signature box is not drawing smoothly on a phone:</strong> Use one finger directly inside the dotted box and tap Clear if you want to redo it.</li><li><strong>Wrong property address or missing add-on:</strong> Hold off on signing and reply to the email or call/text us at (719) 660-4724 so we can update the inspection first.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Paying Your Invoice &amp; Unlocking Your Report</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Payment is not due at booking. Once your inspection is completed and your report is ready, you can pay securely by credit or debit card right inside your dashboard (or pay by check or cash at the inspection). For full home inspections, your report unlocks automatically once <strong>both</strong> your Inspection Agreement is signed and your invoice is paid. You can download a <strong>Receipt PDF</strong> from the top of your dashboard anytime after paying.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Report is still locked after paying:</strong> Check Step 1 on your dashboard to confirm your Inspection Agreement is signed. Full home inspections require both a signature and payment before reports unlock.</li><li><strong>Card declined or billing error:</strong> Double-check your billing ZIP code and security code, or check with your card issuer. You can also call or text us at (719) 660-4724 for help.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Signing In to Your Dashboard</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Dashboard</strong> in the top menu (or the button in your confirmation email), enter the email address used for your booking, and click <strong>Send 1-Click Sign-In Link</strong>. Open the email and click the button to sign straight in without needing a password. You can also enter the <strong>6-digit sign-in code</strong> from the email directly on the sign-in screen.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Did not receive the sign-in email:</strong> Check your Spam, Junk, or Promotions folder for an email from Matt@Davis-Inspections.com, and confirm you typed the exact email address used when booking.</li><li><strong>Link says expired or invalid:</strong> Sign-in links are single-use for security, and some work email filters pre-scan links automatically. Request a fresh link, type the 6-digit code from the email on the sign-in screen, or copy and paste the plain-text URL from the bottom of the email.</li><li><strong>Dashboard says No inspections found:</strong> You may have signed in with a different email address than the one on your booking. Click Sign Out at the top right and sign in with your booking email, or contact us to add your second email address.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Reading Your Report &amp; Additional Documents</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Open Reports &amp; Co-View</strong> from your dashboard to open your interactive report. Switch between <strong>Summary View</strong> (key defects and safety items) and <strong>Full Report</strong> (every inspected system and Styles &amp; Materials). Tap any photo to expand it full-size, and swipe left or right (or use Prev / Next) to flip through photos on an item. Short looping clips auto-play right inside the report, and full videos play with sound when tapped. Any attached Radon, Sewer Scope, or Termite / WDI PDFs appear under <strong>Additional Reports &amp; Documents</strong> on your dashboard and as tabs at the top of the report viewer. You can also download a full or summary <strong>PDF</strong> copy anytime.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Report looks blank right after opening:</strong> Give photos a few seconds to load on slower cell connections, then refresh the page.</li><li><strong>PDF download takes a moment:</strong> Photo-heavy reports are assembled directly on your device before saving. Keep the tab open until the download completes.</li><li><strong>Need your signed agreement or payment details again:</strong> Once your report is unlocked, those details collapse at the bottom of your dashboard under View Signed Agreement &amp; Payment Details. Click Show to expand them anytime.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">6</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Reviewing Together with Your Agent (Live Co-Viewing, Markups &amp; Notes)</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>When you and your real estate agent open the report at the same time, colored <strong>Live Co-Viewing</strong> badges appear at the top so you can walk through findings together in real time. Tap or drag directly on still photos to circle or highlight details, leave notes under any defect item, and add items to your <strong>Objection List</strong> for your agent to review. All notes, photo markups, and Objection List items sync live.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Accidentally drew a mark on a photo:</strong> Click Clear Marks below the photo (or inside the full-size photo viewer) to reset it.</li><li><strong>Cannot add an item to the Objection List:</strong> Only items with noted defects or safety/maintenance findings show an Objection button. Items marked Inspected (IN) with no issues are excluded automatically.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">7</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Forwarding Your Report to Contractors, Lenders, or Family</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Forward Report</strong> from your dashboard or inside the report viewer. Enter the recipient's email address (and optional name), select which reports to include, and pick their <strong>Viewer Access Level</strong>:</p><ul class='list-disc list-inside space-y-1'><li><strong>Clean Report Only (Default):</strong> Best for listing agents, sellers, and contractors. Shows the official report, full-size photos, and videos while keeping all buyer/agent notes, photo markups, and your Objection List hidden.</li><li><strong>Include Notes, Markups &amp; Objection List (Read-Only):</strong> Best for co-buyers, family members, or advisors you want to see your discussion without letting them make changes.</li></ul></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Recipient did not receive the forwarded link:</strong> Ask them to check Spam or Junk for Matt@Davis-Inspections.com, or open Forward Report to verify the spelling and resend.</li><li><strong>Recipient's link expired:</strong> Forwarded links can be re-sent anytime from Forward Report in a few seconds.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+      </div>
+
+      <div id="faqPanelAgent" class="hidden space-y-4">
+        
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Requesting an Inspection or Sending a Buyer Invite</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>You have two fast ways to get a client scheduled:</p><ul class='list-disc list-inside space-y-1'><li><strong>Submit a request directly:</strong> Click <strong>Request Inspection</strong>, choose <strong>Real Estate Agent</strong> under I Am A..., enter your client's details and the property information, and submit.</li><li><strong>Send a pre-filled invite from your dashboard:</strong> Click <strong>+ Invite Buyer</strong> at the top of your Agent Dashboard, enter your buyer's name (and optional email), and send a ready-to-go <strong>Text Message (SMS)</strong> or <strong>Email</strong> invite. Their link automatically pre-fills your name, email, phone number, and their name on the Request Inspection form so you stay linked automatically.</li></ul></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Buyer booked directly and the inspection is not on your dashboard:</strong> Call, text, or email us at (719) 660-4724 or Matt@Davis-Inspections.com with the property address and we will link your email address right away.</li><li><strong>Unsure about square footage or Year Built:</strong> Enter the listing square footage estimate. Year Built is optional and can be left blank.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Signing In, Linking Google, Setting a Password &amp; Installing the App</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Dashboard</strong> in the top menu, enter the email address linked to your inspections, and click <strong>Send 1-Click Sign-In Link</strong> (or enter the <strong>6-digit sign-in code</strong> from the email). Once signed in, you can also:</p><ul class='list-disc list-inside space-y-1'><li><strong>Link Google:</strong> Click <strong>Link Google</strong> in the top banner for 1-click Google sign-in on future visits.</li><li><strong>Set a Password:</strong> Click <strong>Set Password</strong> if you prefer email and password sign-in instead of email links.</li><li><strong>Install the App:</strong> Click <strong>Install App</strong> at the top right to add your Agent Dashboard to your phone or desktop home screen for 1-tap access.</li></ul></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Did not receive the sign-in email:</strong> Check your Spam, Junk, or brokerage quarantine folder for Matt@Davis-Inspections.com, and confirm you used the exact email address on file.</li><li><strong>Sign-in link says expired or invalid:</strong> Some brokerage email filters automatically pre-scan links, which uses up a single-use link. Enter the 6-digit sign-in code from the email, request a fresh link, or set a password / link Google to bypass email links altogether.</li><li><strong>Install App button does not pop up on iPhone:</strong> Tap your browser's Share icon (top right in Chrome, bottom center in Safari) and choose Add to Home Screen.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Understanding Your Agent Dashboard &amp; Status Pills</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Every inspection linked to your email appears as a consistent card on your Agent Dashboard (with search and pagination). Each card displays status pills so you can see where every transaction stands at a glance:</p><ul class='list-disc list-inside space-y-1'><li><strong>Scheduled / Report Ready:</strong> Shows whether the inspection is upcoming or published.</li><li><strong>Needs Client Signature / Agreement Signed:</strong> Shows whether your buyer has signed the Colorado Home Inspection Agreement (on full home inspections).</li><li><strong>Awaiting Client Payment / Report Unlocked:</strong> Shows whether the client's invoice has been paid.</li><li><strong>Not Viewed by Customer / Viewed by Customer:</strong> Appears once the report is ready so you know whether your buyer has opened the main report.</li><li><strong>Additional Reports:</strong> Lists attached Radon, Sewer Scope, or Termite / WDI PDFs along the bottom row, or None when no add-ons are attached.</li></ul></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Status shows Awaiting Client Payment or Needs Client Signature:</strong> Your client cannot open the report until both steps are complete, though you can still open the report immediately as the agent. Remind your client to check their confirmation email or sign in to their dashboard to finish.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Opening Reports Early &amp; Viewing Additional PDFs</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>As the buyer's agent, you can click <strong>Open Report &amp; Objection Builder</strong> as soon as the report is published, even before your client pays their invoice. Toggle between <strong>Summary View</strong> and <strong>Full Report</strong>, tap any photo to open it full-size, swipe left or right (or use arrow keys) to flip between photos, and click any attached Radon, Sewer Scope, or Termite / WDI tab to review specialty PDFs in the same viewer.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Need a PDF copy for your transaction file:</strong> Click Download PDF inside the report viewer to save either the Full Report or Summary Only PDF to your device.</li><li><strong>Report looks empty right after clicking:</strong> Allow a few seconds on mobile data for photos to load, then refresh the page if needed.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Live Co-Viewing, Markups &amp; Building the Colorado Objection List</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>When you and your client open the same report simultaneously, colored <strong>Live Co-Viewing</strong> badges appear at the top so you can review findings together live. Tap or drag on still photos to circle details, add notes under any defect item, and click <strong>Add to Objection</strong> to build your <strong>Colorado Inspection Objection List</strong>. Choose <strong>Repair</strong> or <strong>Closing Credit</strong>, tailor the wording as needed, and copy or export your clean, numbered items straight into your contract forms.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>No Add to Objection button on certain items:</strong> Items marked Inspected (IN) with no noted defect do not display an Objection button so your list stays focused on actionable items.</li><li><strong>Accidentally marked a photo:</strong> Click Clear Marks below the photo or inside the full-size photo viewer to clear it.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">6</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Forwarding Reports to Listing Agents, Contractors, or Lenders</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Forward Report</strong> on any dashboard card or inside the report viewer. Enter the recipient's email address (and optional name), check which reports to share, and choose their <strong>Viewer Access Level</strong>:</p><ul class='list-disc list-inside space-y-1'><li><strong>Clean Report Only (Default, Recommended for Listing Agents &amp; Contractors):</strong> Shares the official report, full-size photos, and videos while keeping all buyer/agent notes, photo markups, and your Objection List completely hidden.</li><li><strong>Include Notes, Markups &amp; Objection List (Read-Only):</strong> Shares your existing notes, photo markups, and Objection List in read-only mode so co-buyers, lenders, or advisors can review your discussion without editing.</li></ul><p>When a forwarded guest opens the report while you are viewing it, they appear as a teal <strong>(Guest)</strong> badge in Live Co-Viewing.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Recipient never received the link:</strong> Have them check Spam or Junk for Matt@Davis-Inspections.com, or open Forward Report to verify the email spelling and send a fresh link.</li><li><strong>Want to send only a specialty report (like Radon or Sewer Scope):</strong> Uncheck Main Home Inspection Report and leave only the specific specialty PDF checked before sending.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-start gap-3">
+              <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">7</span>
+              <div class="min-w-0 flex-1 space-y-2">
+                <h2 class="text-base font-extrabold text-slate-900">Updating Your Profile, Brokerage, or Email Address</h2>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Edit Profile</strong> in the top banner of your Agent Dashboard to update your name, phone number, brokerage, or account email address. Updating your email through <strong>Edit Profile</strong> automatically keeps all of your past and active inspection reports connected to your account.</p></div>
+                <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
+                  <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
+                    <span>Troubleshooting / Common Issues</span>
+                    <span class="text-[11px] font-semibold group-open:hidden">Show &darr;</span>
+                    <span class="text-[11px] font-semibold hidden group-open:inline">Hide &uarr;</span>
+                  </summary>
+                  <ul class="px-4 pb-3 pt-1 list-disc list-inside space-y-1.5 text-xs text-slate-600 leading-relaxed border-t border-slate-200/70">
+                    <li><strong>Switched brokerages and lost access to your old email:</strong> Contact us at (719) 660-4724 or Matt@Davis-Inspections.com and we will migrate your account and all linked reports to your new email address.</li><li><strong>Error saying your new email already has an account:</strong> Reach out to us and we will merge the two accounts cleanly so none of your past reports are lost.</li>
+                  </ul>
+                </details>
+              </div>
+            </div>
+          </div>
+      </div>
+
+      <div class="bg-davis-navy text-white rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+        <div class="space-y-1">
+          <h2 class="text-base sm:text-lg font-extrabold">Still Have a Question?</h2>
+          <p class="text-xs sm:text-sm text-sky-100">Reach out to Davis Home Inspections anytime by phone, text, or email and we will be glad to help.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <a href="tel:+17196604724" class="px-4 py-2.5 rounded-xl bg-white text-davis-navy hover:bg-sky-50 text-xs font-extrabold transition">(719) 660-4724</a>
+          <a href="mailto:Matt@Davis-Inspections.com" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold transition">Matt@Davis-Inspections.com</a>
+        </div>
+      </div>
+    </div>
+
         <div id="page-portal" class="hidden w-full">
       <div id="protoPortalRoot" class="w-full space-y-6"></div>
       <div id="protoToast" title="Click to dismiss" class="no-print hidden fixed bottom-5 right-5 z-[9999] bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg cursor-pointer select-none"></div>
@@ -1937,6 +2247,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <div>&copy; <span id="dhiFooterYear">2026</span> Davis Home Inspections, LLC &bull; Colorado Springs, CO &bull; (719) 660-4724</div>
       <div class="flex items-center gap-3 font-semibold">
+        <button type="button" onclick="navigatePage('faq', false)" class="hover:text-davis-navy transition">Help &amp; FAQ</button>
+        <span class="text-slate-300">&bull;</span>
         <button type="button" onclick="dhiOpenLegalModal('privacy')" class="hover:text-davis-navy transition">Privacy Policy</button>
         <span class="text-slate-300">&bull;</span>
         <button type="button" onclick="dhiOpenLegalModal('terms')" class="hover:text-davis-navy transition">Terms of Use</button>
@@ -1979,6 +2291,7 @@
       'termite-info',
       'samples',
       'contractors',
+      'faq',
       'portal',
       'addons'
     ];
@@ -2394,9 +2707,10 @@
         'termite-info': 'nav-specialty',
         'samples': 'nav-samples',
         'contractors': 'nav-contractors',
+        'faq': 'nav-faq',
         'portal': 'nav-portal'
       };
-      ['nav-home', 'nav-request', 'nav-specialty', 'nav-samples', 'nav-contractors', 'nav-portal'].forEach(function (id) {
+      ['nav-home', 'nav-request', 'nav-specialty', 'nav-samples', 'nav-contractors', 'nav-faq', 'nav-portal'].forEach(function (id) {
         const btn = document.getElementById(id);
         if (btn) {
           if (navMap[pageKey] === id) {
@@ -3247,6 +3561,19 @@
     }
     function dhiOpenVaTermiteModal() {
       document.getElementById('dhiVaTermiteModal')?.classList.remove('hidden');
+    }
+    function dhiSwitchFaqRole(role) {
+      const isAgent = role === 'agent';
+      const cBtn = document.getElementById('faqRoleBtnCustomer');
+      const aBtn = document.getElementById('faqRoleBtnAgent');
+      const cPanel = document.getElementById('faqPanelCustomer');
+      const aPanel = document.getElementById('faqPanelAgent');
+      const activeCls = 'px-4 py-3 rounded-xl border-2 border-davis-navy bg-davis-navy text-white text-xs sm:text-sm font-extrabold text-center shadow-sm transition';
+      const idleCls = 'px-4 py-3 rounded-xl border-2 border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-extrabold text-center transition';
+      if (cBtn) cBtn.className = isAgent ? idleCls : activeCls;
+      if (aBtn) aBtn.className = isAgent ? activeCls : idleCls;
+      if (cPanel) cPanel.classList.toggle('hidden', isAgent);
+      if (aPanel) aPanel.classList.toggle('hidden', !isAgent);
     }
     function dhiCloseVaTermiteModal() {
       document.getElementById('dhiVaTermiteModal')?.classList.add('hidden');
@@ -4186,6 +4513,10 @@
                 <button type="button" id="dhiOtpVerifyBtn" onclick="dhiVerifyEmailOtp()" class="sm:col-span-3 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold transition">Verify Code</button>
               </div>
             </div>
+          </div>
+
+          <div class="max-w-3xl mx-auto text-center">
+            <button type="button" onclick="navigatePage('faq', false)" class="text-xs font-bold text-davis-blue hover:text-davis-navy hover:underline">Need help signing in or using your dashboard? View Help &amp; FAQ &rarr;</button>
           </div>
 
           <!-- Inspector Login -->
