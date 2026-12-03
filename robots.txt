@@ -5,5 +5,9 @@ Disallow: /portal-test.html
 Disallow: /*?view=portal*
 Disallow: /*?view=login*
 Disallow: /ce.html
+Disallow: /ce/
+Disallow: /tv/
+Disallow: /instructor/
+
 
 Sitemap: https://www.davis-inspections.com/sitemap.xml
