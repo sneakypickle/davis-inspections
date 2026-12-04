@@ -930,24 +930,26 @@
 
           <div class="pt-2 border-t border-slate-100 space-y-2">
             <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">Interested Add-On Services (Optional)</span>
-            <div class="flex flex-wrap md:flex-nowrap md:items-center md:justify-between gap-3 text-xs sm:text-[13px] text-slate-800 pt-1">
-              <label class="flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
-                <input type="checkbox" id="reqAddonSewer" class="rounded border-slate-300 text-davis-navy" />
-                <span>Sewer Scope ($145)</span>
-              </label>
-              <div class="flex items-center gap-1.5 whitespace-nowrap">
-                <label class="flex items-center gap-1.5 cursor-pointer">
+            <div id="reqAddonsStack" class="flex flex-col gap-2.5 text-xs sm:text-[13px] text-slate-800 pt-1">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <label class="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" id="reqAddonRadon" class="rounded border-slate-300 text-davis-navy" />
                   <span>48-Hour Radon Testing ($125+)</span>
                 </label>
                 <a href="https://cdphe.colorado.gov/hm/understanding-radon" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-davis-blue hover:text-davis-navy hover:underline whitespace-nowrap">(CO Radon Info &nearr;)</a>
               </div>
-              <div class="flex items-center gap-1.5 whitespace-nowrap">
-                <label class="flex items-center gap-1.5 cursor-pointer">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <label class="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" id="reqAddonTermite" class="rounded border-slate-300 text-davis-navy" />
                   <span>Termite / WDI Inspection ($125)</span>
                 </label>
                 <button type="button" onclick="dhiOpenVaTermiteModal()" class="text-[11px] font-bold text-davis-blue hover:text-davis-navy hover:underline whitespace-nowrap">(Required for VA Loans)</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="reqAddonSewer" class="rounded border-slate-300 text-davis-navy" />
+                  <span>Sewer Scope ($145)</span>
+                </label>
               </div>
             </div>
           </div>
@@ -1466,7 +1468,7 @@
               <span class="w-7 h-7 rounded-full bg-davis-light text-davis-navy text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
               <div class="min-w-0 flex-1 space-y-2">
                 <h2 class="text-base font-extrabold text-slate-900">Requesting an Inspection or Quote</h2>
-                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Request Inspection</strong> in the top menu and select either <strong>Ready to Schedule</strong> or <strong>Just Looking for a Quote</strong>. Enter your first and last name, email address, phone number, preferred response method, property address, and approximate square footage (Year Built is optional). Check any add-on services you need, including <strong>Sewer Scope ($145)</strong>, <strong>48-Hour Radon Testing ($125+)</strong>, or <strong>Termite / WDI Inspection ($125)</strong> (required for VA loans in El Paso, Teller, Pueblo, Fremont, Douglas, Arapahoe, Elbert, and most Front Range counties). Confirm the property address box and submit.</p><p>We will confirm availability and pricing using your preferred response method (text, call, or email). No payment is due when submitting a request.</p></div>
+                <div class="text-xs sm:text-sm text-slate-600 leading-relaxed space-y-2"><p>Click <strong>Request Inspection</strong> in the top menu and select either <strong>Ready to Schedule</strong> or <strong>Just Looking for a Quote</strong>. Enter your first and last name, email address, phone number, preferred response method, property address, and approximate square footage (Year Built is optional). Check any add-on services you need, including <strong>48-Hour Radon Testing ($125+)</strong>, <strong>Termite / WDI Inspection ($125)</strong>, or <strong>Sewer Scope ($145)</strong> (required for VA loans in El Paso, Teller, Pueblo, Fremont, Douglas, Arapahoe, Elbert, and most Front Range counties). Confirm the property address box and submit.</p><p>We will confirm availability and pricing using your preferred response method (text, call, or email). No payment is due when submitting a request.</p></div>
                 <details class="group rounded-xl border border-slate-200 bg-slate-50/80">
                   <summary class="cursor-pointer list-none px-3.5 py-2 flex items-center justify-between text-xs font-bold text-davis-blue hover:text-davis-navy select-none">
                     <span>Troubleshooting / Common Issues</span>
@@ -18307,7 +18309,14 @@ async function protoSavePersonEdit() {
           `).join('')
         : `<div class="flex items-center justify-between text-xs py-1"><span class="font-semibold text-slate-800">Home Inspection</span><span class="font-bold text-slate-900">$${(Number(d.total) || 0).toFixed(2)}</span></div>`;
 
-      const addons = Array.isArray(d.availableAddons) ? d.availableAddons : [];
+      const dhiAddonRank = (a) => {
+        const s = String((a && (a.name || a.key)) || '').toLowerCase();
+        if (s.includes('radon')) return 0;
+        if (s.includes('termite') || s.includes('wdi') || s.includes('wdo')) return 1;
+        if (s.includes('sewer') || s.includes('scope')) return 2;
+        return 3;
+      };
+      const addons = (Array.isArray(d.availableAddons) ? d.availableAddons.slice() : []).sort((a, b) => dhiAddonRank(a) - dhiAddonRank(b));
       const addonsHtml = addons.length ? `
         <div class="space-y-2">
           <div class="text-xs font-extrabold uppercase tracking-wider text-davis-navy">Optional Add-On Services</div>
