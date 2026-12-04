@@ -640,8 +640,24 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV6ZWx4dW56dXNzcW14cnpleWtlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzODY2MDIsImV4cCI6MjExMDk2MjYwMn0.XUy-RKI_xuFG2O4WzD0x9AEs3tWnlVRSipRWQ4UF3Hc';
     const CE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/ce-classroom`;
     const CERT_TEMPLATE_URL = './ce-assets/course1/Shocking_Truths_Completion_Certificate.pdf';
+    const CERT_TEMPLATE_BY_COURSE = {
+      "shocking-truths": "./ce-assets/course1/Shocking_Truths_Completion_Certificate.pdf",
+      "hidden-water": "./ce-assets/certs/Hidden_Water_Completion_Certificate.pdf",
+      "shifting-ground": "./ce-assets/certs/Shifting_Ground_Completion_Certificate.pdf",
+      "invisible-gas": "./ce-assets/certs/Invisible_Gas_Completion_Certificate.pdf",
+      "hail-wind-roofs": "./ce-assets/certs/Hail_Wind_Roofs_Completion_Certificate.pdf",
+      "behind-the-walls": "./ce-assets/certs/Behind_The_Walls_Completion_Certificate.pdf",
+      "heat-cool-co": "./ce-assets/certs/Heat_Cool_CO_Completion_Certificate.pdf",
+      "new-build-flips": "./ce-assets/certs/New_Build_Flips_Completion_Certificate.pdf",
+      "complete-walkthrough": "./ce-assets/certs/Complete_Walkthrough_Completion_Certificate.pdf",
+      "colorado-deal-killers": "./ce-assets/certs/Colorado_Deal_Killers_Completion_Certificate.pdf"
+};
+    function getCertTemplateUrl(slug) {
+      return CERT_TEMPLATE_BY_COURSE[slug] || CERT_TEMPLATE_URL;
+    }
     const PHOTO_BASE = './ce-assets/course1/';
     const PHOTO_BASE_C2 = './ce-assets/course2/';
+    const PHOTO_BASE_SHARED = './ce-assets/shared/';
 
     // ========================================================================
     // COURSE CATALOG (READY FOR FUTURE COURSES #2 AND #3)
@@ -1120,6 +1136,1757 @@
           }
         ]
       }
+,
+{
+      "slug": "shifting-ground",
+      "title": "Shifting Ground: Colorado Springs Foundations, Expansive Clay, and Disclosures",
+      "shortTitle": "Shifting Ground: Foundations & Expansive Clay (1.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 1.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 50 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "Shifting Ground: Colorado Springs Foundations, Expansive Clay, and Disclosures",
+                              "subtitle": "1.0 Elective CE Credit Hour | 50 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This 1-hour in-person elective teaches Colorado real estate brokers how Colorado Springs expansive clay (bentonite) soils and surface drainage affect residential foundations, how to distinguish common shrinkage cracks from structural movement indicators during showings, and when a licensed structural engineer evaluation is warranted.",
+                                    "Upon completing this course, Colorado real estate brokers will be able to explain how Front Range expansive clay soils impact residential foundations, recognize visual signs of structural movement versus minor shrinkage, and apply Colorado disclosure duties and appropriate Inspection Objection language."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/foundation_crack.jpg",
+                                          "caption": "Horizontal bowing crack in concrete foundation wall"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: Front Range Expansive Clay Soils & Drainage",
+                  "notes": "Module 1 (10 min): Explain how Colorado Springs expansive soils and surface water management directly affect foundation stability.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 10 Minutes",
+                              "title": "Front Range Expansive Clay Soils & Drainage",
+                              "subtitle": "Explain how Colorado Springs expansive soils and surface water management directly affect foundation stability.",
+                              "points": [
+                                    "Why Colorado Springs bentonite clay soils swell dramatically when wet and shrink when dry.",
+                                    "How negative grading, short downspouts, and irrigation near foundations trigger differential movement.",
+                                    "IRC R401.3 drainage benchmarks (6-inch fall in first 10 feet; downspouts discharged 5-6 feet away)."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/foundation_crack.jpg",
+                                          "caption": "Horizontal bowing crack in concrete foundation wall"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: Reading Foundation Cracks & Movement Patterns",
+                  "notes": "Module 2 (10 min): Distinguish routine concrete shrinkage from structural movement patterns requiring specialist evaluation.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 10 Minutes",
+                              "title": "Reading Foundation Cracks & Movement Patterns",
+                              "subtitle": "Distinguish routine concrete shrinkage from structural movement patterns requiring specialist evaluation.",
+                              "points": [
+                                    "Common vertical hairline shrinkage cracks in poured concrete versus active structural cracking.",
+                                    "High-risk patterns: horizontal wall bowing, stair-step masonry cracks, differential displacement, and slab heave.",
+                                    "Spotting prior epoxy injections, carbon fiber straps, piers, or patched basement drywall."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/downspout_drain.jpg",
+                                          "caption": "Exterior drainage and moisture intrusion risk"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: Interior Showing Clues & Engineer Referrals",
+                  "notes": "Module 3 (10 min): Recognize interior indicators of foundation movement and distinguish independent engineer evaluation from contractor bids.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 10 Minutes",
+                              "title": "Interior Showing Clues & Engineer Referrals",
+                              "subtitle": "Recognize interior indicators of foundation movement and distinguish independent engineer evaluation from contractor bids.",
+                              "points": [
+                                    "Subtle interior clues brokers spot on showings: sticking doors, diagonal cracks over door/window frames, sloping floors, and drywall seam separation.",
+                                    "Crawlspace and basement checks: teleposts, moisture/efflorescence, and floating partition walls.",
+                                    "Why licensed Colorado structural engineers (PE) evaluate cause while foundation contractors bid repairs."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/ext_clogged_gutter.jpg",
+                                          "caption": "Clogged gutter discharging runoff near clay soil"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: Colorado Disclosures & Structural Objections",
+                  "notes": "Module 4 (8 min): Apply Colorado disclosure statutes and write clear Inspection Objections when structural concerns arise.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 8 Minutes",
+                              "title": "Colorado Disclosures & Structural Objections",
+                              "subtitle": "Apply Colorado disclosure statutes and write clear Inspection Objections when structural concerns arise.",
+                              "points": [
+                                    "Adverse material fact disclosure duties (C.R.S. \u00a7\u00a7 12-10-404/405) for known movement, prior repairs, or engineer reports.",
+                                    "Seller's Property Disclosure accuracy and obtaining transferable structural warranties or permits.",
+                                    "Drafting enforceable Inspection Objections requesting licensed Colorado PE evaluation and permitted drainage or structural corrections."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Expansive Clay & Drainage (Module 1)",
+                  "body": "A Colorado Springs home has three downspouts discharging directly against the foundation wall, and the basement slab is heaving. What is the most likely driver?",
+                  "options": {
+                        "A": "Normal concrete curing",
+                        "B": "Concentrated roof runoff saturating expansive clay soils beneath the foundation",
+                        "C": "Attic heat buildup",
+                        "D": "Old carpet padding."
+                  },
+                  "correct": "B",
+                  "explanation": "Front Range bentonite clay expands forcefully when saturated. Controlling roof runoff and extending downspouts 5 to 6 feet clear of the foundation is the first line of defense."
+            },
+            {
+                  "q": 2,
+                  "title": "2. Reading Foundation Cracks (Module 2)",
+                  "body": "Which foundation wall crack pattern carries the highest immediate structural concern?",
+                  "options": {
+                        "A": "A 1/16-inch vertical shrinkage crack in poured concrete",
+                        "B": "A horizontal crack with inward bowing along a basement wall",
+                        "C": "Paint peeling on a basement stair",
+                        "D": "A hairline expansion joint in a garage slab."
+                  },
+                  "correct": "B",
+                  "explanation": "Horizontal cracking with inward bowing indicates lateral soil or hydrostatic pressure pushing the wall inward and warrants immediate licensed structural engineer evaluation."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Interior Showing Clues (Module 3)",
+                  "body": "During a showing, you notice diagonal drywall cracks above multiple upstairs doors and two bedroom doors that will not latch. How should you advise your buyer?",
+                  "options": {
+                        "A": "Ignore it as normal settling",
+                        "B": "Flag the observations factually and recommend a thorough home inspection and possible structural engineer evaluation",
+                        "C": "Guarantee that piers are required",
+                        "D": "Tell the seller to plane the doors before inspection."
+                  },
+                  "correct": "B",
+                  "explanation": "Diagonal cracks and binding doors can indicate differential movement. Brokers should flag visible facts and recommend qualified evaluation without diagnosing structural repairs."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Engineer vs. Repair Contractor (Module 3)",
+                  "body": "Why is an independent Colorado-licensed structural engineer (PE) often recommended before hiring a foundation repair company?",
+                  "options": {
+                        "A": "Engineers sell helical piers directly",
+                        "B": "An independent PE diagnoses the root cause and writes unbiased repair specifications without a sales conflict",
+                        "C": "Contractors cannot pull permits",
+                        "D": "Engineers are always free."
+                  },
+                  "correct": "B",
+                  "explanation": "An independent PE provides an objective root-cause diagnosis and stamped repair scope, ensuring the buyer neither under-repairs nor over-pays for unnecessary piers."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Colorado Disclosures (Module 4)",
+                  "body": "A seller had helical piers installed three years ago and still has the engineer report, but the basement is now finished and looks clean. Must this be disclosed?",
+                  "options": {
+                        "A": "No, because the work is complete",
+                        "B": "Only if cracks reappear",
+                        "C": "Yes, prior structural movement and foundation stabilization are material facts that should be disclosed accurately with documentation",
+                        "D": "Only if the buyer asks about the basement."
+                  },
+                  "correct": "C",
+                  "explanation": "Under C.R.S. \u00a7\u00a7 12-10-404/405 and Seller's Property Disclosure rules, known structural history and major foundation work should be disclosed along with permits and transferable warranties."
+            },
+            {
+                  "q": 6,
+                  "title": "6. Structural Objection Strategy (Module 4)",
+                  "body": "Which Inspection Objection best protects a buyer when horizontal foundation cracking is noted?",
+                  "options": {
+                        "A": "'Seller to patch cracks with caulk before closing'",
+                        "B": "'Seller to have a Colorado-licensed structural engineer evaluate the cited wall movement, provide a written report, and complete recommended permitted repairs or agree to credit prior to closing'",
+                        "C": "'Seller to fix basement'",
+                        "D": "'Seller to repaint foundation.'"
+                  },
+                  "correct": "B",
+                  "explanation": "Requesting an evaluation by a Colorado-licensed PE with written findings prevents cosmetic caulk cover-ups and gives both sides clear engineering guidance."
+            }
+      ]
+},
+{
+      "slug": "invisible-gas",
+      "title": "Invisible Gas, Real Risk: Colorado Radon Testing, Mitigation, and Disclosures",
+      "shortTitle": "Invisible Gas: Colorado Radon & Mitigation (1.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 1.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 50 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "Invisible Gas, Real Risk: Colorado Radon Testing, Mitigation, and Disclosures",
+                              "subtitle": "1.0 Elective CE Credit Hour | 50 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This 1-hour in-person elective equips Colorado real estate brokers with practical knowledge of residential radon gas in EPA Zone 1 Front Range communities, licensed testing protocols under Colorado law, how active mitigation systems operate, and how to keep transactions smooth when elevated readings occur.",
+                                    "Upon completing this course, Colorado real estate brokers will be able to explain Colorado radon risk and licensed 48-hour testing protocols, recognize key components of compliant mitigation systems, and apply Colorado radon disclosure statutes and Inspection Objection best practices."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/radon_manometer.jpg",
+                                          "caption": "Active radon mitigation U-tube manometer showing vacuum suction"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: Why Colorado Is High-Risk for Radon",
+                  "notes": "Module 1 (10 min): Explain how radon enters Colorado homes and why testing is necessary regardless of home age or neighborhood.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 10 Minutes",
+                              "title": "Why Colorado Is High-Risk for Radon",
+                              "subtitle": "Explain how radon enters Colorado homes and why testing is necessary regardless of home age or neighborhood.",
+                              "points": [
+                                    "What radon is (naturally occurring radioactive soil gas from uranium decay) and why El Paso County sits in EPA Zone 1.",
+                                    "How stack effect and negative pressure draw soil gas through slab cracks, sumps, and crawlspaces.",
+                                    "EPA action level (4.0 pCi/L) and why neighboring homes can have completely different readings."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/radon_manometer.jpg",
+                                          "caption": "Active radon mitigation U-tube manometer showing vacuum suction"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: Licensed Testing Rules & Closed-House Protocols",
+                  "notes": "Module 2 (10 min): Guide buyers and sellers through compliant 48-hour testing protocols and recognize invalid or tampered test conditions.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 10 Minutes",
+                              "title": "Licensed Testing Rules & Closed-House Protocols",
+                              "subtitle": "Guide buyers and sellers through compliant 48-hour testing protocols and recognize invalid or tampered test conditions.",
+                              "points": [
+                                    "Colorado DORA licensing requirements for radon measurement professionals and mitigation contractors.",
+                                    "48-hour closed-house protocol (12-hour pre-conditioning, windows/doors closed, HVAC normal operation).",
+                                    "Continuous radon monitors (CRM) versus charcoal kits, tamper-detection logs, and weather/ventilation interference."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/foundation_crack.jpg",
+                                          "caption": "Foundation slab and wall soil-gas entry pathways"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: Inspecting Radon Mitigation Systems",
+                  "notes": "Module 3 (10 min): Identify key components of a residential radon mitigation system and spot common installation defects during showings.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 10 Minutes",
+                              "title": "Inspecting Radon Mitigation Systems",
+                              "subtitle": "Identify key components of a residential radon mitigation system and spot common installation defects during showings.",
+                              "points": [
+                                    "Active soil depressurization basics: sealed sump lids, suction point, PVC vent stack, and exterior/attic fan.",
+                                    "Reading the U-tube manometer (checking vacuum pressure, not radon concentration) and system alarms.",
+                                    "Common defects: fans installed inside living/basement spaces, low discharge near windows, and unactivated passive rough-ins."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: Colorado Radon Disclosures & Objection Strategy",
+                  "notes": "Module 4 (8 min): Apply Colorado radon disclosure laws and write clear, enforceable mitigation Inspection Objections.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 8 Minutes",
+                              "title": "Colorado Radon Disclosures & Objection Strategy",
+                              "subtitle": "Apply Colorado radon disclosure laws and write clear, enforceable mitigation Inspection Objections.",
+                              "points": [
+                                    "Colorado statutory radon disclosure duties (C.R.S. \u00a7\u00a7 12-10-404/405 and SB23-206 buyer/tenant disclosure framework).",
+                                    "Handling elevated readings (>= 4.0 pCi/L) without panicking clients or derailing closing timelines.",
+                                    "Writing enforceable Inspection Objections specifying a Colorado DORA-licensed mitigator and post-mitigation retest below 4.0 pCi/L."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Colorado Radon Risk (Module 1)",
+                  "body": "A seller says, 'This home was built in 2023 on a poured slab, so it cannot have radon.' How accurate is that statement?",
+                  "options": {
+                        "A": "Accurate for homes under 5 years old",
+                        "B": "Inaccurate; radon comes from underlying soil geology and enters new and old homes alike",
+                        "C": "Only crawlspace homes have radon",
+                        "D": "Only basements have radon."
+                  },
+                  "correct": "B",
+                  "explanation": "Radon enters through microscopic slab joints, utility penetrations, and negative indoor pressure regardless of home age. Testing is the only way to know."
+            },
+            {
+                  "q": 2,
+                  "title": "2. Closed-House Testing Protocol (Module 2)",
+                  "body": "During a 48-hour real estate radon test, the seller cracks two basement windows open for fresh air. What is the impact?",
+                  "options": {
+                        "A": "No impact on modern monitors",
+                        "B": "Violates closed-house protocol and can artificially lower readings, invalidating the test",
+                        "C": "Automatically raises readings above 10 pCi/L",
+                        "D": "Required during summer."
+                  },
+                  "correct": "B",
+                  "explanation": "Opening windows dilutes indoor radon levels and invalidates real estate test protocols. Continuous monitors often log sudden pressure/temperature shifts indicating interference."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Reading a U-Tube Manometer (Module 3)",
+                  "body": "A buyer asks if the liquid gauge (U-tube manometer) on a mitigation pipe shows the current radon level in pCi/L. What is the right answer?",
+                  "options": {
+                        "A": "Yes, it reads live pCi/L",
+                        "B": "No, it shows vacuum suction pressure confirming the fan is pulling air; only a radon test measures pCi/L",
+                        "C": "It measures basement humidity",
+                        "D": "It measures water pressure."
+                  },
+                  "correct": "B",
+                  "explanation": "A U-tube manometer only confirms whether the fan is creating suction. If both sides of the liquid are level at zero, the fan may be off or failed."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Mitigation Fan Placement (Module 3)",
+                  "body": "Where is a radon mitigation fan NOT permitted to be installed?",
+                  "options": {
+                        "A": "Outside on an exterior wall",
+                        "B": "In an unconditioned attic above living space",
+                        "C": "Inside a basement or conditioned living space",
+                        "D": "Above a detached garage roof."
+                  },
+                  "correct": "C",
+                  "explanation": "Mitigation fans must be located outside the conditioned building envelope (exterior or unconditioned attic) so any pressurized pipe leak on the discharge side cannot blow concentrated radon into living areas."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Colorado Radon Disclosures (Module 4)",
+                  "body": "A seller has a prior radon test showing 6.8 pCi/L from two years ago and never mitigated. What is required in a Colorado residential sale?",
+                  "options": {
+                        "A": "Nothing, because the test is over 1 year old",
+                        "B": "Disclose known radon test results and provide required Colorado radon disclosures as an adverse material fact",
+                        "C": "Only disclose if the buyer pays for a new test",
+                        "D": "Keep the old test confidential."
+                  },
+                  "correct": "B",
+                  "explanation": "Known elevated radon test results must be disclosed under Colorado statutory radon disclosure requirements and C.R.S. \u00a7\u00a7 12-10-404/405."
+            },
+            {
+                  "q": 6,
+                  "title": "6. Radon Inspection Objection (Module 4)",
+                  "body": "A buyer's licensed radon test averages 7.4 pCi/L. Which Inspection Objection best protects the buyer?",
+                  "options": {
+                        "A": "'Seller to buy a radon fan at hardware store'",
+                        "B": "'Seller to have a Colorado DORA-licensed radon mitigation contractor install an active mitigation system and provide a post-mitigation test confirming levels below 4.0 pCi/L prior to closing'",
+                        "C": "'Seller to open basement windows'",
+                        "D": "'Seller to paint the slab.'"
+                  },
+                  "correct": "B",
+                  "explanation": "Requiring a Colorado DORA-licensed mitigator and a verified post-mitigation retest below 4.0 pCi/L protects buyer health and satisfies lender/underwriter standards."
+            }
+      ]
+},
+{
+      "slug": "hail-wind-roofs",
+      "title": "Hail, Wind, and High Altitude: Front Range Roofs and Insurance Risk",
+      "shortTitle": "Hail, Wind & High Altitude: Front Range Roofs (1.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 1.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 50 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "Hail, Wind, and High Altitude: Front Range Roofs and Insurance Risk",
+                              "subtitle": "1.0 Elective CE Credit Hour | 50 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This 1-hour in-person elective teaches Colorado real estate brokers how Front Range hail, high-altitude UV, and windstorms damage residential roofs, how to spot early ground-level roof and flashing red flags, and why Colorado insurance underwriting on roof age and prior claims frequently threatens closings.",
+                                    "Upon completing this course, Colorado real estate brokers will be able to identify common Front Range roof and flashing defects, explain how roof age and hail damage affect Colorado insurance underwriting, and apply compliant disclosure and Inspection Objection strategies."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/hail_roof_vent.jpg",
+                                          "caption": "Hail-bruised asphalt shingles and dented metal roof vent"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: Front Range Weather & Shingle Aging",
+                  "notes": "Module 1 (10 min): Recognize visible signs of Front Range hail, wind, and age-related roof wear from the ground.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 10 Minutes",
+                              "title": "Front Range Weather & Shingle Aging",
+                              "subtitle": "Recognize visible signs of Front Range hail, wind, and age-related roof wear from the ground.",
+                              "points": [
+                                    "High-altitude UV degradation, thermal cycling, wind uplift, and Colorado hail bruising.",
+                                    "Ground-level clues brokers can spot: missing tabs, curled edges, heavy granules in downspouts, and dented soft metals (vents/gutters).",
+                                    "3-tab vs. architectural dimensional shingles vs. Class 4 impact-resistant coverings."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/hail_roof_vent.jpg",
+                                          "caption": "Hail-bruised asphalt shingles and dented metal roof vent"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: High-Risk Flashing & Penetration Failure Points",
+                  "notes": "Module 2 (10 min): Identify critical roof flashing and penetration defects that cause water intrusion even on newer shingles.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 10 Minutes",
+                              "title": "High-Risk Flashing & Penetration Failure Points",
+                              "subtitle": "Identify critical roof flashing and penetration defects that cause water intrusion even on newer shingles.",
+                              "points": [
+                                    "Where roofs actually leak: dead valleys, chimney step/counter-flashing, skylight aprons, and cracked rubber pipe boots.",
+                                    "Surface-caulked flashing against brick or stucco versus properly cut masonry reglet joints.",
+                                    "Improper multiple roof layers, exposed nail heads, and gutter/drip-edge installation flaws."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/ext_dead_valley.jpg",
+                                          "caption": "Dead valley roof transition water trap"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: Colorado Roof Insurance Underwriting & Claims",
+                  "notes": "Module 3 (10 min): Anticipate Colorado homeowner insurance underwriting barriers tied to roof age, condition, and prior claims.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 10 Minutes",
+                              "title": "Colorado Roof Insurance Underwriting & Claims",
+                              "subtitle": "Anticipate Colorado homeowner insurance underwriting barriers tied to roof age, condition, and prior claims.",
+                              "points": [
+                                    "Why Colorado carriers scrutinize roofs over 10 to 15 years old and issue ACV (Actual Cash Value) vs. RCV policies.",
+                                    "Post-closing drone inspections by insurers and unexpected 30-day cancellation notices.",
+                                    "Checking homeowner insurance bindability early and verifying Pikes Peak Regional Building roof permits."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/ext_caulk_flash.jpg",
+                                          "caption": "Surface-caulked masonry flashing over gable vent"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: Roof Disclosures & Qualified Roofer Objections",
+                  "notes": "Module 4 (8 min): Apply Colorado disclosure rules and draft realistic, enforceable roofing Inspection Objections.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 8 Minutes",
+                              "title": "Roof Disclosures & Qualified Roofer Objections",
+                              "subtitle": "Apply Colorado disclosure rules and draft realistic, enforceable roofing Inspection Objections.",
+                              "points": [
+                                    "Disclosing known leaks, hail damage, or open/unpaid insurance claims under C.R.S. \u00a7\u00a7 12-10-404 and 12-10-405.",
+                                    "Navigating seller hail claims during escrow without violating contract deadlines or insurance rules.",
+                                    "Writing enforceable Inspection Objections for qualified roofing evaluation, permitted replacement/repairs, and paid invoices."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Ground-Level Hail Clues (Module 1)",
+                  "body": "During a showing, you notice heavily dented aluminum roof vents, pitted gutter downspouts, and piles of shingle granules at the downspout outlets. What should you flag for your buyer?",
+                  "options": {
+                        "A": "Normal spring pollen",
+                        "B": "Strong indicators of prior hail impact warranting a thorough roof inspection and early insurance check",
+                        "C": "Proof the attic needs insulation",
+                        "D": "Purely cosmetic gutter wear."
+                  },
+                  "correct": "B",
+                  "explanation": "Soft-metal dents on vents and downspouts plus heavy granule washout are classic Front Range hail indicators that directly affect roof life and insurability."
+            },
+            {
+                  "q": 2,
+                  "title": "2. Flashing vs. Shingles (Module 2)",
+                  "body": "A roof has 3-year-old shingles, but the chimney flashing is simply smeared with roofing tar instead of proper step and counter-flashing. Is this leak-proof long term?",
+                  "options": {
+                        "A": "Yes, tar lasts 30 years",
+                        "B": "No; surface caulk and tar crack rapidly under Colorado UV and freeze-thaw cycles, creating a prime leak point",
+                        "C": "Only an issue on flat roofs",
+                        "D": "Required by code."
+                  },
+                  "correct": "B",
+                  "explanation": "Most roof leaks occur at flashing transitions rather than field shingles. Proper metal step and reglet counter-flashing is required for durable water control."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Insurance Underwriting (Module 3)",
+                  "body": "A buyer closes on a home with a 17-year-old roof after the lender accepts a binder, then receives a 30-day cancellation notice after the insurer flies a drone over the roof. How can brokers help prevent this?",
+                  "options": {
+                        "A": "Tell buyers not to buy insurance",
+                        "B": "Have buyers confirm full underwriting approval and roof-age/condition guidelines with their insurer before the inspection objection deadline",
+                        "C": "Wait until after closing",
+                        "D": "Paint the shingles."
+                  },
+                  "correct": "B",
+                  "explanation": "Checking carrier roof-age guidelines and inspection photos prior to the Inspection Objection deadline prevents post-closing coverage drops."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Permit Verification (Module 3)",
+                  "body": "A seller claims a new roof was installed last summer after a hailstorm, but there is no permit record on Pikes Peak Regional Building. Why does this matter?",
+                  "options": {
+                        "A": "Permits are optional for full roof replacements",
+                        "B": "Unpermitted roof replacements lack municipal code inspection (decking, underlayment, ice/water shield, nailing) and can trigger insurance or resale issues",
+                        "C": "Only commercial roofs need permits",
+                        "D": "Permits only apply to metal roofs."
+                  },
+                  "correct": "B",
+                  "explanation": "Full residential roof replacements in the Pikes Peak region require permits and inspections to verify code-compliant installation."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Colorado Disclosures (Module 4)",
+                  "body": "A seller received an insurance payout for hail damage last year, kept the check, and never replaced the roof. What must be disclosed?",
+                  "options": {
+                        "A": "Nothing, because the insurance claim is private",
+                        "B": "The known hail damage and uncompleted roof repair as an adverse material fact (C.R.S. \u00a7\u00a7 12-10-404/405)",
+                        "C": "Only disclose if it is actively dripping",
+                        "D": "Wait for the appraiser."
+                  },
+                  "correct": "B",
+                  "explanation": "Known unaddressed hail damage affecting property condition and insurability is an adverse material fact that must be disclosed to buyers."
+            },
+            {
+                  "q": 6,
+                  "title": "6. Roofing Inspection Objection (Module 4)",
+                  "body": "Which Inspection Objection best protects a buyer when damaged shingles and failed chimney flashing are found?",
+                  "options": {
+                        "A": "'Seller to put roof cement on chimney'",
+                        "B": "'Seller to have a licensed/qualified roofing contractor evaluate and repair cited defects (or replace roof if required), pull required permits, and provide paid invoices and final permit sign-off prior to closing'",
+                        "C": "'Seller to fix roof'",
+                        "D": "'Seller to clean gutters.'"
+                  },
+                  "correct": "B",
+                  "explanation": "Specifying a qualified roofing contractor, required permits, and paid documentation ensures code-compliant repairs rather than temporary tar patches."
+            }
+      ]
+},
+{
+      "slug": "behind-the-walls",
+      "title": "Behind the Walls: Plumbing Supply, Drains, Water Heaters, and Sewer Lines",
+      "shortTitle": "Behind the Walls: Plumbing & Sewer Lines (1.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 1.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 50 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "Behind the Walls: Plumbing Supply, Drains, Water Heaters, and Sewer Lines",
+                              "subtitle": "1.0 Elective CE Credit Hour | 50 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This 1-hour in-person elective teaches Colorado real estate brokers how to recognize high-risk residential plumbing systems (including polybutylene and galvanized supply lines), water heater safety and end-of-life defects, and why sewer scopes are critical in mature Colorado Springs neighborhoods.",
+                                    "Upon completing this course, Colorado real estate brokers will be able to identify legacy plumbing materials and water heater safety hazards, explain the value of sewer scopes, and apply Colorado disclosure duties and licensed-plumber Inspection Objection strategies."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/polybutylene.jpg",
+                                          "caption": "Legacy gray polybutylene (PB) supply piping"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: Supply Piping Materials & Insurability",
+                  "notes": "Module 1 (10 min): Identify common residential supply piping materials and explain how legacy piping affects insurability and leak risk.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 10 Minutes",
+                              "title": "Supply Piping Materials & Insurability",
+                              "subtitle": "Identify common residential supply piping materials and explain how legacy piping affects insurability and leak risk.",
+                              "points": [
+                                    "Visual identification of polybutylene (gray plastic, 1978-1995), galvanized steel, copper, CPVC, and PEX.",
+                                    "Why insurers flag polybutylene and end-of-life galvanized supply piping.",
+                                    "High water pressure (failing PRVs above 80 psi) and missing/corroded main shutoff valves."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/polybutylene.jpg",
+                                          "caption": "Legacy gray polybutylene (PB) supply piping"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: Water Heater Safety & Lifespan Red Flags",
+                  "notes": "Module 2 (10 min): Recognize water heater safety defects and end-of-life indicators in inspection reports.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 10 Minutes",
+                              "title": "Water Heater Safety & Lifespan Red Flags",
+                              "subtitle": "Recognize water heater safety defects and end-of-life indicators in inspection reports.",
+                              "points": [
+                                    "Reading water heater age (10 to 12 year typical tank design life) and spotting top-fitting corrosion or pan leaks.",
+                                    "Critical safety items: missing/improper T&P relief discharge piping, back-drafting gas flues, and missing thermal expansion tanks.",
+                                    "Why Colorado Springs water heater replacements require plumbing permits and final inspection."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/tpr_valve.jpg",
+                                          "caption": "Water heater T&P relief valve and discharge pipe"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: Drain Lines & Why Sewer Scopes Matter",
+                  "notes": "Module 3 (10 min): Explain underground sewer lateral risks and guide buyers on when sewer scopes are essential.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 10 Minutes",
+                              "title": "Drain Lines & Why Sewer Scopes Matter",
+                              "subtitle": "Explain underground sewer lateral risks and guide buyers on when sewer scopes are essential.",
+                              "points": [
+                                    "Under-sink P-trap/S-trap defects, slow drains, loose toilets, and hidden waste-line leaks.",
+                                    "Main sewer lateral risks in mature Colorado Springs neighborhoods: clay tile, Orangeburg, cast iron, root intrusion, and bellies.",
+                                    "Why standard home inspections cannot see underground sewer lines and when to recommend a sewer scope."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/sewer_roots.jpg",
+                                          "caption": "Sewer scope camera view showing heavy tree root intrusion"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: Plumbing Disclosures & Licensed Plumber Objections",
+                  "notes": "Module 4 (8 min): Apply Colorado disclosure statutes and write clear Inspection Objections for plumbing and sewer defects.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 8 Minutes",
+                              "title": "Plumbing Disclosures & Licensed Plumber Objections",
+                              "subtitle": "Apply Colorado disclosure statutes and write clear Inspection Objections for plumbing and sewer defects.",
+                              "points": [
+                                    "Disclosing known plumbing leaks, polybutylene piping, or prior sewer backups under C.R.S. \u00a7\u00a7 12-10-404 and 12-10-405.",
+                                    "Colorado licensed plumber and permit requirements (avoiding handyman water heater swaps).",
+                                    "Drafting enforceable Inspection Objections covering licensed evaluation, permitted repair, and paid invoices."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/plumb_wh.jpg",
+                                          "caption": "Actively leaking water heater at end of life"
+                                    }
+                              ]
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Polybutylene Supply Piping (Module 1)",
+                  "body": "During a showing of a 1989 home, you spot flexible gray plastic water supply lines stamped 'PB2110' under the kitchen sink. What is the main transaction risk?",
+                  "options": {
+                        "A": "Higher water bills",
+                        "B": "Polybutylene piping has a high failure rate and is frequently flagged or excluded by homeowner insurers",
+                        "C": "It is modern PEX",
+                        "D": "Only an issue in basements."
+                  },
+                  "correct": "B",
+                  "explanation": "Polybutylene supply piping (1978-1995) degrades internally from oxidants in municipal water and can burst without warning, triggering insurance underwriting flags."
+            },
+            {
+                  "q": 2,
+                  "title": "2. High Water Pressure / PRV Failure (Module 1)",
+                  "body": "An inspection measures static water pressure at 98 psi (standard residential max is 80 psi). What is the risk?",
+                  "options": {
+                        "A": "Better showers with zero downside",
+                        "B": "Premature failure of water heaters, supply hoses, appliance valves, and hidden leaks",
+                        "C": "Frozen pipes",
+                        "D": "Sewer backup."
+                  },
+                  "correct": "B",
+                  "explanation": "Water pressure above 80 psi stresses valves, supply lines, and water heaters. Replacing a failed pressure-reducing valve (PRV) is a straightforward licensed plumber repair."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Water Heater T&P Valve Safety (Module 2)",
+                  "body": "A water heater's Temperature and Pressure (T&P) relief valve has a threaded metal cap screwed onto the discharge outlet because it was dripping. How serious is this?",
+                  "options": {
+                        "A": "Smart DIY fix",
+                        "B": "Severe explosion/scalding safety hazard that must be corrected immediately by a licensed plumber",
+                        "C": "Cosmetic issue",
+                        "D": "Normal on gas tanks."
+                  },
+                  "correct": "B",
+                  "explanation": "Capping a T&P relief valve disables the tank's primary over-pressure safety device. It must never be plugged and must discharge safely downward near the floor or pan."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Sewer Scope Value (Module 3)",
+                  "body": "A buyer is purchasing a 1968 Colorado Springs home with mature trees in the front yard, and all interior drains run smoothly during the inspection. Should you still discuss a sewer scope?",
+                  "options": {
+                        "A": "No, smooth drains guarantee a clean sewer line",
+                        "B": "Yes; clay tile or cast iron lines can have severe root intrusion or offsets that only a camera scope reveals",
+                        "C": "Only for septic systems",
+                        "D": "Only if the basement smells."
+                  },
+                  "correct": "B",
+                  "explanation": "Interior drains can flow normally during a 3-hour inspection even when tree roots block 70% of a clay sewer lateral. A $150-$250 scope can save a $10,000+ dig."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Colorado Disclosures (Module 4)",
+                  "body": "A seller had raw sewage back up into the basement twice in the past year and had the line snaked each time without repairing the broken clay pipe. What is required?",
+                  "options": {
+                        "A": "Nothing, because it drains today",
+                        "B": "Disclose the recurring sewer backups and known line defect as an adverse material fact (C.R.S. \u00a7\u00a7 12-10-404/405)",
+                        "C": "Only disclose if it happens during escrow",
+                        "D": "Wait for the buyer's scope."
+                  },
+                  "correct": "B",
+                  "explanation": "Recurring sewer backups and known underground line failures are material facts that must be disclosed under Colorado law and the Seller's Property Disclosure."
+            },
+            {
+                  "q": 6,
+                  "title": "6. Plumbing Inspection Objection (Module 4)",
+                  "body": "An inspection flags a 15-year-old actively leaking water heater with a back-drafting exhaust flue. Which Inspection Objection best protects the buyer?",
+                  "options": {
+                        "A": "'Seller to patch leak with epoxy'",
+                        "B": "'Seller to have a Colorado-licensed plumber replace the water heater, correct flue drafting, pull required permits, and provide paid invoices and final permit sign-off prior to closing'",
+                        "C": "'Seller to check water heater'",
+                        "D": "'Seller to turn down thermostat.'"
+                  },
+                  "correct": "B",
+                  "explanation": "Water heater replacement requires a Colorado-licensed plumber and municipal permit/inspection to verify safe venting, T&P discharge, and gas connections."
+            }
+      ]
+},
+{
+      "slug": "heat-cool-co",
+      "title": "Heat, Cool, and Carbon Monoxide: Residential HVAC Red Flags for Brokers",
+      "shortTitle": "Heat, Cool & CO: Residential HVAC Red Flags (1.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 1.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 50 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "Heat, Cool, and Carbon Monoxide: Residential HVAC Red Flags for Brokers",
+                              "subtitle": "1.0 Elective CE Credit Hour | 50 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This 1-hour in-person elective teaches Colorado real estate brokers how to decode residential furnace and air conditioning age and lifespan, spot combustion and carbon monoxide safety hazards, recognize condensate and airflow clues, and navigate Colorado carbon monoxide alarm laws.",
+                                    "Upon completing this course, Colorado real estate brokers will be able to interpret HVAC age and safety findings, explain Colorado carbon monoxide detector requirements, and apply compliant disclosure and Inspection Objection strategies."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/furnace_rust.jpg",
+                                          "caption": "Heavily rusted residential furnace heat exchanger"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: HVAC Lifespans, Maintenance & AC Testing Limits",
+                  "notes": "Module 1 (10 min): Set realistic client expectations around HVAC age, winter AC testing limits, and routine servicing.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 10 Minutes",
+                              "title": "HVAC Lifespans, Maintenance & AC Testing Limits",
+                              "subtitle": "Set realistic client expectations around HVAC age, winter AC testing limits, and routine servicing.",
+                              "points": [
+                                    "Typical Front Range service life: forced-air furnaces (15-20 yrs), AC condensers (12-15 yrs), boilers (20-30 yrs).",
+                                    "Why inspectors cannot safely test central AC when outdoor temperatures drop below 60 to 65 F (compressor damage risk).",
+                                    "Visual maintenance clues: dirty filter slots, corroded condensate lines, and unserviced blower compartments."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/furnace_rust.jpg",
+                                          "caption": "Heavily rusted residential furnace heat exchanger"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: Combustion Safety & Carbon Monoxide Hazards",
+                  "notes": "Module 2 (10 min): Recognize immediate combustion and carbon monoxide hazards in inspection reports and utility rooms.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 10 Minutes",
+                              "title": "Combustion Safety & Carbon Monoxide Hazards",
+                              "subtitle": "Recognize immediate combustion and carbon monoxide hazards in inspection reports and utility rooms.",
+                              "points": [
+                                    "Cracked heat exchangers, rollout soot marks, rusted/separated B-vent flues, and improper clearances to combustibles.",
+                                    "Combustion air starvation in tightly enclosed utility closets and back-drafting risks.",
+                                    "Unvented garage heaters and improper return-air openings pulling garage fumes into living areas."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/attic_condensation.jpg",
+                                          "caption": "Attic moisture and ventilation defect"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: Condensate, Airflow & Colorado CO Detector Laws",
+                  "notes": "Module 3 (10 min): Apply Colorado carbon monoxide alarm rules and recognize ductwork and condensate issues.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 10 Minutes",
+                              "title": "Condensate, Airflow & Colorado CO Detector Laws",
+                              "subtitle": "Apply Colorado carbon monoxide alarm rules and recognize ductwork and condensate issues.",
+                              "points": [
+                                    "High-efficiency furnace and AC condensate drain leaks, missing float switches, and attic air-handler pans.",
+                                    "Disconnected crawlspace/attic ducts, blocked returns, and uneven upstairs cooling in 2-story Colorado homes.",
+                                    "Colorado Carbon Monoxide Alarm Statute (C.R.S. \u00a7 38-45-104): required placement within 15 feet of sleeping rooms in sales of homes with fuel-fired appliances or attached garages."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: HVAC Disclosures & Licensed Specialist Objections",
+                  "notes": "Module 4 (8 min): Apply Colorado disclosure statutes and write enforceable HVAC Inspection Objections.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 8 Minutes",
+                              "title": "HVAC Disclosures & Licensed Specialist Objections",
+                              "subtitle": "Apply Colorado disclosure statutes and write enforceable HVAC Inspection Objections.",
+                              "points": [
+                                    "Disclosing known cracked heat exchangers, inoperable heating/cooling, or red-tagged units under C.R.S. \u00a7\u00a7 12-10-404/405.",
+                                    "Why winter closings need smart AC contingency or HVAC certification language.",
+                                    "Writing enforceable Inspection Objections requesting a Colorado-licensed HVAC contractor, clean-and-check/heat-exchanger inspection, permits, and paid invoices."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Winter AC Testing Limits (Module 1)",
+                  "body": "During a January inspection in Colorado Springs (28 F outside), the inspector marks the central AC 'Not Tested.' Why?",
+                  "options": {
+                        "A": "The inspector forgot",
+                        "B": "Running central AC below 60-65 F can cause liquid refrigerant slugging and destroy the compressor",
+                        "C": "AC units turn off automatically in winter",
+                        "D": "Only heat pumps can run in winter."
+                  },
+                  "correct": "B",
+                  "explanation": "Testing a standard AC condenser in cold weather risks permanent compressor damage. Brokers can request a recent HVAC service record, home warranty, or seasonal escrow holdback if needed."
+            },
+            {
+                  "q": 2,
+                  "title": "2. Combustion & Flue Safety (Module 2)",
+                  "body": "An inspection photo shows dark soot staining around the furnace burner compartment and a disconnected metal exhaust flue joint. What is the risk?",
+                  "options": {
+                        "A": "Cosmetic dust",
+                        "B": "Immediate carbon monoxide and fire hazard requiring evaluation and repair by a licensed HVAC technician",
+                        "C": "Low thermostat battery",
+                        "D": "Dirty air filter only."
+                  },
+                  "correct": "B",
+                  "explanation": "Flame rollout soot and separated flue piping can spill deadly carbon monoxide into the home and require immediate licensed HVAC service."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Garage Return Air Hazard (Module 2)",
+                  "body": "A seller cut an open return-air grille into the garage wall to 'heat the garage' using the house furnace. Why is this a major safety defect?",
+                  "options": {
+                        "A": "Wastes a little energy",
+                        "B": "Pulls vehicle carbon monoxide, gasoline vapors, and fumes directly into the home's living space",
+                        "C": "Loud airflow",
+                        "D": "Only an issue in summer."
+                  },
+                  "correct": "B",
+                  "explanation": "Air-handling systems serving living spaces must never draw return air from an attached garage due to carbon monoxide and flammable vapor intrusion."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Colorado CO Detector Law (Module 3)",
+                  "body": "Under Colorado law (C.R.S. \u00a7 38-45-104), where must carbon monoxide alarms be installed when selling a single-family home with a gas furnace or attached garage?",
+                  "options": {
+                        "A": "Only inside the garage",
+                        "B": "Within 15 feet of the entrance to each room lawfully used for sleeping",
+                        "C": "Only in the mechanical room",
+                        "D": "Optional for homes built before 1990."
+                  },
+                  "correct": "B",
+                  "explanation": "Colorado law requires operational CO alarms within 15 feet of sleeping room entrances on sales of residential properties with fuel-fired appliances, fireplaces, or attached garages."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Colorado Disclosures (Module 4)",
+                  "body": "A utility technician red-tagged a seller's 24-year-old furnace for a cracked heat exchanger last month. What is required in a Colorado sale?",
+                  "options": {
+                        "A": "Nothing if the seller turns the breaker back on",
+                        "B": "Disclose the cracked heat exchanger and inoperable/unsafe furnace as an adverse material fact (C.R.S. \u00a7\u00a7 12-10-404/405)",
+                        "C": "Only disclose in winter",
+                        "D": "Wait for the buyer's inspector."
+                  },
+                  "correct": "B",
+                  "explanation": "A cracked heat exchanger or red-tagged furnace is a life-safety adverse material fact that must be disclosed under Colorado law."
+            },
+            {
+                  "q": 6,
+                  "title": "6. HVAC Inspection Objection (Module 4)",
+                  "body": "An inspection notes a 21-year-old furnace with burner rust and uneven flames. Which Inspection Objection best protects the buyer?",
+                  "options": {
+                        "A": "'Seller to vacuum furnace'",
+                        "B": "'Seller to have a licensed HVAC contractor perform a full safety inspection including heat exchanger check, complete necessary permitted repairs or replacement, and provide written findings and paid invoices prior to closing'",
+                        "C": "'Seller to change filter'",
+                        "D": "'Seller to set thermostat to 72 F.'"
+                  },
+                  "correct": "B",
+                  "explanation": "Requiring a licensed HVAC technician to inspect the heat exchanger and document safe operation prevents hidden post-closing failure or CO hazards."
+            }
+      ]
+},
+{
+      "slug": "new-build-flips",
+      "title": "Brand New Does Not Mean Defect-Free: New Construction and Flipped Home Traps",
+      "shortTitle": "Brand New & Flipped Home Traps (1.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 1.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 50 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "Brand New Does Not Mean Defect-Free: New Construction and Flipped Home Traps",
+                              "subtitle": "1.0 Elective CE Credit Hour | 50 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This 1-hour in-person elective exposes the most frequent defects found in brand-new Colorado Springs construction and renovated flip homes, showing brokers how to look past fresh paint and staged finishes, verify municipal permit records, and protect buyers through inspection and warranty milestones.",
+                                    "Upon completing this course, Colorado real estate brokers will be able to identify common new-construction misses and flip-home red flags, verify municipal permit history, and apply Colorado disclosure and contract protection strategies."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/garage_firewall.jpg",
+                                          "caption": "Compromised garage fire separation drywall"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: Common New Construction Misses",
+                  "notes": "Module 1 (10 min): Explain why new-construction buyers benefit from independent inspections and identify top new-build defects.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 10 Minutes",
+                              "title": "Common New Construction Misses",
+                              "subtitle": "Explain why new-construction buyers benefit from independent inspections and identify top new-build defects.",
+                              "points": [
+                                    "Why municipal code inspections do not replace an independent home inspection (spot-checks vs. full-system walkthrough).",
+                                    "Top Colorado Springs new-build misses: disconnected bath exhaust ducts, missing attic insulation, reversed outlet polarity, negative grading, and rushed roof flashing.",
+                                    "Pre-drywall, final walkthrough, and 11-month builder warranty inspection timing."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/garage_firewall.jpg",
+                                          "caption": "Compromised garage fire separation drywall"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: Spotting Flipped Home Red Flags",
+                  "notes": "Module 2 (10 min): Spot cosmetic flip shortcuts and hidden safety defects behind freshly remodeled finishes.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 10 Minutes",
+                              "title": "Spotting Flipped Home Red Flags",
+                              "subtitle": "Spot cosmetic flip shortcuts and hidden safety defects behind freshly remodeled finishes.",
+                              "points": [
+                                    "Looking past quartz counters and gray LVP: unpermitted basement finishes, missing egress windows, and covered-up moisture stains.",
+                                    "Classic flip shortcuts: bootleg grounds, mismatched/double-tapped breakers, missing garage-to-house fire separation, and S-trap plumbing.",
+                                    "Aging mechanicals (20-year-old furnace or roof) painted over or left untouched behind a cosmetic remodel."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course1/reverse_polarity.jpg",
+                                          "caption": "Outlet tester catching reversed polarity"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: Verifying Permit Records & Builder Warranties",
+                  "notes": "Module 3 (10 min): Verify municipal permit records and explain the transaction risks of unpermitted remodel work.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 10 Minutes",
+                              "title": "Verifying Permit Records & Builder Warranties",
+                              "subtitle": "Verify municipal permit records and explain the transaction risks of unpermitted remodel work.",
+                              "points": [
+                                    "How to check Pikes Peak Regional Building Department (PPRBD) permit history by address before writing or objecting.",
+                                    "What triggers a permit in Colorado Springs: basement finishes, electrical panels, water heaters, HVAC swaps, decks, and structural wall removals.",
+                                    "Understanding open/expired permits and how they affect appraisals, insurance, and future resale."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/seam_bulge.jpg",
+                                          "caption": "Subtle drywall seam moisture bulge behind fresh paint"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: Unpermitted Work Disclosures & Contract Strategy",
+                  "notes": "Module 4 (8 min): Apply Colorado disclosure rules and contract protections to new-build and flipped-home transactions.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 8 Minutes",
+                              "title": "Unpermitted Work Disclosures & Contract Strategy",
+                              "subtitle": "Apply Colorado disclosure rules and contract protections to new-build and flipped-home transactions.",
+                              "points": [
+                                    "Adverse material fact disclosure duties (C.R.S. \u00a7\u00a7 12-10-404/405) for known unpermitted work or prior flip defects.",
+                                    "Handling investor-seller 'no knowledge / exempt' Seller's Property Disclosures carefully.",
+                                    "Writing enforceable Inspection Objections for retroactive permits, licensed trade sign-offs, or builder punch-list completion."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Municipal vs. Private Inspection (Module 1)",
+                  "body": "A builder's sales rep tells your buyer, 'The city already inspected everything, so you do not need an independent inspection.' What is the best response?",
+                  "options": {
+                        "A": "Agree and waive inspection",
+                        "B": "Explain that municipal inspections check minimum code milestones briefly, whereas an independent inspection evaluates finished systems, grading, attics, and workmanship",
+                        "C": "Only inspect the roof",
+                        "D": "Wait 5 years."
+                  },
+                  "correct": "B",
+                  "explanation": "Municipal inspectors spend minutes verifying code milestones, not running every appliance, crawling every attic truss, or checking every outlet and grading slope."
+            },
+            {
+                  "q": 2,
+                  "title": "2. Flip Home Electrical Shortcut (Module 2)",
+                  "body": "A freshly flipped 1962 home has brand-new 3-prong outlets everywhere, but an inspector finds bootleg grounds and an old FPE panel behind a fresh coat of basement paint. What happened?",
+                  "options": {
+                        "A": "Full code rewire",
+                        "B": "Cosmetic flip shortcut creating shock and insurance hazards",
+                        "C": "Required on 1960s homes",
+                        "D": "Normal upgrade."
+                  },
+                  "correct": "B",
+                  "explanation": "Flippers frequently swap 2-prong outlets for 3-prong receptacles using bootleg jumpers instead of properly grounding or installing labeled GFCI protection."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Missing Garage Fire Separation (Module 2)",
+                  "body": "In a renovated flip, a seller installed a standard hollow-core interior door and a plastic pet door between the attached garage and the kitchen. Why is this flagged?",
+                  "options": {
+                        "A": "Drafty only",
+                        "B": "Compromises the required fire-rated separation barrier between garage and living space",
+                        "C": "Cosmetic trim issue",
+                        "D": "Only matters in condos."
+                  },
+                  "correct": "B",
+                  "explanation": "Doors between an attached garage and living space must be solid wood/steel fire-rated assemblies (typically 20-minute rated) without unrated pet doors or unsealed drywall holes."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Permit Verification (Module 3)",
+                  "body": "A flipped home advertises a 'brand new finished basement with 2 bedrooms and a full bath,' but Pikes Peak Regional Building shows zero permits pulled. What is the biggest risk?",
+                  "options": {
+                        "A": "None if the paint looks nice",
+                        "B": "Uninspected framing, electrical, plumbing, and egress safety hazards plus potential appraisal, insurance, or resale liability",
+                        "C": "Lower property taxes only",
+                        "D": "Only an issue for pools."
+                  },
+                  "correct": "B",
+                  "explanation": "Unpermitted basement finishes often hide missing bedroom egress windows, improper wiring, and unvented plumbing, creating major safety and resale risks."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Investor-Seller Disclosures (Module 4)",
+                  "body": "An investor who flipped a home never lived in it and leaves the Seller's Property Disclosure mostly blank. Does that excuse disclosing a known active sewer leak found by a prior terminated buyer?",
+                  "options": {
+                        "A": "Yes, because the investor never lived there",
+                        "B": "No; actual knowledge of an adverse material fact must still be disclosed under C.R.S. \u00a7\u00a7 12-10-404/405",
+                        "C": "Only if the buyer asks",
+                        "D": "Only on owner-occupied homes."
+                  },
+                  "correct": "B",
+                  "explanation": "Non-occupancy never excuses concealing known adverse material facts. Any actual knowledge of defects must be disclosed to prospective buyers."
+            },
+            {
+                  "q": 6,
+                  "title": "6. 11-Month Warranty Timing (Module 1 & 4)",
+                  "body": "Why should brokers remind new-construction buyers to schedule an independent inspection around Month 10 or 11 after closing?",
+                  "options": {
+                        "A": "To refinance",
+                        "B": "To document grading settlement, roof/flashing defects, and mechanical issues in writing before the standard 1-year builder workmanship warranty expires",
+                        "C": "Required by DORA",
+                        "D": "To appeal property taxes."
+                  },
+                  "correct": "B",
+                  "explanation": "An 11-month inspection catches seasonal freeze-thaw, grading settlement, and attic/roof misses while the builder is still contractually obligated to fix them."
+            }
+      ]
+},
+{
+      "slug": "complete-walkthrough",
+      "title": "The Complete Home Inspection Walkthrough: Major Systems From Roof to Foundation",
+      "shortTitle": "Complete Home Inspection Walkthrough (2.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 2.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 100 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "The Complete Home Inspection Walkthrough: Major Systems From Roof to Foundation",
+                              "subtitle": "2.0 Elective CE Credit Hours | 100 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This comprehensive 2-hour in-person elective gives Colorado real estate brokers an end-to-end systems boot camp from roof ridge to foundation footing. Brokers learn to recognize the highest-impact Colorado Springs defects across roofing, exterior drainage, expansive clay foundations, electrical panels, legacy plumbing, HVAC safety, and hidden moisture.",
+                                    "Upon completing this 2-hour course, Colorado real estate brokers will be able to spot major safety, structural, moisture, and insurability defects across all primary residential systems and apply Colorado disclosure laws and licensed-trade Inspection Objection strategies to protect consumers."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/hail_roof_vent.jpg",
+                                          "caption": "Front Range hail damage on shingles and metal vent"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: Roof Coverings, Flashings & Exterior Drainage",
+                  "notes": "Module 1 (20 min): Identify high-risk roof, flashing, and drainage defects and explain their impact on leaks and insurability.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 20 Minutes",
+                              "title": "Roof Coverings, Flashings & Exterior Drainage",
+                              "subtitle": "Identify high-risk roof, flashing, and drainage defects and explain their impact on leaks and insurability.",
+                              "points": [
+                                    "Front Range hail bruising, wind damage, aging shingles, and Colorado insurer roof-age underwriting.",
+                                    "Critical leak points: dead valleys, surface-caulked masonry flashing, pipe boots, and clogged gutters.",
+                                    "Negative grading and short downspouts feeding water into Colorado Springs expansive clay soils (IRC R401.3)."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/hail_roof_vent.jpg",
+                                          "caption": "Front Range hail damage on shingles and metal vent"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: Foundations, Expansive Clay & Structural Red Flags",
+                  "notes": "Module 2 (20 min): Distinguish routine concrete shrinkage from structural movement requiring independent engineering evaluation.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 20 Minutes",
+                              "title": "Foundations, Expansive Clay & Structural Red Flags",
+                              "subtitle": "Distinguish routine concrete shrinkage from structural movement requiring independent engineering evaluation.",
+                              "points": [
+                                    "How Front Range bentonite clay soils cause differential settlement and slab heave.",
+                                    "Hairline shrinkage cracks versus horizontal bowing, stair-step masonry cracks, and interior sticking doors.",
+                                    "Crawlspace moisture, efflorescence, floating basement walls, and when to call a Colorado-licensed PE."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/foundation_crack.jpg",
+                                          "caption": "Horizontal basement foundation cracking"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: High-Risk Electrical & Plumbing Systems",
+                  "notes": "Module 3 (20 min): Recognize major electrical and plumbing safety or insurability defects during showings and inspections.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 20 Minutes",
+                              "title": "High-Risk Electrical & Plumbing Systems",
+                              "subtitle": "Recognize major electrical and plumbing safety or insurability defects during showings and inspections.",
+                              "points": [
+                                    "Uninsurable electrical panels (FPE Stab-Lok, Zinsco, Pushmatic, fuse boxes), double-taps, aluminum wiring, and bootleg grounds.",
+                                    "Legacy plumbing supply (polybutylene, galvanized), high water pressure (PRVs), and water heater safety (T&P valves, flues).",
+                                    "Why sewer scopes protect buyers in mature Colorado Springs neighborhoods."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course1/fpe_closed.jpg",
+                                          "caption": "Obsolete Federal Pacific Stab-Lok panel"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: HVAC Safety, Attic Ventilation & Hidden Moisture",
+                  "notes": "Module 4 (15 min): Connect HVAC safety, attic ventilation, and subtle moisture clues to root-cause repairs.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 15 Minutes",
+                              "title": "HVAC Safety, Attic Ventilation & Hidden Moisture",
+                              "subtitle": "Connect HVAC safety, attic ventilation, and subtle moisture clues to root-cause repairs.",
+                              "points": [
+                                    "Furnace/AC lifespans, winter AC testing limits, cracked heat exchangers, and Colorado CO alarm rules (C.R.S. \u00a7 38-45-104).",
+                                    "Attic condensation from unvented bath/dryer fans and blocked soffit intake vents.",
+                                    "The 'Spot, Scan, Confirm, Trace' moisture workflow (subtle drywall seam bulges -> thermal scan -> moisture meter -> leak source)."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/furnace_rust.jpg",
+                                          "caption": "Rusted furnace heat exchanger"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 5,
+                  "shortLabel": "Mod 5",
+                  "title": "Module 5: Colorado Disclosures, Permits & Source-Driven Objections",
+                  "notes": "Module 5 (10 min): Apply Colorado disclosure statutes and draft enforceable, licensed-trade Inspection Objections across all major systems.",
+                  "slides": [
+                        {
+                              "kicker": "Module 5 | 10 Minutes",
+                              "title": "Colorado Disclosures, Permits & Source-Driven Objections",
+                              "subtitle": "Apply Colorado disclosure statutes and draft enforceable, licensed-trade Inspection Objections across all major systems.",
+                              "points": [
+                                    "Adverse material fact disclosures (C.R.S. \u00a7\u00a7 12-10-404/405), terminated-deal reports, and Colorado radon disclosures.",
+                                    "Verifying Pikes Peak Regional Building permit history on major system replacements and basement finishes.",
+                                    "Matching traced defects to the right licensed trade (electrician, plumber, roofer, HVAC, PE) with paid invoices and permit sign-off."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/case_smoke_thermal.jpg",
+                                          "caption": "53 F thermal anomaly traced to toilet waste leak"
+                                    }
+                              ]
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Roof & Underwriting (Module 1)",
+                  "body": "A 16-year-old roof has dented vents and granule loss. What should the buyer check before the Inspection Objection deadline?",
+                  "options": {
+                        "A": "Paint color",
+                        "B": "Homeowner insurance bindability and roof-age/ACV rules",
+                        "C": "Attic carpet",
+                        "D": "Fence height."
+                  },
+                  "correct": "B",
+                  "explanation": "Checking carrier underwriting guidelines early prevents post-closing policy cancellations."
+            },
+            {
+                  "q": 2,
+                  "title": "2. Surface Drainage (Module 1)",
+                  "body": "How far should residential downspout extensions generally discharge roof runoff away from a Colorado Springs foundation?",
+                  "options": {
+                        "A": "6 inches",
+                        "B": "1 foot",
+                        "C": "5 to 6 feet clear of the foundation perimeter",
+                        "D": "Directly into window wells."
+                  },
+                  "correct": "C",
+                  "explanation": "Diverting roof runoff 5 to 6 feet away protects expansive clay soils around foundation walls."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Structural Cracks (Module 2)",
+                  "body": "Which foundation crack warrants an immediate Colorado-licensed structural engineer (PE) evaluation?",
+                  "options": {
+                        "A": "Hairline vertical shrinkage crack",
+                        "B": "Horizontal basement wall crack with inward bowing",
+                        "C": "Hairline driveway expansion joint",
+                        "D": "Drywall nail pop."
+                  },
+                  "correct": "B",
+                  "explanation": "Horizontal bowing signals lateral soil pressure and requires independent engineering analysis."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Obsolete Panels (Module 3)",
+                  "body": "Why do Colorado insurers routinely decline homes with Federal Pacific Stab-Lok or Zinsco panels?",
+                  "options": {
+                        "A": "High electric bills",
+                        "B": "Documented failure-to-trip and bus-bar overheating fire risks",
+                        "C": "Too many outlets",
+                        "D": "Missing smart meters."
+                  },
+                  "correct": "B",
+                  "explanation": "FPE and Zinsco panels carry documented fire hazards and trigger underwriting refusals even when lights work."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Legacy Plumbing (Module 3)",
+                  "body": "Gray flexible supply lines stamped 'PB2110' in a 1990 home indicate what material?",
+                  "options": {
+                        "A": "Modern PEX",
+                        "B": "Copper",
+                        "C": "Polybutylene piping with elevated failure and insurance risk",
+                        "D": "Galvanized iron."
+                  },
+                  "correct": "C",
+                  "explanation": "Polybutylene supply piping degrades over time and frequently raises insurance underwriting issues."
+            },
+            {
+                  "q": 6,
+                  "title": "6. Sewer Scopes (Module 3)",
+                  "body": "Why is a sewer scope strongly recommended in a 1965 Colorado Springs neighborhood even when interior drains run clear?",
+                  "options": {
+                        "A": "Required by city law",
+                        "B": "Clay or cast iron laterals can have severe tree root intrusion or offsets invisible to a standard visual inspection",
+                        "C": "Only for new builds",
+                        "D": "To check water pressure."
+                  },
+                  "correct": "B",
+                  "explanation": "A camera scope is the only way to verify underground sewer lateral condition before closing."
+            },
+            {
+                  "q": 7,
+                  "title": "7. Winter AC Testing (Module 4)",
+                  "body": "Why will a home inspector decline to run central AC when it is 35 F outdoors?",
+                  "options": {
+                        "A": "Saves electricity",
+                        "B": "Risk of liquid refrigerant slugging and permanent compressor damage",
+                        "C": "Thermostat locks out",
+                        "D": "Violates DORA rules."
+                  },
+                  "correct": "B",
+                  "explanation": "Operating standard AC below 60-65 F risks damaging the compressor."
+            },
+            {
+                  "q": 8,
+                  "title": "8. Colorado CO Alarms (Module 4)",
+                  "body": "Under C.R.S. \u00a7 38-45-104, where must CO alarms be placed when selling a home with a gas furnace or attached garage?",
+                  "options": {
+                        "A": "Garage only",
+                        "B": "Within 15 feet of each sleeping room entrance",
+                        "C": "Attic only",
+                        "D": "Front porch."
+                  },
+                  "correct": "B",
+                  "explanation": "Colorado statute requires operational CO alarms within 15 feet of sleeping room entrances."
+            },
+            {
+                  "q": 9,
+                  "title": "9. Moisture Workflow (Module 4)",
+                  "body": "A thermal image shows a cold blue patch on a wall, but pinless and pin moisture meters read dry. What is the likely cause?",
+                  "options": {
+                        "A": "Active leak",
+                        "B": "Missing batt insulation or thermal bridging",
+                        "C": "Broken pipe",
+                        "D": "Bad camera."
+                  },
+                  "correct": "B",
+                  "explanation": "Thermal cameras detect temperature differences, not water directly; moisture meters confirm wet vs. dry."
+            },
+            {
+                  "q": 10,
+                  "title": "10. Colorado Disclosures & Objections (Module 5)",
+                  "body": "Which Inspection Objection best protects a buyer when multiple electrical and plumbing defects are found?",
+                  "options": {
+                        "A": "'Seller to fix issues'",
+                        "B": "'Seller to have Colorado-licensed contractors evaluate and repair cited defects, pull required permits, and provide paid invoices and permit sign-off prior to closing'",
+                        "C": "'Seller to hire handyman'",
+                        "D": "'Seller to paint over stains.'"
+                  },
+                  "correct": "B",
+                  "explanation": "Naming licensed trades, required permits, and paid documentation keeps objections clear and enforceable."
+            }
+      ]
+},
+{
+      "slug": "colorado-deal-killers",
+      "title": "Colorado Springs Deal-Killers: Reading Inspection Reports, Permits, and Objections Like a Pro",
+      "shortTitle": "Colorado Springs Deal-Killers & Objections (2.0 CE)",
+      "subjectArea": "Real Estate Construction",
+      "ceCredits": 2.0,
+      "modules": [
+            {
+                  "index": 0,
+                  "shortLabel": "Intro",
+                  "title": "Course Overview & Roadmap",
+                  "notes": "Welcome attendees (3 min non-instructional intro per Rule 4.4.A.4). Verify Rule 4.7.E sign-in, confirm 100 qualifying instructional minutes, and state zero promotional content per Rule 4.4.B.2.g.",
+                  "slides": [
+                        {
+                              "kicker": "Course Overview",
+                              "title": "Colorado Springs Deal-Killers: Reading Inspection Reports, Permits, and Objections Like a Pro",
+                              "subtitle": "2.0 Elective CE Credit Hours | 100 Instructional Minutes | Real Estate Construction",
+                              "points": [
+                                    "This practical 2-hour in-person elective trains Colorado real estate brokers to read residential inspection reports strategically, separate true safety, structural, and insurability deal-killers from routine maintenance, verify Pikes Peak Regional Building permit records, and turn technical findings into calm, enforceable Inspection Objections.",
+                                    "Upon completing this 2-hour course, Colorado real estate brokers will be able to triage residential inspection reports accurately, verify municipal permit compliance, navigate terminated-deal disclosure traps under Colorado law, and draft clear, enforceable, trade-specific Inspection Objections."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course1/open_panel_milam.jpg",
+                                          "caption": "Residential electrical panel evaluation"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 1,
+                  "shortLabel": "Mod 1",
+                  "title": "Module 1: Triaging Inspection Reports Without Panicking Clients",
+                  "notes": "Module 1 (20 min): Triage residential inspection reports accurately and guide clients calmly from findings to priorities.",
+                  "slides": [
+                        {
+                              "kicker": "Module 1 | 20 Minutes",
+                              "title": "Triaging Inspection Reports Without Panicking Clients",
+                              "subtitle": "Triage residential inspection reports accurately and guide clients calmly from findings to priorities.",
+                              "points": [
+                                    "The 4-tier triage framework: Life Safety, Insurability/Lender Blockers, Major Capital/Structural, and Routine Maintenance.",
+                                    "How to set buyer expectations before the report lands so a 50-page report does not unnecessarily kill a solid home.",
+                                    "Reading ASHI Standards of Practice limitations (visual, non-invasive scope, concealed areas, seasonal limits)."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course1/open_panel_milam.jpg",
+                                          "caption": "Residential electrical panel evaluation"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 2,
+                  "shortLabel": "Mod 2",
+                  "title": "Module 2: Decoding High-Stakes Technical Narratives",
+                  "notes": "Module 2 (20 min): Interpret technical inspection narratives across major systems and identify when specialist follow-up is critical.",
+                  "slides": [
+                        {
+                              "kicker": "Module 2 | 20 Minutes",
+                              "title": "Decoding High-Stakes Technical Narratives",
+                              "subtitle": "Interpret technical inspection narratives across major systems and identify when specialist follow-up is critical.",
+                              "points": [
+                                    "Reading between the lines on roof/flashing, expansive clay foundation, obsolete panel, polybutylene, HVAC, and thermal/moisture narratives.",
+                                    "Recognizing when 'further evaluation by a qualified specialist' is urgent versus routine monitoring.",
+                                    "Spotting symptom-only descriptions versus traced root-cause findings."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/course2/case_smoke_thermal.jpg",
+                                          "caption": "Thermal scan confirming hidden ceiling leak"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 3,
+                  "shortLabel": "Mod 3",
+                  "title": "Module 3: Unpermitted Work, Flips & Municipal Permit Records",
+                  "notes": "Module 3 (20 min): Verify municipal permit history and advise clients on transaction risks associated with unpermitted work.",
+                  "slides": [
+                        {
+                              "kicker": "Module 3 | 20 Minutes",
+                              "title": "Unpermitted Work, Flips & Municipal Permit Records",
+                              "subtitle": "Verify municipal permit history and advise clients on transaction risks associated with unpermitted work.",
+                              "points": [
+                                    "Using Pikes Peak Regional Building Department (PPRBD) lookup tools to verify permits on roofs, panels, water heaters, HVAC, decks, and basement finishes.",
+                                    "Red flags of unpermitted flips: open/expired permits, missing egress, DIY wiring, and covered-up moisture.",
+                                    "Negotiating retroactive permits, lender/appraisal impacts, and buyer risk disclosures."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/sewer_roots.jpg",
+                                          "caption": "Sewer lateral root intrusion"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 4,
+                  "shortLabel": "Mod 4",
+                  "title": "Module 4: Colorado Disclosure Statutes & Terminated-Deal Traps",
+                  "notes": "Module 4 (15 min): Apply Colorado adverse material fact disclosure statutes accurately in active and relisted transactions.",
+                  "slides": [
+                        {
+                              "kicker": "Module 4 | 15 Minutes",
+                              "title": "Colorado Disclosure Statutes & Terminated-Deal Traps",
+                              "subtitle": "Apply Colorado adverse material fact disclosure statutes accurately in active and relisted transactions.",
+                              "points": [
+                                    "C.R.S. \u00a7\u00a7 12-10-404 and 12-10-405: actual knowledge of adverse material facts when Buyer #1 terminates and emails the report.",
+                                    "Updating the Seller's Property Disclosure accurately before relisting versus dangerous 'head-in-the-sand' myths.",
+                                    "Brokerage scope guardrails: avoiding mold, legal, structural, or electrical diagnoses while documenting facts clearly."
+                              ],
+                              "photos": [
+                                    {
+                                          "src": "./ce-assets/shared/garage_firewall.jpg",
+                                          "caption": "Unpermitted/compromised garage fire separation"
+                                    }
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "index": 5,
+                  "shortLabel": "Mod 5",
+                  "title": "Module 5: Live Workshop  -  Rewriting Weak Objections Into Enforceable Language",
+                  "notes": "Module 5 (15 min): Draft enforceable, trade-specific Inspection Objections and select strategically between repairs and credits.",
+                  "slides": [
+                        {
+                              "kicker": "Module 5 | 15 Minutes",
+                              "title": "Live Workshop  -  Rewriting Weak Objections Into Enforceable Language",
+                              "subtitle": "Draft enforceable, trade-specific Inspection Objections and select strategically between repairs and credits.",
+                              "points": [
+                                    "Instructor-led small-group workshop rewriting 4 common vague objections (electrical, moisture/roof, plumbing/sewer, structural).",
+                                    "The 4-part enforceable formula: Named Licensed Trade + Root-Cause Repair + Damaged Material Restoration + Paid Invoices/Permit Sign-Off.",
+                                    "When to ask for repairs versus seller credits (insurability/lender blockers vs. buyer-controlled post-closing fixes)."
+                              ],
+                              "photos": []
+                        }
+                  ]
+            }
+      ],
+      "trivia": [
+            {
+                  "q": 1,
+                  "title": "1. Report Triage (Module 1)",
+                  "body": "An inspection report lists 35 items, including a Federal Pacific panel, an active shower leak, and 28 minor caulk/paint/door-stop items. What is the best buyer strategy?",
+                  "options": {
+                        "A": "Demand all 35 items be fixed",
+                        "B": "Focus the Inspection Objection on safety, insurability, and active moisture items while treating minor maintenance realistically",
+                        "C": "Terminate immediately",
+                        "D": "Ignore the panel."
+                  },
+                  "correct": "B",
+                  "explanation": "Prioritizing safety, insurability, and active water defects keeps negotiations constructive and protects the buyer on items that actually matter."
+            },
+            {
+                  "q": 2,
+                  "title": "2. Visual Scope Limits (Module 1)",
+                  "body": "Why does an ASHI-compliant inspection report note 'snow-covered roof not inspected' or 'AC not tested due to 30 F temperature'?",
+                  "options": {
+                        "A": "Inspector laziness",
+                        "B": "Standards of Practice prohibit unsafe roof walking or damaging equipment; brokers should plan follow-up verification or warranty protection",
+                        "C": "Roofs never leak in snow",
+                        "D": "Code forbids winter inspections."
+                  },
+                  "correct": "B",
+                  "explanation": "Recognizing scope limitations helps brokers protect clients with targeted follow-up checks or warranties rather than assuming 'not inspected' means defect-free."
+            },
+            {
+                  "q": 3,
+                  "title": "3. Specialist Referrals (Module 2)",
+                  "body": "An inspection flags horizontal basement wall bowing and recommends a licensed structural engineer. Who should the objection specify?",
+                  "options": {
+                        "A": "Handyman",
+                        "B": "Independent Colorado-licensed structural engineer (PE)",
+                        "C": "Painter",
+                        "D": "Appraiser."
+                  },
+                  "correct": "B",
+                  "explanation": "An independent Colorado PE provides an objective structural diagnosis and stamped repair scope."
+            },
+            {
+                  "q": 4,
+                  "title": "4. Permit Records (Module 3)",
+                  "body": "A listing advertises a new electrical panel and finished basement, but PPRBD shows no permits. What is the broker's smartest next step?",
+                  "options": {
+                        "A": "Assume permits were lost",
+                        "B": "Flag the missing permit record for the client, request permit documentation from the seller, and recommend licensed evaluation or retroactive permitting",
+                        "C": "Ignore it",
+                        "D": "Call the buyer's lender to waive permits."
+                  },
+                  "correct": "B",
+                  "explanation": "Verifying permit records early prevents appraisal, underwriting, and safety surprises before closing."
+            },
+            {
+                  "q": 5,
+                  "title": "5. Terminated-Deal Report Trap (Module 4)",
+                  "body": "Buyer #1 terminates after an inspection finds scorched panel wiring and an active roof leak, and emails the full report to the listing broker. Before relisting, what must happen?",
+                  "options": {
+                        "A": "Delete the email",
+                        "B": "Disclose known unaddressed adverse material facts (C.R.S. \u00a7\u00a7 12-10-404/405) or complete documented licensed repairs",
+                        "C": "Wait for Buyer #2's inspector",
+                        "D": "Only tell Buyer #2 verbally at closing."
+                  },
+                  "correct": "B",
+                  "explanation": "Once a broker has actual knowledge of an adverse material fact, Colorado law requires disclosure unless the defect is properly remediated."
+            },
+            {
+                  "q": 6,
+                  "title": "6. Brokerage Scope (Module 4)",
+                  "body": "A buyer asks if dark spots in a crawlspace are 'toxic Stachybotrys mold.' What is the compliant broker response?",
+                  "options": {
+                        "A": "'Yes, definitely toxic mold'",
+                        "B": "'No, just harmless dirt'",
+                        "C": "'I am not an environmental specialist; let us rely on qualified moisture/remediation evaluation and focus on stopping the moisture source'",
+                        "D": "Spray bleach on it."
+                  },
+                  "correct": "C",
+                  "explanation": "Staying within brokerage scope protects both the client and the broker's license."
+            },
+            {
+                  "q": 7,
+                  "title": "7. Repair vs. Credit Strategy (Module 5)",
+                  "body": "When is a seller repair before closing usually BETTER than a buyer closing credit?",
+                  "options": {
+                        "A": "Choosing carpet colors",
+                        "B": "When the defect blocks homeowner insurance binding or lender underwriting (such as an uninsurable panel or active roof leak)",
+                        "C": "Painting bedrooms",
+                        "D": "Replacing cabinet knobs."
+                  },
+                  "correct": "B",
+                  "explanation": "Insurability and lender-required safety items generally must be resolved before closing so the loan and policy can bind."
+            },
+            {
+                  "q": 8,
+                  "title": "8. Enforceable Objection Formula (Module 5)",
+                  "body": "Which element is most often missing from weak Inspection Objections that leads to post-closing disputes?",
+                  "options": {
+                        "A": "Property address",
+                        "B": "Naming the appropriate licensed trade, requiring root-cause repair plus permits, and requiring paid invoices before closing",
+                        "C": "Closing date",
+                        "D": "Buyer's phone number."
+                  },
+                  "correct": "B",
+                  "explanation": "Specific licensed-trade, permit, and paid-invoice requirements prevent cheap handyman cover-ups."
+            }
+      ]
+}
     ];
 
 
@@ -1817,18 +3584,941 @@
       }
     ];
 
+    const CHEAT_SHEETS_EXTRA = {
+    "shifting-ground": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "50 qualifying instructional minutes (1.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: Front Range Ex",
+            "items": [
+                {
+                    "code": "Module 1: Front Range Expansive Clay Soils & Drainage",
+                    "rule": "Explain how Colorado Springs expansive soils and surface water management directly affect foundation stability."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Why Colorado Springs bentonite clay soils swell dramatically when wet and shrink when dry."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "How negative grading, short downspouts, and irrigation near foundations trigger differential movement."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "IRC R401.3 drainage benchmarks (6-inch fall in first 10 feet; downspouts discharged 5-6 feet away)."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: Reading Founda",
+            "items": [
+                {
+                    "code": "Module 2: Reading Foundation Cracks & Movement Patterns",
+                    "rule": "Distinguish routine concrete shrinkage from structural movement patterns requiring specialist evaluation."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Common vertical hairline shrinkage cracks in poured concrete versus active structural cracking."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "High-risk patterns: horizontal wall bowing, stair-step masonry cracks, differential displacement, and slab heave."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Spotting prior epoxy injections, carbon fiber straps, piers, or patched basement drywall."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: Interior Showi",
+            "items": [
+                {
+                    "code": "Module 3: Interior Showing Clues & Engineer Referrals",
+                    "rule": "Recognize interior indicators of foundation movement and distinguish independent engineer evaluation from contractor bids."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Subtle interior clues brokers spot on showings: sticking doors, diagonal cracks over door/window frames, sloping floors, and drywall seam separation."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Crawlspace and basement checks: teleposts, moisture/efflorescence, and floating partition walls."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Why licensed Colorado structural engineers (PE) evaluate cause while foundation contractors bid repairs."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: Colorado Discl",
+            "items": [
+                {
+                    "code": "Module 4: Colorado Disclosures & Structural Objections",
+                    "rule": "Apply Colorado disclosure statutes and write clear Inspection Objections when structural concerns arise."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Adverse material fact disclosure duties (C.R.S. \u00a7\u00a7 12-10-404/405) for known movement, prior repairs, or engineer reports."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Seller's Property Disclosure accuracy and obtaining transferable structural warranties or permits."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Drafting enforceable Inspection Objections requesting licensed Colorado PE evaluation and permitted drainage or structural corrections."
+                }
+            ]
+        }
+    ],
+    "invisible-gas": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "Colorado Radon Disclosure (SB23-206) & EPA 4.0 pCi/L",
+                    "rule": "Colorado requires statutory radon disclosures in residential sales/leases. EPA action level is 4.0 pCi/L. Measurement and mitigation pros must hold active Colorado DORA radon licenses."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "50 qualifying instructional minutes (1.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: Why Colorado I",
+            "items": [
+                {
+                    "code": "Module 1: Why Colorado Is High-Risk for Radon",
+                    "rule": "Explain how radon enters Colorado homes and why testing is necessary regardless of home age or neighborhood."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "What radon is (naturally occurring radioactive soil gas from uranium decay) and why El Paso County sits in EPA Zone 1."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "How stack effect and negative pressure draw soil gas through slab cracks, sumps, and crawlspaces."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "EPA action level (4.0 pCi/L) and why neighboring homes can have completely different readings."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: Licensed Testi",
+            "items": [
+                {
+                    "code": "Module 2: Licensed Testing Rules & Closed-House Protocols",
+                    "rule": "Guide buyers and sellers through compliant 48-hour testing protocols and recognize invalid or tampered test conditions."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Colorado DORA licensing requirements for radon measurement professionals and mitigation contractors."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "48-hour closed-house protocol (12-hour pre-conditioning, windows/doors closed, HVAC normal operation)."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Continuous radon monitors (CRM) versus charcoal kits, tamper-detection logs, and weather/ventilation interference."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: Inspecting Rad",
+            "items": [
+                {
+                    "code": "Module 3: Inspecting Radon Mitigation Systems",
+                    "rule": "Identify key components of a residential radon mitigation system and spot common installation defects during showings."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Active soil depressurization basics: sealed sump lids, suction point, PVC vent stack, and exterior/attic fan."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Reading the U-tube manometer (checking vacuum pressure, not radon concentration) and system alarms."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Common defects: fans installed inside living/basement spaces, low discharge near windows, and unactivated passive rough-ins."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: Colorado Radon",
+            "items": [
+                {
+                    "code": "Module 4: Colorado Radon Disclosures & Objection Strategy",
+                    "rule": "Apply Colorado radon disclosure laws and write clear, enforceable mitigation Inspection Objections."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Colorado statutory radon disclosure duties (C.R.S. \u00a7\u00a7 12-10-404/405 and SB23-206 buyer/tenant disclosure framework)."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Handling elevated readings (>= 4.0 pCi/L) without panicking clients or derailing closing timelines."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Writing enforceable Inspection Objections specifying a Colorado DORA-licensed mitigator and post-mitigation retest below 4.0 pCi/L."
+                }
+            ]
+        }
+    ],
+    "hail-wind-roofs": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "50 qualifying instructional minutes (1.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: Front Range We",
+            "items": [
+                {
+                    "code": "Module 1: Front Range Weather & Shingle Aging",
+                    "rule": "Recognize visible signs of Front Range hail, wind, and age-related roof wear from the ground."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "High-altitude UV degradation, thermal cycling, wind uplift, and Colorado hail bruising."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Ground-level clues brokers can spot: missing tabs, curled edges, heavy granules in downspouts, and dented soft metals (vents/gutters)."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "3-tab vs. architectural dimensional shingles vs. Class 4 impact-resistant coverings."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: High-Risk Flas",
+            "items": [
+                {
+                    "code": "Module 2: High-Risk Flashing & Penetration Failure Points",
+                    "rule": "Identify critical roof flashing and penetration defects that cause water intrusion even on newer shingles."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Where roofs actually leak: dead valleys, chimney step/counter-flashing, skylight aprons, and cracked rubber pipe boots."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Surface-caulked flashing against brick or stucco versus properly cut masonry reglet joints."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Improper multiple roof layers, exposed nail heads, and gutter/drip-edge installation flaws."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: Colorado Roof ",
+            "items": [
+                {
+                    "code": "Module 3: Colorado Roof Insurance Underwriting & Claims",
+                    "rule": "Anticipate Colorado homeowner insurance underwriting barriers tied to roof age, condition, and prior claims."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Why Colorado carriers scrutinize roofs over 10 to 15 years old and issue ACV (Actual Cash Value) vs. RCV policies."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Post-closing drone inspections by insurers and unexpected 30-day cancellation notices."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Checking homeowner insurance bindability early and verifying Pikes Peak Regional Building roof permits."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: Roof Disclosur",
+            "items": [
+                {
+                    "code": "Module 4: Roof Disclosures & Qualified Roofer Objections",
+                    "rule": "Apply Colorado disclosure rules and draft realistic, enforceable roofing Inspection Objections."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Disclosing known leaks, hail damage, or open/unpaid insurance claims under C.R.S. \u00a7\u00a7 12-10-404 and 12-10-405."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Navigating seller hail claims during escrow without violating contract deadlines or insurance rules."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Writing enforceable Inspection Objections for qualified roofing evaluation, permitted replacement/repairs, and paid invoices."
+                }
+            ]
+        }
+    ],
+    "behind-the-walls": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "50 qualifying instructional minutes (1.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: Supply Piping ",
+            "items": [
+                {
+                    "code": "Module 1: Supply Piping Materials & Insurability",
+                    "rule": "Identify common residential supply piping materials and explain how legacy piping affects insurability and leak risk."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Visual identification of polybutylene (gray plastic, 1978-1995), galvanized steel, copper, CPVC, and PEX."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Why insurers flag polybutylene and end-of-life galvanized supply piping."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "High water pressure (failing PRVs above 80 psi) and missing/corroded main shutoff valves."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: Water Heater S",
+            "items": [
+                {
+                    "code": "Module 2: Water Heater Safety & Lifespan Red Flags",
+                    "rule": "Recognize water heater safety defects and end-of-life indicators in inspection reports."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Reading water heater age (10 to 12 year typical tank design life) and spotting top-fitting corrosion or pan leaks."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Critical safety items: missing/improper T&P relief discharge piping, back-drafting gas flues, and missing thermal expansion tanks."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Why Colorado Springs water heater replacements require plumbing permits and final inspection."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: Drain Lines & ",
+            "items": [
+                {
+                    "code": "Module 3: Drain Lines & Why Sewer Scopes Matter",
+                    "rule": "Explain underground sewer lateral risks and guide buyers on when sewer scopes are essential."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Under-sink P-trap/S-trap defects, slow drains, loose toilets, and hidden waste-line leaks."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Main sewer lateral risks in mature Colorado Springs neighborhoods: clay tile, Orangeburg, cast iron, root intrusion, and bellies."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Why standard home inspections cannot see underground sewer lines and when to recommend a sewer scope."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: Plumbing Discl",
+            "items": [
+                {
+                    "code": "Module 4: Plumbing Disclosures & Licensed Plumber Objections",
+                    "rule": "Apply Colorado disclosure statutes and write clear Inspection Objections for plumbing and sewer defects."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Disclosing known plumbing leaks, polybutylene piping, or prior sewer backups under C.R.S. \u00a7\u00a7 12-10-404 and 12-10-405."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Colorado licensed plumber and permit requirements (avoiding handyman water heater swaps)."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Drafting enforceable Inspection Objections covering licensed evaluation, permitted repair, and paid invoices."
+                }
+            ]
+        }
+    ],
+    "heat-cool-co": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "C.R.S. 38-45-104 (Colorado CO Alarm Law)",
+                    "rule": "Operational carbon monoxide alarms are required within 15 feet of the entrance to each sleeping room on residential sales with fuel-fired appliances, fireplaces, or attached garages."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "50 qualifying instructional minutes (1.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: HVAC Lifespans",
+            "items": [
+                {
+                    "code": "Module 1: HVAC Lifespans, Maintenance & AC Testing Limits",
+                    "rule": "Set realistic client expectations around HVAC age, winter AC testing limits, and routine servicing."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Typical Front Range service life: forced-air furnaces (15-20 yrs), AC condensers (12-15 yrs), boilers (20-30 yrs)."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Why inspectors cannot safely test central AC when outdoor temperatures drop below 60 to 65 F (compressor damage risk)."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Visual maintenance clues: dirty filter slots, corroded condensate lines, and unserviced blower compartments."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: Combustion Saf",
+            "items": [
+                {
+                    "code": "Module 2: Combustion Safety & Carbon Monoxide Hazards",
+                    "rule": "Recognize immediate combustion and carbon monoxide hazards in inspection reports and utility rooms."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Cracked heat exchangers, rollout soot marks, rusted/separated B-vent flues, and improper clearances to combustibles."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Combustion air starvation in tightly enclosed utility closets and back-drafting risks."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Unvented garage heaters and improper return-air openings pulling garage fumes into living areas."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: Condensate, Ai",
+            "items": [
+                {
+                    "code": "Module 3: Condensate, Airflow & Colorado CO Detector Laws",
+                    "rule": "Apply Colorado carbon monoxide alarm rules and recognize ductwork and condensate issues."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "High-efficiency furnace and AC condensate drain leaks, missing float switches, and attic air-handler pans."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Disconnected crawlspace/attic ducts, blocked returns, and uneven upstairs cooling in 2-story Colorado homes."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Colorado Carbon Monoxide Alarm Statute (C.R.S. \u00a7 38-45-104): required placement within 15 feet of sleeping rooms in sales of homes with fuel-fired appliances or attached garages."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: HVAC Disclosur",
+            "items": [
+                {
+                    "code": "Module 4: HVAC Disclosures & Licensed Specialist Objections",
+                    "rule": "Apply Colorado disclosure statutes and write enforceable HVAC Inspection Objections."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Disclosing known cracked heat exchangers, inoperable heating/cooling, or red-tagged units under C.R.S. \u00a7\u00a7 12-10-404/405."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Why winter closings need smart AC contingency or HVAC certification language."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Writing enforceable Inspection Objections requesting a Colorado-licensed HVAC contractor, clean-and-check/heat-exchanger inspection, permits, and paid invoices."
+                }
+            ]
+        }
+    ],
+    "new-build-flips": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "50 qualifying instructional minutes (1.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: Common New Con",
+            "items": [
+                {
+                    "code": "Module 1: Common New Construction Misses",
+                    "rule": "Explain why new-construction buyers benefit from independent inspections and identify top new-build defects."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Why municipal code inspections do not replace an independent home inspection (spot-checks vs. full-system walkthrough)."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Top Colorado Springs new-build misses: disconnected bath exhaust ducts, missing attic insulation, reversed outlet polarity, negative grading, and rushed roof flashing."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Pre-drywall, final walkthrough, and 11-month builder warranty inspection timing."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: Spotting Flipp",
+            "items": [
+                {
+                    "code": "Module 2: Spotting Flipped Home Red Flags",
+                    "rule": "Spot cosmetic flip shortcuts and hidden safety defects behind freshly remodeled finishes."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Looking past quartz counters and gray LVP: unpermitted basement finishes, missing egress windows, and covered-up moisture stains."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Classic flip shortcuts: bootleg grounds, mismatched/double-tapped breakers, missing garage-to-house fire separation, and S-trap plumbing."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Aging mechanicals (20-year-old furnace or roof) painted over or left untouched behind a cosmetic remodel."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: Verifying Perm",
+            "items": [
+                {
+                    "code": "Module 3: Verifying Permit Records & Builder Warranties",
+                    "rule": "Verify municipal permit records and explain the transaction risks of unpermitted remodel work."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "How to check Pikes Peak Regional Building Department (PPRBD) permit history by address before writing or objecting."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "What triggers a permit in Colorado Springs: basement finishes, electrical panels, water heaters, HVAC swaps, decks, and structural wall removals."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Understanding open/expired permits and how they affect appraisals, insurance, and future resale."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: Unpermitted Wo",
+            "items": [
+                {
+                    "code": "Module 4: Unpermitted Work Disclosures & Contract Strategy",
+                    "rule": "Apply Colorado disclosure rules and contract protections to new-build and flipped-home transactions."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Adverse material fact disclosure duties (C.R.S. \u00a7\u00a7 12-10-404/405) for known unpermitted work or prior flip defects."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Handling investor-seller 'no knowledge / exempt' Seller's Property Disclosures carefully."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Writing enforceable Inspection Objections for retroactive permits, licensed trade sign-offs, or builder punch-list completion."
+                }
+            ]
+        }
+    ],
+    "complete-walkthrough": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "100 qualifying instructional minutes (2.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: Roof Coverings",
+            "items": [
+                {
+                    "code": "Module 1: Roof Coverings, Flashings & Exterior Drainage",
+                    "rule": "Identify high-risk roof, flashing, and drainage defects and explain their impact on leaks and insurability."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Front Range hail bruising, wind damage, aging shingles, and Colorado insurer roof-age underwriting."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Critical leak points: dead valleys, surface-caulked masonry flashing, pipe boots, and clogged gutters."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Negative grading and short downspouts feeding water into Colorado Springs expansive clay soils (IRC R401.3)."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: Foundations, E",
+            "items": [
+                {
+                    "code": "Module 2: Foundations, Expansive Clay & Structural Red Flags",
+                    "rule": "Distinguish routine concrete shrinkage from structural movement requiring independent engineering evaluation."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "How Front Range bentonite clay soils cause differential settlement and slab heave."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Hairline shrinkage cracks versus horizontal bowing, stair-step masonry cracks, and interior sticking doors."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Crawlspace moisture, efflorescence, floating basement walls, and when to call a Colorado-licensed PE."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: High-Risk Elec",
+            "items": [
+                {
+                    "code": "Module 3: High-Risk Electrical & Plumbing Systems",
+                    "rule": "Recognize major electrical and plumbing safety or insurability defects during showings and inspections."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Uninsurable electrical panels (FPE Stab-Lok, Zinsco, Pushmatic, fuse boxes), double-taps, aluminum wiring, and bootleg grounds."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Legacy plumbing supply (polybutylene, galvanized), high water pressure (PRVs), and water heater safety (T&P valves, flues)."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Why sewer scopes protect buyers in mature Colorado Springs neighborhoods."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: HVAC Safety, A",
+            "items": [
+                {
+                    "code": "Module 4: HVAC Safety, Attic Ventilation & Hidden Moisture",
+                    "rule": "Connect HVAC safety, attic ventilation, and subtle moisture clues to root-cause repairs."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Furnace/AC lifespans, winter AC testing limits, cracked heat exchangers, and Colorado CO alarm rules (C.R.S. \u00a7 38-45-104)."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Attic condensation from unvented bath/dryer fans and blocked soffit intake vents."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "The 'Spot, Scan, Confirm, Trace' moisture workflow (subtle drywall seam bulges -> thermal scan -> moisture meter -> leak source)."
+                }
+            ]
+        },
+        {
+            "id": "mod5",
+            "label": "Mod 5: Colorado Discl",
+            "items": [
+                {
+                    "code": "Module 5: Colorado Disclosures, Permits & Source-Driven Objections",
+                    "rule": "Apply Colorado disclosure statutes and draft enforceable, licensed-trade Inspection Objections across all major systems."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Adverse material fact disclosures (C.R.S. \u00a7\u00a7 12-10-404/405), terminated-deal reports, and Colorado radon disclosures."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Verifying Pikes Peak Regional Building permit history on major system replacements and basement finishes."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Matching traced defects to the right licensed trade (electrician, plumber, roofer, HVAC, PE) with paid invoices and permit sign-off."
+                }
+            ]
+        }
+    ],
+    "colorado-deal-killers": [
+        {
+            "id": "law",
+            "label": "CO Law & DORA",
+            "items": [
+                {
+                    "code": "C.R.S. 12-10-404 & 12-10-405 (Adverse Material Facts)",
+                    "rule": "Colorado brokers must disclose all actually known adverse material facts affecting safety, structure, or value, including defects from prior terminated inspection reports."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.4.A.4 & 4.4.B.2.g",
+                    "rule": "100 qualifying instructional minutes (2.0 CE). Welcome, mid-class break (2-hr classes), and open Q&A are excluded. Zero product or service promotion."
+                },
+                {
+                    "code": "4 CCR 725-1 Rules 4.7.A, 4.7.C & 4.7.E",
+                    "rule": "Verify active full attendance, issue Rule 4.7.A certificates with exact approved title and DORA #, and retain attendance records for 4 years."
+                }
+            ]
+        },
+        {
+            "id": "mod1",
+            "label": "Mod 1: Triaging Inspe",
+            "items": [
+                {
+                    "code": "Module 1: Triaging Inspection Reports Without Panicking Clients",
+                    "rule": "Triage residential inspection reports accurately and guide clients calmly from findings to priorities."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "The 4-tier triage framework: Life Safety, Insurability/Lender Blockers, Major Capital/Structural, and Routine Maintenance."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "How to set buyer expectations before the report lands so a 50-page report does not unnecessarily kill a solid home."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Reading ASHI Standards of Practice limitations (visual, non-invasive scope, concealed areas, seasonal limits)."
+                }
+            ]
+        },
+        {
+            "id": "mod2",
+            "label": "Mod 2: Decoding High-",
+            "items": [
+                {
+                    "code": "Module 2: Decoding High-Stakes Technical Narratives",
+                    "rule": "Interpret technical inspection narratives across major systems and identify when specialist follow-up is critical."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Reading between the lines on roof/flashing, expansive clay foundation, obsolete panel, polybutylene, HVAC, and thermal/moisture narratives."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Recognizing when 'further evaluation by a qualified specialist' is urgent versus routine monitoring."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Spotting symptom-only descriptions versus traced root-cause findings."
+                }
+            ]
+        },
+        {
+            "id": "mod3",
+            "label": "Mod 3: Unpermitted Wo",
+            "items": [
+                {
+                    "code": "Module 3: Unpermitted Work, Flips & Municipal Permit Records",
+                    "rule": "Verify municipal permit history and advise clients on transaction risks associated with unpermitted work."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Using Pikes Peak Regional Building Department (PPRBD) lookup tools to verify permits on roofs, panels, water heaters, HVAC, decks, and basement finishes."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Red flags of unpermitted flips: open/expired permits, missing egress, DIY wiring, and covered-up moisture."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Negotiating retroactive permits, lender/appraisal impacts, and buyer risk disclosures."
+                }
+            ]
+        },
+        {
+            "id": "mod4",
+            "label": "Mod 4: Colorado Discl",
+            "items": [
+                {
+                    "code": "Module 4: Colorado Disclosure Statutes & Terminated-Deal Traps",
+                    "rule": "Apply Colorado adverse material fact disclosure statutes accurately in active and relisted transactions."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "C.R.S. \u00a7\u00a7 12-10-404 and 12-10-405: actual knowledge of adverse material facts when Buyer #1 terminates and emails the report."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "Updating the Seller's Property Disclosure accurately before relisting versus dangerous 'head-in-the-sand' myths."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "Brokerage scope guardrails: avoiding mold, legal, structural, or electrical diagnoses while documenting facts clearly."
+                }
+            ]
+        },
+        {
+            "id": "mod5",
+            "label": "Mod 5: Live Workshop ",
+            "items": [
+                {
+                    "code": "Module 5: Live Workshop  -  Rewriting Weak Objections Into Enforceable Language",
+                    "rule": "Draft enforceable, trade-specific Inspection Objections and select strategically between repairs and credits."
+                },
+                {
+                    "code": "Key Reference 1",
+                    "rule": "Instructor-led small-group workshop rewriting 4 common vague objections (electrical, moisture/roof, plumbing/sewer, structural)."
+                },
+                {
+                    "code": "Key Reference 2",
+                    "rule": "The 4-part enforceable formula: Named Licensed Trade + Root-Cause Repair + Damaged Material Restoration + Paid Invoices/Permit Sign-Off."
+                },
+                {
+                    "code": "Key Reference 3",
+                    "rule": "When to ask for repairs versus seller credits (insurability/lender blockers vs. buyer-controlled post-closing fixes)."
+                }
+            ]
+        }
+    ]
+};
+
     function getActiveCheatSheets() {
       const slug = (instActiveSession && instActiveSession.course_slug)
         || ($('newCourseSelect') && $('newCourseSelect').value)
         || 'shocking-truths';
-      return slug === 'hidden-water' ? CHEAT_SHEETS_C2 : CHEAT_SHEETS;
+      if (slug === 'hidden-water') return CHEAT_SHEETS_C2;
+      if (CHEAT_SHEETS_EXTRA[slug]) return CHEAT_SHEETS_EXTRA[slug];
+      return CHEAT_SHEETS;
     }
 
     function openCheatSheetModal(tabId) {
       let activeId = tabId;
       if (!activeId && instActiveSession) {
         const mIdx = instActiveSession.current_module_index || 0;
-        const map = { 0: 'law', 1: 'mod1', 2: 'mod2', 3: 'mod3', 4: 'mod4', 5: 'law' };
+        const activeList = getActiveCheatSheets();
+        const hasMod5 = activeList.some((s) => s.id === 'mod5');
+        const map = { 0: 'law', 1: 'mod1', 2: 'mod2', 3: 'mod3', 4: 'mod4', 5: hasMod5 ? 'mod5' : 'law', 6: 'law' };
         activeId = map[mIdx] || 'law';
       }
       renderCheatSheetTab(activeId || 'law');
@@ -2422,7 +5112,8 @@
     }
 
     async function buildFilledCertificatePdfBytes() {
-      const res = await fetch(CERT_TEMPLATE_URL);
+      const certSlug = (agentSession && agentSession.course_slug) || (instActiveSession && instActiveSession.course_slug) || 'shocking-truths';
+        const res = await fetch(getCertTemplateUrl(certSlug));
       if (!res.ok) throw new Error('Certificate template file could not be loaded.');
       const existingBytes = await res.arrayBuffer();
       const pdfDoc = await PDFLib.PDFDocument.load(existingBytes);
