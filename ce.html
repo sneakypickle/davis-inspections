@@ -641,6 +641,7 @@
     const CE_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/ce-classroom`;
     const CERT_TEMPLATE_URL = './ce-assets/course1/Shocking_Truths_Completion_Certificate.pdf';
     const PHOTO_BASE = './ce-assets/course1/';
+    const PHOTO_BASE_C2 = './ce-assets/course2/';
 
     // ========================================================================
     // COURSE CATALOG (READY FOR FUTURE COURSES #2 AND #3)
@@ -1818,7 +1819,7 @@
 
     function getActiveCheatSheets() {
       const slug = (instActiveSession && instActiveSession.course_slug)
-        || ($('instCourseSelect') && $('instCourseSelect').value)
+        || ($('newCourseSelect') && $('newCourseSelect').value)
         || 'shocking-truths';
       return slug === 'hidden-water' ? CHEAT_SHEETS_C2 : CHEAT_SHEETS;
     }
