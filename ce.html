@@ -949,16 +949,24 @@
         label: 'Mod 1: Panels',
         items: [
           {
-            code: 'NEC 110.3(B) (Listed & Labeled Equipment)',
-            rule: 'Electrical panels and breakers must be installed and used strictly according to their UL/listing instructions. Obsolete FPE Stab-Lok and Zinsco panels have documented failure-to-trip and bus overheating histories.'
+            code: 'Federal Pacific Electric (FPE) Stab-Lok | Typical Era: 1950 to 1980',
+            rule: 'Peak residential installs late 1950s through late 1970s (leftover stock occasionally seen into early 1980s). Documented failure-to-trip history on overloads; insurers frequently refuse coverage or require replacement within 30 days.'
           },
           {
-            code: 'NEC 110.26 (Panel Working Clearance)',
-            rule: 'Requires a clear working space in front of every panel: 30 inches wide (or width of panel), 36 inches deep in front, and 6.5 feet high, with the door able to open at least 90 degrees.'
+            code: 'Zinsco / GTE-Sylvania | Typical Era: 1950s to late 1970s',
+            rule: 'Zinsco panels from the 1950s to 1973, then rebranded GTE-Sylvania into the late 1970s. Pastel multi-color breaker handles; breakers can overheat and weld onto aluminum bus bars.'
           },
           {
-            code: 'Underwriting Reality (FPE / Zinsco / Pushmatic / Fuse Boxes)',
-            rule: 'Homeowner insurance carriers frequently refuse to bind coverage or demand replacement within 30 days on FPE Stab-Lok, Zinsco/GTE-Sylvania, and 60-amp Edison screw-in fuse boxes, even if all lights currently work.'
+            code: 'Bulldog / I-T-E Pushmatic | Typical Era: 1950s to early 1980s',
+            rule: 'Push-button breakers common through the 1970s and discontinued in the early 1980s. Internal grease hardens over time and new UL-listed replacement breakers are no longer manufactured.'
+          },
+          {
+            code: 'Edison Screw-In Fuse Boxes (60-Amp) | Typical Era: Pre-1960',
+            rule: 'Most common in homes built before 1960 (occasionally seen into the mid-1960s). High risk of homeowner over-fusing (30A fuse on 15A lighting wire) and usually uninsurable for new policies.'
+          },
+          {
+            code: 'NEC 110.3(B) & NEC 110.26 (Listing & Panel Clearance)',
+            rule: '110.3(B): Panels and breakers must be installed strictly per UL listing. 110.26: Requires clear working space 30 inches wide, 36 inches deep in front, and 6.5 feet high with the door able to open at least 90 degrees.'
           }
         ]
       },
@@ -967,12 +975,16 @@
         label: 'Mod 2: Inside Panel',
         items: [
           {
+            code: 'When to Expect Panel Defects | Typical Era: Any era (highest in 20+ year old homes)',
+            rule: 'Double-taps, missing knockouts, over-fusing, and improper subpanel bonding appear in homes of any age, especially properties 20+ years old with DIY basement finishes, added AC/hot tubs, or unpermitted remodels.'
+          },
+          {
             code: 'NEC 110.14(A) (Double-Tapped Breakers)',
             rule: 'Terminals are rated for ONE conductor unless specifically identified for more. Two wires under a single lug cause uneven clamping, looseness, and arcing. Exception: Square D QO and Homeline pressure-plate breakers are listed for two equal-gauge copper wires.'
           },
           {
             code: 'NEC 110.12(A) & 312.5(A) (Knockouts & Cable Clamps)',
-            rule: 'Unused cabinet knockout openings and empty breaker slots must be closed with listed fillers to contain sparks/arcs and block contact with live parts. Cables entering the cabinet must be secured with listed clamps/connectors.'
+            rule: 'Unused cabinet knockout openings and empty breaker slots must be closed with listed fillers to contain sparks/arcs and block contact with live parts. Cables entering the cabinet must be secured with listed clamps.'
           },
           {
             code: 'NEC 240.4(D) (Over-Fused Circuits / Ampacity Limits)',
@@ -989,16 +1001,20 @@
         label: 'Mod 3: Wiring',
         items: [
           {
-            code: 'NEC 110.14 (1960s-70s Aluminum Branch Wiring)',
-            rule: 'Dissimilar metals (aluminum + copper) cannot be twisted together in standard wire nuts because oxidation and thermal creep cause high-resistance hot spots. Accepted remedies: listed AlumiConn 3-port lugs (with antioxidant) or COPALUM cold-weld crimps by a licensed electrician.'
+            code: 'Single-Strand Aluminum Branch Wiring | Typical Era: 1965 to 1973 (up to 1977)',
+            rule: 'Peak copper-shortage window was 1965 to 1973 (leftover stock seen up to 1975 to 1977; very common in Colorado Springs homes of that era). NEC 110.14 prohibits twisting aluminum and copper in standard wire nuts; accepted remedies are listed AlumiConn lugs or COPALUM crimps by a licensed electrician.'
           },
           {
-            code: 'NEC 334.15(B) (Exposed NM / Romex Protection)',
-            rule: 'Nonmetallic-sheathed cable (Romex) must be protected from physical damage (conduit, framing guards, or drywall) in exposed areas like garages and storage rooms where ladders or tools can strike it.'
+            code: 'Knob-and-Tube Wiring | Typical Era: Pre-1940 (1880s to 1940s)',
+            rule: 'Occasionally found into the early 1950s or still active in attics of older downtown homes. Lacks an equipment ground, has brittle cloth/rubber insulation, and must never be buried under blown-in attic insulation.'
           },
           {
-            code: 'NEC 314.25 & 314.29 (Junction Box Covers & Access)',
-            rule: 'Every splice must be enclosed inside a listed junction box with a cover plate installed, and the box must remain permanently accessible (never buried behind drywall).'
+            code: 'Cloth-Sheathed / Early Ungrounded NM Cable | Typical Era: 1940s to early 1960s',
+            rule: 'Transition wiring between knob-and-tube and modern plastic-sheathed grounded Romex. Often lacks a full-size equipment ground wire and has dry, fragile outer jacketing.'
+          },
+          {
+            code: 'NEC 334.15(B) & NEC 314.25 (Exposed Romex & Junction Boxes)',
+            rule: '334.15(B): NM cable (Romex) must be protected from physical damage in exposed areas like garages. 314.25/314.29: Every wire splice must be enclosed in a covered, permanently accessible junction box.'
           },
           {
             code: 'NEC 230.24 (Overhead Service Drop Clearances)',
@@ -1011,20 +1027,24 @@
         label: 'Mod 4: Outlets',
         items: [
           {
-            code: 'NEC 200.11 (Polarity)',
-            rule: 'Hot (black/red) connects to the smaller brass slot; neutral (white) connects to the wider silver slot. Reverse polarity leaves light sockets and appliances energized even when switched off.'
+            code: 'Ungrounded 2-Wire Circuits & Bootleg Grounds | Typical Era: Pre-1962 (often pre-1965)',
+            rule: 'The 1962 NEC first required grounding on all 15A/20A general-purpose outlets. Homes built before 1965 commonly have 2-wire circuits where someone swapped in 3-prong outlets. NEC 250.142(B) prohibits bootleg neutral-to-ground jumpers (they fool 3-light testers and energize metal appliance frames if neutral opens).'
           },
           {
-            code: 'NEC 250.142(B) (Bootleg Grounds Prohibited)',
-            rule: 'Jumping a wire from the neutral screw to the ground screw on an outlet is prohibited and dangerous: it fools basic 3-light testers, and if the neutral breaks upstream, metal appliance frames become live at 120V.'
+            code: 'NEC 406.4(D)(2) (Accepted 2-Wire Home GFCI Remedy)',
+            rule: 'Ungrounded 3-prong outlets on legacy 2-wire circuits may be replaced with a GFCI receptacle (or upstream GFCI) labeled "No Equipment Ground." Protects people from shock without a full rewire, but does not ground surge protectors.'
           },
           {
-            code: 'NEC 406.4(D)(2) (2-Wire Home GFCI Remedy)',
-            rule: 'In pre-1960s homes without an equipment ground wire, ungrounded 3-prong outlets may be replaced with a GFCI receptacle (or protected by an upstream GFCI) labeled "No Equipment Ground." Protects people from shock, but does not ground surge protectors.'
+            code: 'Backstabbed Push-In Outlets | Typical Era: 1970s to present',
+            rule: 'Very common in 1970s to 1990s tract homes (12 AWG backstabs were phased out in the early 1990s, while 14 AWG push-in holes still appear in newer builds). Spring tension weakens over time, causing loose connections and localized heat damage.'
           },
           {
-            code: 'NEC 210.8 (GFCI) & 210.12 (AFCI)',
-            rule: 'GFCI protects against shock in wet/damp areas (kitchens, bathrooms, garages, exteriors, unfinished basements, laundry). AFCI detects hidden wire/cord arcing to prevent fires in bedrooms and living areas.'
+            code: 'NEC 200.11 (Reverse Polarity)',
+            rule: 'Hot (black/red) connects to the smaller brass slot; neutral (white) connects to the wider silver slot. Reverse polarity leaves lamp sockets and appliances energized even when switched off.'
+          },
+          {
+            code: 'GFCI & AFCI Code Rollout Milestones (NEC 210.8 & 210.12)',
+            rule: 'GFCI required: Outdoors (1973), Bathrooms (1975), Garages (1978), Kitchens (1987), Unfinished basements (1990). AFCI required: Bedrooms (2002), most living areas (2008), Kitchens and laundry (2014).'
           }
         ]
       }
