@@ -392,10 +392,10 @@
         </button>
 
         <!-- Desktop Feedback Link -->
-        <button type="button" id="dhiHeaderFeedbackBtn" onclick="dhiOpenFeedbackModal(protoState.role === 'agent' ? 'Agent' : 'Buyer')" class="hidden md:inline-block text-xs font-bold text-davis-blue hover:text-davis-navy hover:underline px-2 py-1">Report Issue / Feedback</button>
+        <button type="button" id="dhiHeaderFeedbackBtn" onclick="dhiOpenFeedbackModal(protoState.role === 'agent' ? 'Agent' : 'Buyer')" class="hidden lg:inline-block text-xs font-bold text-davis-blue hover:text-davis-navy hover:underline px-2 py-1">Report Issue / Feedback</button>
 
         <!-- Mobile Compact Right Controls -->
-        <div class="flex md:hidden items-center gap-1.5 shrink-0">
+        <div class="flex lg:hidden items-center gap-1.5 shrink-0">
           <button type="button" id="nav-portal-mobile" onclick="dhiCloseMobileNav(); dhiGoToPortalDashboard();" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-bold transition">Login</button>
           <div class="relative" data-dhi-phone-wrap="mobile">
             <button type="button" id="dhiPhoneBtnMobile" onclick="dhiTogglePhoneMenu('mobile', event)" aria-expanded="false" class="inline-flex items-center justify-center p-2 rounded-lg bg-davis-navy hover:bg-davis-dark text-white transition" title="Call or Text Matt (719) 660-4724" aria-label="Call or Text Davis Home Inspections">
@@ -420,7 +420,7 @@
       </div>
 
       <!-- Mobile Collapsible Navigation Drawer -->
-      <div id="dhiMobileNavDrawer" class="hidden md:hidden pt-2.5 mt-2 border-t border-slate-100 space-y-1 text-xs">
+      <div id="dhiMobileNavDrawer" class="hidden lg:hidden pt-2.5 mt-2 border-t border-slate-100 space-y-1 text-xs">
         <button type="button" id="mob-nav-home" onclick="dhiCloseMobileNav(); navigatePage('home', false);" class="w-full text-left px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition">Home</button>
         <button type="button" id="mob-nav-request" onclick="dhiCloseMobileNav(); navigatePage('request', false);" class="w-full text-left px-3 py-2 rounded-lg text-slate-700 hover:bg-slate-100 font-semibold transition">Request Inspection</button>
         <div>
@@ -441,7 +441,7 @@
       </div>
 
       <!-- Desktop Row 2: Public Navigation Links pinned left, Login + Phone pinned right -->
-      <div class="hidden md:flex flex-wrap items-center justify-between gap-2 pt-2 mt-2 border-t border-slate-100">
+      <div class="hidden lg:flex flex-wrap items-center justify-between gap-2 pt-2 mt-2 border-t border-slate-100">
       <nav id="publicNavMenu" class="flex flex-wrap items-center gap-1 sm:gap-2 text-xs sm:text-sm">
         <button type="button" id="nav-home" onclick="navigatePage('home', false)" class="nav-btn active px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-davis-navy hover:bg-slate-100 font-medium transition">
           Home
@@ -4857,15 +4857,6 @@
       return tags.length ? (' - ' + tags.join(' ')) : '';
     }
 
-    function protoUpdateCalPreview() {
-      const el = document.getElementById('protoCalPreviewText');
-      if (!el) return;
-      const agentName = (document.getElementById('protoNewAgentName')?.value || '').trim();
-      const clientName = (document.getElementById('protoNewClient')?.value || '').trim();
-      const suffix = dhiGetCalTagSuffix();
-      el.innerHTML = `Calendar Event Title: <strong class="text-davis-navy">Inspection with ${escapeHtml(agentName || clientName || 'Customer / Agent')}${escapeHtml(suffix)}</strong>`;
-    }
-
     function protoUpdateAgentMatchHint() {
       const email = (document.getElementById('protoNewAgentEmail')?.value || '').trim();
       const hint = document.getElementById('protoNewAgentMatchHint');
@@ -4873,7 +4864,6 @@
       if (!hint) return;
       if (!email) {
         hint.innerHTML = '';
-        protoUpdateCalPreview();
         return;
       }
       const match = protoFindAgentByEmail(email);
@@ -4883,7 +4873,6 @@
       } else {
         hint.innerHTML = `<span class="text-[11px] text-amber-700 font-medium">New agent email - enter their Agent Name on the right to auto-save &amp; fill Calendar.</span>`;
       }
-      protoUpdateCalPreview();
     }
 
     async function protoDeleteRequest(reqId) {
@@ -7648,8 +7637,8 @@ async function dhiSaveEditInspModal() {
                 <h3 class="text-base font-extrabold text-slate-900">Agent Directory (${filteredAgents.length})</h3>
                 <input id="dhiAgentsSearch" type="search" value="${escapeHtml(protoState.agentSearch || '')}" oninput="protoState.agentSearch=this.value; protoState.agentPage=1; renderProtoPortal();" placeholder="Search agents..." class="px-3 py-2 sm:py-1.5 rounded-xl sm:rounded-lg border border-slate-300 text-xs w-full sm:w-56" />
               </div>
-              <div class="md:hidden space-y-2">${agentMobileCards || '<div class="py-6 text-center text-xs text-slate-400">No agents found.</div>'}</div>
-              <div class="hidden md:block overflow-x-auto">
+              <div class="lg:hidden space-y-2">${agentMobileCards || '<div class="py-6 text-center text-xs text-slate-400">No agents found.</div>'}</div>
+              <div class="hidden lg:block overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                   <thead>
                     <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -7735,8 +7724,8 @@ async function dhiSaveEditInspModal() {
                 <button type="button" onclick="protoImportHomeGaugeCSV('customers')" class="hidden md:inline-block px-3.5 py-2 rounded-xl border border-slate-300 hover:border-davis-navy text-slate-700 text-xs font-bold transition">Import CSV</button>
               </div>
             </div>
-            <div class="md:hidden space-y-2">${custMobileCards || '<div class="py-6 text-center text-xs text-slate-400">No customers found.</div>'}</div>
-            <div class="hidden md:block overflow-x-auto">
+            <div class="lg:hidden space-y-2">${custMobileCards || '<div class="py-6 text-center text-xs text-slate-400">No customers found.</div>'}</div>
+            <div class="hidden lg:block overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -7940,7 +7929,7 @@ async function dhiSaveEditInspModal() {
                     </label>
                   </div>
                   <div class="${pre.forAgentOnly ? 'hidden' : ''}">
-                    <input id="protoNewClient" type="text" value="${escapeHtml(pre.clientName || '')}" oninput="protoUpdateCalPreview()" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                    <input id="protoNewClient" type="text" value="${escapeHtml(pre.clientName || '')}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
                   </div>
                 </div>
                 <div class="${pre.forAgentOnly ? 'hidden' : ''}">
@@ -7961,7 +7950,7 @@ async function dhiSaveEditInspModal() {
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block font-bold text-slate-700 mb-1">Agent Name (auto-fills Calendar event)</label>
-                  <input id="protoNewAgentName" type="text" placeholder="Auto-filled from saved agents" value="${escapeHtml(matchedAgent ? dhiDisplayName(matchedAgent) : (pre.agentName || ''))}" oninput="protoUpdateCalPreview()" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                  <input id="protoNewAgentName" type="text" placeholder="Auto-filled from saved agents" value="${escapeHtml(matchedAgent ? dhiDisplayName(matchedAgent) : (pre.agentName || ''))}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
                 </div>
                 <div class="sm:col-span-2 space-y-2 pt-2 border-t border-slate-200">
                   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -8081,15 +8070,15 @@ async function dhiSaveEditInspModal() {
               <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
                 <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
                   <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-                    <input id="protoCalTagRadon" type="checkbox" ${pre.calTagRadon ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs(); protoUpdateCalPreview();" class="rounded border-slate-300 text-davis-navy" />
+                    <input id="protoCalTagRadon" type="checkbox" ${pre.calTagRadon ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs();" class="rounded border-slate-300 text-davis-navy" />
                     <span>Radon</span>
                   </label>
                   <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-                    <input id="protoCalTagScope" type="checkbox" ${pre.calTagScope ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs(); protoUpdateCalPreview();" class="rounded border-slate-300 text-davis-navy" />
+                    <input id="protoCalTagScope" type="checkbox" ${pre.calTagScope ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs();" class="rounded border-slate-300 text-davis-navy" />
                     <span>Scope</span>
                   </label>
                   <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-                    <input id="protoCalTagTermite" type="checkbox" ${pre.calTagTermite ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs(); protoUpdateCalPreview();" class="rounded border-slate-300 text-davis-navy" />
+                    <input id="protoCalTagTermite" type="checkbox" ${pre.calTagTermite ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs();" class="rounded border-slate-300 text-davis-navy" />
                     <span>Termite</span>
                   </label>
                 </div>
@@ -12561,7 +12550,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           </div>
           <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-emerald-200/80">
             ${mobileDocSwitcherHTML}
-            <div class="hidden sm:flex items-center gap-1.5 overflow-x-auto dhi-no-scrollbar min-w-0 flex-1 py-0.5">
+            <div class="hidden sm:flex flex-wrap items-center gap-1.5 min-w-0 flex-1 py-0.5">
               <span class="text-[11px] font-bold text-emerald-900 uppercase mr-1 shrink-0">Documents:</span>
               ${docTabs}
             </div>
