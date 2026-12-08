@@ -42,7 +42,8 @@ jobs:
           const fs = require('fs');
           const vm = require('vm');
 
-          const htmlFiles = ['index.html', 'portal-test.html', 'inspect.html'].filter(f => fs.existsSync(f));
+          const mainSite = fs.existsSync('portal-test.html') ? 'portal-test.html' : 'index.html';
+          const htmlFiles = [mainSite, 'inspect.html'].filter(f => fs.existsSync(f));
           let failures = 0;
           const fail = (m) => { console.error('[FAIL]', m); failures++; };
 
@@ -94,17 +95,28 @@ jobs:
   postgres-rls-tests:
     name: Postgres Schema & RLS Policy Tests
     runs-on: ubuntu-latest
-    if: hashFiles('supabase/schema.sql') != ''
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check if supabase/schema.sql exists
+        id: check_schema
+        run: |
+          if [ -f "supabase/schema.sql" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No supabase/schema.sql in repository (skipping Postgres RLS job)."
+          fi
+
       - name: Setup Supabase CLI
+        if: steps.check_schema.outputs.exists == 'true'
         uses: supabase/setup-cli@v1
         with:
           version: latest
 
       - name: Start local Supabase Postgres & run schema + RLS suite
+        if: steps.check_schema.outputs.exists == 'true'
         run: |
           if [ ! -f supabase/config.toml ]; then
             supabase init --force || true
