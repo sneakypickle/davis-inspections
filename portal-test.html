@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    if (window.location.hostname === 'davis-inspections.com') {
+      window.location.replace('https://www.davis-inspections.com' + window.location.pathname + window.location.search + window.location.hash);
+    }
+  </script>
   <meta name="theme-color" content="#004677" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -3050,7 +3055,11 @@
             }
           });
           if (fnErr || !fnData || !fnData.ok) {
-            submitErrMsg = (fnData && fnData.error) || (fnErr && fnErr.message) || 'Could not submit request.';
+            let detailMsg = (fnData && fnData.error) || '';
+            if (!detailMsg && fnErr && fnErr.context && typeof fnErr.context.json === 'function') {
+              try { const errJson = await fnErr.context.json(); detailMsg = errJson?.error || errJson?.message || ''; } catch (_e) {}
+            }
+            submitErrMsg = detailMsg || (fnErr && fnErr.message) || 'Could not submit request.';
           } else {
             submitOk = true;
           }
@@ -4895,7 +4904,10 @@
           protoState.requests = (protoState.requests || []).filter(r => r.id !== reqId);
       renderProtoPortal();
       if (dhiIsLiveSession() && reqId && !String(reqId).startsWith('req-sample')) {
-        try { await dhiSupabase.from('inspection_requests').delete().eq('id', reqId); } catch (e) {}
+        try {
+          const { error: delReqErr } = await dhiSupabase.from('inspection_requests').delete().eq('id', reqId);
+          if (delReqErr) { protoToastMsg('Could not delete request from database: ' + delReqErr.message); return; }
+        } catch (e) { protoToastMsg('Could not delete request: ' + (e.message || e)); return; }
       }
       protoToastMsg('Inspection request deleted.');
     }
@@ -8445,7 +8457,10 @@ async function dhiSaveEditInspModal() {
     async function protoDeleteCatalogItem(id) {
       protoState.serviceCatalog = (protoState.serviceCatalog || []).filter(x => String(x.id) !== String(id));
       if (dhiIsLiveSession() && !String(id).startsWith('cat-')) {
-        try { await dhiSupabase.from('service_catalog').delete().eq('id', id); } catch (e) {}
+        try {
+          const { error: delCatErr } = await dhiSupabase.from('service_catalog').delete().eq('id', id);
+          if (delCatErr) { protoToastMsg('Could not delete catalog item: ' + delCatErr.message); return; }
+        } catch (e) { protoToastMsg('Could not delete catalog item: ' + (e.message || e)); return; }
       }
       renderCatalogModalBody();
       protoToastMsg('Removed item from Price Catalog.');
@@ -8774,9 +8789,10 @@ async function dhiSaveEditInspModal() {
         const recipients = allCustsNew.filter(c => c.email).length
           ? allCustsNew.filter(c => c.email)
           : allAgsNew.filter(a => a.email);
+        let emailFailCount = 0;
         for (const rec of recipients) {
           try {
-            await dhiSupabase.functions.invoke('send-portal-email', {
+            const { data: emData, error: emErr } = await dhiSupabase.functions.invoke('send-portal-email', {
               body: {
                 type: 'agreement_ready',
                 to: rec.email,
@@ -8787,12 +8803,18 @@ async function dhiSaveEditInspModal() {
                 portalLink: dhiGetRedirectUrl()
               }
             });
+            if (emErr || (emData && emData.error)) emailFailCount++;
           } catch (err) {
+            emailFailCount++;
             console.warn('Email send fallback:', err);
           }
         }
+        protoToastMsg(emailFailCount > 0
+          ? 'Inspection scheduled & Calendar opened, but confirmation email failed to send. You can resend it from the inspection card.'
+          : 'Inspection scheduled, Google Calendar opened, & confirmation sent to ' + (forAgentOnly ? agentEmail : email) + '!');
+      } else {
+        protoToastMsg('Inspection scheduled & Google Calendar opened!');
       }
-      protoToastMsg('Inspection scheduled, Google Calendar opened, & confirmation sent to ' + (forAgentOnly ? agentEmail : email) + '!');
     }
 
     function protoParseHomeGaugeHtml(htmlText) {
@@ -11162,28 +11184,38 @@ async function dhiSaveEditInspModal() {
           protoState.activeInspectionId = (protoState.inspections[0] && protoState.inspections[0].id) || null;
           protoState.viewingReport = false;
         }
+        let delErrMsg = '';
         if (dhiSupabase) {
-          try { await dhiSupabase.from('inspections').delete().eq('id', id); } catch (e) {}
+          try {
+            const { error: delErr } = await dhiSupabase.from('inspections').delete().eq('id', id);
+            if (delErr) delErrMsg = delErr.message;
+          } catch (e) { delErrMsg = e.message || String(e); }
         }
-        protoToastMsg('Report deleted.');
+        protoToastMsg(delErrMsg ? ('Could not delete report: ' + delErrMsg) : 'Report deleted.');
       } else if (type === 'agent') {
         protoState.agents = (protoState.agents || []).filter(a => !((id && a.id === id) || (email && (a.email || '').toLowerCase() === email.toLowerCase())));
+        let delErrMsg = '';
         if (dhiSupabase) {
           try {
-            if (id && !String(id).startsWith('ag-')) await dhiSupabase.from('agents').delete().eq('id', id);
-            else if (email) await dhiSupabase.from('agents').delete().eq('email', email.toLowerCase());
-          } catch (e) {}
+            const delRes = (id && !String(id).startsWith('ag-'))
+              ? await dhiSupabase.from('agents').delete().eq('id', id)
+              : (email ? await dhiSupabase.from('agents').delete().eq('email', email.toLowerCase()) : { error: null });
+            if (delRes && delRes.error) delErrMsg = delRes.error.message;
+          } catch (e) { delErrMsg = e.message || String(e); }
         }
-        protoToastMsg('Agent removed from directory.');
+        protoToastMsg(delErrMsg ? ('Could not remove agent: ' + delErrMsg) : 'Agent removed from directory.');
       } else if (type === 'customer') {
         protoState.customers = (protoState.customers || []).filter(c => !((id && c.id === id) || (email && (c.email || '').toLowerCase() === email.toLowerCase())));
+        let delErrMsg = '';
         if (dhiSupabase) {
           try {
-            if (id && !String(id).startsWith('cu-')) await dhiSupabase.from('customers').delete().eq('id', id);
-            else if (email) await dhiSupabase.from('customers').delete().eq('email', email.toLowerCase());
-          } catch (e) {}
+            const delRes = (id && !String(id).startsWith('cu-'))
+              ? await dhiSupabase.from('customers').delete().eq('id', id)
+              : (email ? await dhiSupabase.from('customers').delete().eq('email', email.toLowerCase()) : { error: null });
+            if (delRes && delRes.error) delErrMsg = delRes.error.message;
+          } catch (e) { delErrMsg = e.message || String(e); }
         }
-        protoToastMsg('Customer removed from directory.');
+        protoToastMsg(delErrMsg ? ('Could not remove customer: ' + delErrMsg) : 'Customer removed from directory.');
       }
       renderProtoPortal();
     }
@@ -12613,7 +12645,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                 ` : `
                   <canvas id="pdfDocCanvas-${doc.id}" width="640" height="440" class="w-full h-auto rounded-xl border border-slate-200 cursor-crosshair block"></canvas>
                   <div class="flex items-center justify-between text-xs text-slate-500">
-                    <span>Click or drag directly on this PDF page to circle/highlight (${protoState.activeCollaborator.split(' ')[0]})</span>
+                    <span>Click or drag directly on this PDF page to circle/highlight (${escapeHtml(dhiGetLiveCollabFirstName())})</span>
                     <button type="button" onclick="protoClearDocMarks('${doc.id}')" class="text-sky-700 font-semibold hover:underline">Clear Marks</button>
                   </div>
                 `}
@@ -12781,7 +12813,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                         <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" title="Expand photo to full view" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-bold shadow backdrop-blur-xs transition">Expand &#x2922;</button>
                       </div>
                       <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                        <span class="truncate">Tap or drag to circle (${protoState.activeCollaborator.split(' ')[0]})</span>
+                        <span class="truncate">Tap or drag to circle (${escapeHtml(dhiGetLiveCollabFirstName())})</span>
                         <div class="flex items-center gap-2.5 shrink-0">
                           <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" class="text-davis-navy font-bold hover:underline">Expand</button>
                           <button type="button" onclick="protoClearMarks('${f.id}')" class="text-sky-700 font-semibold hover:underline">Clear Marks</button>
@@ -13101,7 +13133,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         if (!dhiPatchDocCommentsDOM(docId)) renderProtoPortal();
         if (dhiIsLiveSession() && protoState.activeInspectionId && protoState.activeInspectionId !== 'insp-demo' && !String(docId).startsWith('doc-')) {
           try {
-            await dhiSupabase.from('report_comments').insert({
+            const { error: docComErr } = await dhiSupabase.from('report_comments').insert({
               inspection_id: protoState.activeInspectionId,
               target_type: 'document',
               target_id: docId,
@@ -13109,7 +13141,9 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
               author_color: color,
               body: text
             });
-          } catch (e) { console.warn('Doc comment save error:', e); }
+            if (docComErr) protoToastMsg('Could not save note: ' + docComErr.message);
+            else dhiBroadcastCollabSync('comments');
+          } catch (e) { protoToastMsg('Could not save note: ' + (e.message || e)); }
         }
       }
     }
@@ -13154,7 +13188,11 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           renderProtoPortal();
         }
         if (dhiIsLiveSession() && inspId && inspId !== 'insp-demo') {
-          try { await dhiSupabase.from('objection_items').delete().eq('inspection_id', inspId).eq('finding_id', findingId); } catch (e) {}
+          try {
+            const { error: delObjErr } = await dhiSupabase.from('objection_items').delete().eq('inspection_id', inspId).eq('finding_id', findingId);
+            if (delObjErr) protoToastMsg('Could not remove objection item: ' + delObjErr.message);
+            else dhiBroadcastCollabSync('objections');
+          } catch (e) { protoToastMsg('Could not remove objection item: ' + (e.message || e)); }
         }
       } else {
         const newItem = { findingId, mode: 'repair', creditAmount: '', customText: '', requestedByBuyer: protoState.role === 'buyer', approvedByAgent: protoState.role !== 'buyer', aiGenerated: false };
@@ -13171,7 +13209,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         }
         if (dhiIsLiveSession() && inspId && inspId !== 'insp-demo') {
           try {
-            await dhiSupabase.from('objection_items').insert({
+            const { error: insObjErr } = await dhiSupabase.from('objection_items').insert({
               inspection_id: inspId,
               finding_id: findingId,
               mode: newItem.mode,
@@ -13180,7 +13218,9 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
               requested_by_buyer: newItem.requestedByBuyer,
               approved_by_agent: newItem.approvedByAgent
             });
-          } catch (e) {}
+            if (insObjErr) protoToastMsg('Could not save objection item: ' + insObjErr.message);
+            else dhiBroadcastCollabSync('objections');
+          } catch (e) { protoToastMsg('Could not save objection item: ' + (e.message || e)); }
         }
       }
     }
@@ -13273,7 +13313,11 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         renderProtoPortal();
         protoToastMsg('Item approved for final Inspection Objection list.');
         if (dhiIsLiveSession() && protoState.activeInspectionId && protoState.activeInspectionId !== 'insp-demo') {
-          try { await dhiSupabase.from('objection_items').update({ approved_by_agent: true }).eq('inspection_id', protoState.activeInspectionId).eq('finding_id', findingId); } catch (e) {}
+          try {
+            const { error: appObjErr } = await dhiSupabase.from('objection_items').update({ approved_by_agent: true }).eq('inspection_id', protoState.activeInspectionId).eq('finding_id', findingId);
+            if (appObjErr) protoToastMsg('Could not save approval: ' + appObjErr.message);
+            else dhiBroadcastCollabSync('objections');
+          } catch (e) { protoToastMsg('Could not save approval: ' + (e.message || e)); }
         }
       }
     }
@@ -13284,7 +13328,11 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         item.mode = mode;
         renderProtoPortal();
         if (dhiIsLiveSession() && protoState.activeInspectionId && protoState.activeInspectionId !== 'insp-demo') {
-          try { await dhiSupabase.from('objection_items').update({ mode }).eq('inspection_id', protoState.activeInspectionId).eq('finding_id', findingId); } catch (e) {}
+          try {
+            const { error: modeObjErr } = await dhiSupabase.from('objection_items').update({ mode }).eq('inspection_id', protoState.activeInspectionId).eq('finding_id', findingId);
+            if (modeObjErr) protoToastMsg('Could not save objection mode: ' + modeObjErr.message);
+            else dhiBroadcastCollabSync('objections');
+          } catch (e) { protoToastMsg('Could not save objection mode: ' + (e.message || e)); }
         }
       }
     }
@@ -13293,7 +13341,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       const item = protoState.objectionItems.find(o => o.findingId === findingId);
       if (item) {
         item.creditAmount = val;
-        if (dhiIsLiveSession() && protoState.activeInspectionId && protoState.activeInspectionId !== 'insp-demo') { dhiSupabase.from('objection_items').update({ credit_amount: val }).eq('inspection_id', protoState.activeInspectionId).eq('finding_id', findingId).then(() => {}); }
+        if (dhiIsLiveSession() && protoState.activeInspectionId && protoState.activeInspectionId !== 'insp-demo') { dhiSupabase.from('objection_items').update({ credit_amount: val }).eq('inspection_id', protoState.activeInspectionId).eq('finding_id', findingId).then(({ error }) => { if (error) protoToastMsg('Could not save credit amount: ' + error.message); else dhiBroadcastCollabSync('objections'); }); }
         const idx = protoState.objectionItems.indexOf(item);
         const f = protoState.findings.find(x => x.id === findingId);
         const panel = document.getElementById('objectionListPanel');
@@ -13317,7 +13365,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
         if (!dhiPatchFindingCommentsDOM(findingId)) renderProtoPortal();
         if (dhiIsLiveSession() && protoState.activeInspectionId && protoState.activeInspectionId !== 'insp-demo') {
           try {
-            await dhiSupabase.from('report_comments').insert({
+            const { error: comErr } = await dhiSupabase.from('report_comments').insert({
               inspection_id: protoState.activeInspectionId,
               target_type: 'finding',
               target_id: findingId,
@@ -13325,7 +13373,9 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
               author_color: color,
               body: text
             });
-          } catch (e) {}
+            if (comErr) protoToastMsg('Could not save live note: ' + comErr.message);
+            else dhiBroadcastCollabSync('comments');
+          } catch (e) { protoToastMsg('Could not save live note: ' + (e.message || e)); }
         }
       }
     }
@@ -13417,7 +13467,10 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             author_name: dhiGetLiveCollabLabel(),
             author_color: finished.color || dhiGetLiveCollabColor(),
             strokes: [finished]
-          }).then(() => {}).catch(() => {});
+          }).then(({ error }) => {
+            if (error) protoToastMsg('Could not save photo markup: ' + error.message);
+            else dhiBroadcastCollabSync('markups');
+          }).catch((e) => { protoToastMsg('Could not save photo markup: ' + (e.message || e)); });
         }
       };
       canvas.onmousedown = startDraw;
@@ -14164,12 +14217,42 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'report_comments', filter: 'inspection_id=eq.' + inspectionId }, () => {
         dhiRefreshCommentsOnly(inspectionId);
       });
+      ch.on('broadcast', { event: 'collab_sync' }, (msg) => {
+        const p = msg && msg.payload ? msg.payload : {};
+        if (p.from && p.from === myKey) return;
+        if (p.kind === 'comments') dhiRefreshCommentsOnly(inspectionId);
+        else if (p.kind === 'markups') dhiRefreshMarkupsOnly(inspectionId);
+        else if (p.kind === 'objections') dhiRefreshObjectionsOnly(inspectionId);
+        else {
+          dhiRefreshCommentsOnly(inspectionId);
+          dhiRefreshMarkupsOnly(inspectionId);
+          dhiRefreshObjectionsOnly(inspectionId);
+        }
+      });
+      let hasSubscribedOnce = false;
       ch.subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
           try { await ch.track(myPayload); } catch (_e) {}
+          if (hasSubscribedOnce) {
+            dhiRefreshCommentsOnly(inspectionId);
+            dhiRefreshMarkupsOnly(inspectionId);
+            dhiRefreshObjectionsOnly(inspectionId);
+          }
+          hasSubscribedOnce = true;
         }
       });
       dhiRealtimeChannel = ch;
+    }
+
+    function dhiBroadcastCollabSync(kind) {
+      if (!dhiRealtimeChannel || typeof dhiRealtimeChannel.send !== 'function') return;
+      try {
+        dhiRealtimeChannel.send({
+          type: 'broadcast',
+          event: 'collab_sync',
+          payload: { kind: kind || 'all', from: dhiGetLiveViewerKey() }
+        });
+      } catch (_e) {}
     }
 
     let dhiAccountSubUserId = null;
@@ -16334,13 +16417,14 @@ async function protoSavePersonEdit() {
           const storagePath = `agreements/${inspId}/${Date.now()}_${safeName}`;
           const { error: upErr } = await dhiSupabase.storage.from('reports').upload(storagePath, file, { upsert: true });
           if (upErr) throw upErr;
-          await dhiSupabase.from('inspection_documents').insert({
+          const { error: docInsErr } = await dhiSupabase.from('inspection_documents').insert({
             inspection_id: inspId,
             doc_type: 'signed_agreement',
             title: 'Signed Inspection Agreement (Paper Copy)',
             storage_path: storagePath,
             summary: 'Uploaded in-person signed paper agreement'
           });
+          if (docInsErr) throw docInsErr;
           if (!insp.agreementSigned) {
             const signedAt = new Date().toISOString();
             const signedName = (insp.clientName || insp.customerName || 'Client').trim() + ' (Paper Copy)';
@@ -16348,12 +16432,13 @@ async function protoSavePersonEdit() {
             insp.signedAt = signedAt;
             insp.signedName = signedName;
             insp.auditHash = insp.auditHash || 'PAPER-SIGNED';
-            await dhiSupabase.from('inspections').update({
+            const { error: updSignErr } = await dhiSupabase.from('inspections').update({
               agreement_signed: true,
               signed_at: signedAt,
               signed_name: signedName,
               audit_hash: insp.auditHash
             }).eq('id', inspId);
+            if (updSignErr) throw updSignErr;
           }
           if (typeof dhiFireActivityEvent === 'function') {
             dhiFireActivityEvent(inspId, 'agreement_signed', 'Uploaded signed paper agreement copy (' + file.name + ')');
@@ -18573,9 +18658,34 @@ async function protoSavePersonEdit() {
         <p class="text-xs text-slate-600">Matt has been notified of your selections. Payment is not due today; you will receive an email when your report is ready in your dashboard.</p>
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button type="button" onclick="dhiDownloadPublicBookingSignedPDF()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-800 text-xs font-bold transition">Download Signed Agreement PDF</button>
-          <button type="button" onclick="dhiClosePublicBookingModal(); navigatePage('portal');" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Go to Your Dashboard</button>
+          <button type="button" onclick="dhiOpenDashboardFromPublicBooking()" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">${dhiIsLiveSession() ? 'Go to Your Dashboard' : 'Sign In to Your Dashboard'}</button>
         </div>
       `;
+    }
+
+    function dhiOpenDashboardFromPublicBooking() {
+      const st = dhiPublicBookingState;
+      const clientEmail = (st && st.data && st.data.clientEmail) ? String(st.data.clientEmail).trim().toLowerCase() : '';
+      dhiClosePublicBookingModal();
+      if (dhiIsLiveSession()) {
+        dhiGoToPortalDashboard();
+        if (protoState.authUser && typeof dhiRefreshAccountData === 'function') {
+          dhiRefreshAccountData({ user: protoState.authUser });
+        }
+        return;
+      }
+      if (clientEmail && typeof dhiSafeLsSet === 'function') {
+        dhiSafeLsSet('dhi_last_buyer_email', clientEmail);
+      }
+      navigatePage('portal', false);
+      if (typeof renderProtoPortal === 'function') renderProtoPortal();
+      setTimeout(() => {
+        const emEl = document.getElementById('protoBuyerMagicEmail');
+        if (emEl) {
+          if (clientEmail && !emEl.value) emEl.value = clientEmail;
+          emEl.focus();
+        }
+      }, 60);
     }
 
     function dhiDownloadPublicBookingSignedPDF() {

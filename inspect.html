@@ -5967,7 +5967,8 @@ For every item:
 
         if (publishToPortal) {
           toast('Publishing findings to Customer Dashboard...');
-          await sb.from('inspection_findings').delete().eq('inspection_id', inspId);
+          const { error: delErr } = await sb.from('inspection_findings').delete().eq('inspection_id', inspId);
+          if (delErr) throw delErr;
           const rows = [];
           state.draft.sections.forEach(sec => {
             sec.items.forEach(it => {
