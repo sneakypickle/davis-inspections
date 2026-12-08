@@ -423,11 +423,12 @@
           <span id="instLiveState" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Ready</span>
         </div>
 
-        <!-- 3-Tab Switcher (Present | Roster | Setup) -->
-        <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
-          <button id="tabBtnPresent" type="button" onclick="switchInstTab('present')" class="py-2 rounded-lg text-xs font-extrabold transition bg-white text-davis-navy shadow-sm">Present</button>
-          <button id="tabBtnRoster" type="button" onclick="switchInstTab('roster')" class="py-2 rounded-lg text-xs font-extrabold transition text-slate-600">Roster (<span id="rosterTabCount">0</span>)</button>
-          <button id="tabBtnSetup" type="button" onclick="switchInstTab('setup')" class="py-2 rounded-lg text-xs font-extrabold transition text-slate-600">Setup</button>
+        <!-- 4-Tab Switcher (Present | Roster | Setup | Approvals) -->
+        <div class="grid grid-cols-4 gap-1 sm:gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button id="tabBtnPresent" type="button" onclick="switchInstTab('present')" class="py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition bg-white text-davis-navy shadow-sm truncate">Present</button>
+          <button id="tabBtnRoster" type="button" onclick="switchInstTab('roster')" class="py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition text-slate-600 truncate">Roster (<span id="rosterTabCount">0</span>)</button>
+          <button id="tabBtnSetup" type="button" onclick="switchInstTab('setup')" class="py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition text-slate-600 truncate">Setup</button>
+          <button id="tabBtnApprovals" type="button" onclick="switchInstTab('approvals')" class="py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition text-slate-600 truncate">Approvals</button>
         </div>
       </div>
 
@@ -570,18 +571,6 @@
           </form>
         </div>
 
-        <!-- DORA Course Approval & Expiration Tracker (Courses 1-4) -->
-        <div class="pt-4 border-t border-slate-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-extrabold uppercase tracking-wider text-davis-blue">DORA Course Approvals &amp; 3-Year Renewal Tracker</div>
-              <div class="text-xs text-slate-500">Save DORA approval numbers and expiration dates for all 10 courses. Selecting a course above auto-fills these fields.</div>
-            </div>
-            <button type="button" onclick="loadCourseApprovals()" class="text-xs font-bold text-davis-blue hover:underline">Refresh Approvals</button>
-          </div>
-          <div id="instApprovalsList" class="space-y-2.5"></div>
-        </div>
-
         <!-- Past & Active Classes Archive (4-Year DORA Retention & Test Cleanup) -->
         <div class="pt-4 border-t border-slate-200 space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -593,6 +582,18 @@
           </div>
           <div id="instSessionsArchiveList" class="space-y-2"></div>
         </div>
+      </div>
+
+      <!-- TAB 4: DORA COURSE APPROVALS & 3-YEAR RENEWAL TRACKER -->
+      <div id="instTabApprovals" class="ce-hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-davis-blue">DORA Course Approvals &amp; 3-Year Renewal Tracker</div>
+            <div class="text-xs text-slate-500 mt-0.5">Save DORA approval numbers and expiration dates for all 10 courses. Selecting a course in the Setup tab auto-fills these fields.</div>
+          </div>
+          <button type="button" onclick="loadCourseApprovals()" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-davis-blue hover:bg-slate-50">Refresh Approvals</button>
+        </div>
+        <div id="instApprovalsList" class="space-y-2.5"></div>
       </div>
     </section>
   </main>
@@ -849,8 +850,10 @@
                   'Edison Screw-In Fuse Boxes: Easy to over-fuse (30A fuse on 15A wire) and usually uninsurable for new policies.'
                 ],
                 photos: [
+                  { src: PHOTO_BASE + 'zinsco_panel.jpg', caption: 'Zinsco panel with signature color-coded narrow breaker handles' },
                   { src: PHOTO_BASE + 'pushmatic_closed.jpg', caption: 'Bulldog Pushmatic push-button breaker panel' },
-                  { src: PHOTO_BASE + 'pushmatic_open.jpg', caption: 'Bulldog Pushmatic open interior' }
+                  { src: PHOTO_BASE + 'pushmatic_open.jpg', caption: 'Bulldog Pushmatic open interior' },
+                  { src: PHOTO_BASE + 'edison_vs_types_fuses.jpg', caption: 'Edison base screw-in fuse (left) vs. Type S rejection-base fuse (right)' }
                 ]
               }
             ]
@@ -871,8 +874,11 @@
                   'The fix: Usually an affordable licensed repair (pigtail splice or dedicated breaker), not a full panel swap.'
                 ],
                 photos: [
-                  { src: PHOTO_BASE + 'double_tap_macro.jpg', caption: 'Close-up: two conductors clamped under one breaker lug' },
-                  { src: PHOTO_BASE + 'double_tap_panel.jpg', caption: 'Multiple double-tapped breakers in a crowded panel' }
+                  { src: PHOTO_BASE + 'double_tap_macro.jpg', caption: 'Defect: two conductors clamped under a single-rated breaker lug' },
+                  { src: PHOTO_BASE + 'double_tap_panel.jpg', caption: 'Multiple double-tapped breakers in a crowded panel' },
+                  { src: PHOTO_BASE + 'sqd_qo_lug_plate.jpg', caption: 'Listed exception: Square D QO brass pressure-plate lugs clamping two equal-gauge copper wires on opposite sides of the screw' },
+                  { src: PHOTO_BASE + 'squared_hom120_dual.jpg', caption: 'Square D Homeline 20A breaker showing the 2-wire copper symbol on the front label' },
+                  { src: PHOTO_BASE + 'squared_qo120_dual.jpg', caption: 'Square D QO 20A breaker showing Visi-Trip window and #14-#10 AWG Cu dual-wire rating' }
                 ]
               },
               {
@@ -886,7 +892,8 @@
                 ],
                 photos: [
                   { src: PHOTO_BASE + 'missing_knockout.jpg', caption: 'Open missing knockout hole in panel cabinet' },
-                  { src: PHOTO_BASE + 'split_bolt_romex.jpg', caption: 'Unclamped Romex entry and split-bolt ground splice' }
+                  { src: PHOTO_BASE + 'split_bolt_romex.jpg', caption: 'Unclamped Romex entry and split-bolt ground splice' },
+                  { src: PHOTO_BASE + 'subpanel_neutral_ground_defect.jpg', caption: 'Subpanel defect: bare copper equipment ground improperly landed on the neutral bar' }
                 ]
               }
             ]
@@ -908,7 +915,9 @@
                 ],
                 photos: [
                   { src: PHOTO_BASE + 'aluminum_panel.jpg', caption: 'Single-strand aluminum branch wiring inside panel' },
-                  { src: PHOTO_BASE + 'aluminum_switch.jpg', caption: 'Aluminum branch wiring inside a residential switch box' }
+                  { src: PHOTO_BASE + 'aluminum_switch.jpg', caption: 'Aluminum branch wiring inside a residential switch box' },
+                  { src: PHOTO_BASE + 'alumiconn_installed.jpg', caption: 'Accepted remediation: purple AlumiConn 3-port lug connectors installed in an outlet box' },
+                  { src: PHOTO_BASE + 'alumiconn_closeup.jpg', caption: 'AlumiConn 3-port lug close-up showing separate set-screw ports and UL 18-10 AL-CU stamp' }
                 ]
               },
               {
@@ -944,7 +953,8 @@
                   'Accepted 2-wire remedy: Install GFCI protection labeled "No Equipment Ground" for life-safety shock protection (does not ground surge protectors).'
                 ],
                 photos: [
-                  { src: PHOTO_BASE + 'reverse_polarity.jpg', caption: 'Outlet tester indicating reverse polarity in a garage' }
+                  { src: PHOTO_BASE + 'bootleg_ground_real.jpg', caption: 'Bootleg ground: illegal bare copper jumper connecting the silver neutral screw to the green grounding screw' },
+                  { src: PHOTO_BASE + 'gfci_no_equipment_ground.jpg', caption: 'Accepted NEC 406.4(D)(2) 2-wire remedy: GFCI-protected outlet labeled No Equipment Ground' }
                 ]
               }
             ]
@@ -974,6 +984,7 @@
             q: 1,
             title: '1974 Colorado Springs home with a Federal Pacific Stab-Lok panel',
             body: 'All lights and outlets work normally during the showing. What is the biggest closing risk?',
+            photo: PHOTO_BASE + 'fpe_closed.jpg',
             options: {
               A: 'No risk since the breakers have never tripped.',
               B: "Homeowner's insurance denial or underwriting hold prior to closing.",
@@ -987,6 +998,7 @@
             q: 2,
             title: 'Two conductors landed under a single-wire breaker terminal',
             body: 'How should you explain this inspection finding to your client?',
+            photo: PHOTO_BASE + 'double_tap_macro.jpg',
             options: {
               A: 'Cosmetic only; two wires per lug is standard.',
               B: 'Acceptable as long as both wires are copper.',
@@ -1014,6 +1026,7 @@
             q: 4,
             title: '1958 2-wire home with an open ground and a hidden jumper wire',
             body: 'Why is a bootleg ground dangerous, and what is the accepted safety alternative?',
+            photo: PHOTO_BASE + 'bootleg_ground_real.jpg',
             options: {
               A: 'Safe because neutral and ground bond at the main panel.',
               B: 'Energizes metal appliance frames if neutral opens; GFCI labeled "No Equipment Ground" is accepted.',
@@ -1027,6 +1040,7 @@
             q: 5,
             title: 'Investor flip panel replacement under a homeowner DIY permit',
             body: 'An investor buys a vacant home to renovate and resell, and replaces the main service panel themselves using a homeowner DIY permit. What is the problem under Colorado electrical law?',
+            photo: PHOTO_BASE + 'open_panel_milam.jpg',
             options: {
               A: 'DIY panel replacements are allowed on flips as long as the breaker cover fits.',
               B: 'Colorado law (C.R.S. 12-115-116) prohibits homeowner DIY electrical permits on homes built or renovated for sale, resale, or rent; a Colorado-licensed electrical contractor and permit are required.',
@@ -1040,6 +1054,7 @@
             q: 6,
             title: 'Verifying completed electrical panel repairs',
             body: 'Which documentation package confirms that cited panel defects were properly repaired before closing?',
+            photo: PHOTO_BASE + 'double_tap_panel.jpg',
             options: {
               A: 'A verbal assurance that a handyman tightened the breakers.',
               B: 'A hardware store receipt for two replacement circuit breakers.',
@@ -7162,12 +7177,12 @@
     }
 
     function switchInstTab(tabName) {
-      ['present', 'roster', 'setup'].forEach((t) => {
+      ['present', 'roster', 'setup', 'approvals'].forEach((t) => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         $(`instTab${cap}`).classList.toggle('ce-hidden', t !== tabName);
         $(`tabBtn${cap}`).className = t === tabName
-          ? 'py-2 rounded-lg text-xs font-extrabold transition bg-white text-davis-navy shadow-sm'
-          : 'py-2 rounded-lg text-xs font-extrabold transition text-slate-600';
+          ? 'py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition bg-white text-davis-navy shadow-sm truncate'
+          : 'py-2 px-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition text-slate-600 truncate';
       });
     }
 
