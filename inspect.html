@@ -114,6 +114,26 @@
       body.dhi-dark .hover\:bg-slate-200:hover { background-color: #334155 !important; }
     }
   </style>
+  <script src="https://js.sentry-cdn.com/def16292ae59106d46f10e2063f7c91f.min.js" crossorigin="anonymous" defer></script>
+  <script>
+    window.sentryOnLoad = function () {
+      if (window.Sentry && typeof window.Sentry.init === 'function') {
+        window.Sentry.init({
+          release: 'dhi-field@v2.0.75-ai',
+          environment: 'production',
+          sendDefaultPii: false,
+          initialScope: { tags: { app: 'field-app' } }
+        });
+      }
+    };
+    window.dhiReportError = function (context, err) {
+      try {
+        if (window.Sentry && typeof window.Sentry.captureException === 'function') {
+          window.Sentry.captureException(err instanceof Error ? err : new Error(String(err || context)), { tags: { context: String(context || 'field-app') } });
+        }
+      } catch (_e) {}
+    };
+  </script>
 </head>
 <body class="min-h-screen flex flex-col">
   <header id="dhiFieldHeader" class="md:sticky md:top-0 z-30 bg-davis-dark text-white border-b border-white/10 shadow-sm">

@@ -13,6 +13,26 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Davis Home Inspections, LLC | Colorado Springs Home Inspections</title>
+  <script src="https://js.sentry-cdn.com/def16292ae59106d46f10e2063f7c91f.min.js" crossorigin="anonymous" defer></script>
+  <script>
+    window.sentryOnLoad = function () {
+      if (window.Sentry && typeof window.Sentry.init === 'function') {
+        window.Sentry.init({
+          release: 'dhi-portal@v2.0.75-ai',
+          environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
+          sendDefaultPii: false,
+          initialScope: { tags: { app: 'website-dashboard' } }
+        });
+      }
+    };
+    window.dhiReportError = function (context, err) {
+      try {
+        if (window.Sentry && typeof window.Sentry.captureException === 'function') {
+          window.Sentry.captureException(err instanceof Error ? err : new Error(String(err || context)), { tags: { context: String(context || 'app') } });
+        }
+      } catch (_e) {}
+    };
+  </script>
   <meta name="description" content="Thorough residential home inspections, 48-hour radon testing, sewer scope camera inspections, and termite (NPMA-33) inspections in Colorado Springs and the Pikes Peak region since 2011." />
   <link rel="canonical" href="https://www.davis-inspections.com/" />
   <meta property="og:type" content="website" />
