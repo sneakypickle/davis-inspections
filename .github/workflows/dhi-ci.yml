@@ -1,0 +1,119 @@
+name: Davis Home Inspections CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  edge-functions-and-static:
+    name: Deno Check & Static QA
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check all Supabase Edge Functions (deno check)
+        run: |
+          if [ -d "supabase/functions" ]; then
+            for fn in supabase/functions/*/index.ts; do
+              echo "Checking $fn ..."
+              deno check --no-lock "$fn"
+            done
+          else
+            echo "No supabase/functions directory in this repository (skipping)."
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Parse inline JavaScript & run static QA checks
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const vm = require('vm');
+
+          const htmlFiles = ['index.html', 'portal-test.html', 'inspect.html'].filter(f => fs.existsSync(f));
+          let failures = 0;
+          const fail = (m) => { console.error('[FAIL]', m); failures++; };
+
+          for (const file of htmlFiles) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];
+            scripts.forEach((m, idx) => {
+              const code = m[1].trim();
+              if (!code || code.startsWith('{')) return;
+              try {
+                new vm.Script(code, { filename: `${file}#script${idx}` });
+              } catch (e) {
+                fail(`${file} script #${idx} syntax error: ${e.message}`);
+              }
+            });
+
+            const noScript = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+            const noStyle = noScript.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+            const ids = [...noStyle.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+            const seen = new Set(), dupes = new Set();
+            for (const id of ids) { if (seen.has(id)) dupes.add(id); else seen.add(id); }
+            if (dupes.size) fail(`${file} duplicate static IDs: ${[...dupes].join(', ')}`);
+
+            const vis = noStyle.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
+            if (/[—–]/.test(vis)) fail(`${file} contains visible em/en dash`);
+            if (/\bportal\b/i.test(vis)) fail(`${file} contains visible word "portal"`);
+            if (/Ashi\.com/.test(html)) fail(`${file} contains "Ashi.com" typo`);
+            console.log(`[OK] ${file}: ${scripts.length} script blocks, ${ids.length} static IDs`);
+          }
+
+          const emailFns = ['address-lookup', 'send-portal-email', 'forward-report', 'notify-admin', 'send-scheduled-followups'];
+          for (const fn of emailFns) {
+            const p = `supabase/functions/${fn}/index.ts`;
+            if (!fs.existsSync(p)) continue;
+            const lines = fs.readFileSync(p, 'utf8').split('\n');
+            lines.forEach((l, i) => {
+              if (l.includes('<') && l.includes('>') && /(propertyAddress|property_address|streetShort|insp\.address|inspRow\.address)/.test(l)) {
+                if (!l.includes('dhiNoLinkAddr') && !l.includes('mailto:') && !l.includes('href=')) {
+                  fail(`${p}:${i + 1} unwrapped address in email HTML`);
+                }
+              }
+            });
+          }
+
+          if (failures > 0) process.exit(1);
+          console.log('[OK] All static & syntax checks passed.');
+          EOF
+
+  postgres-rls-tests:
+    name: Postgres Schema & RLS Policy Tests
+    runs-on: ubuntu-latest
+    if: hashFiles('supabase/schema.sql') != ''
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase Postgres & run schema + RLS suite
+        run: |
+          if [ ! -f supabase/config.toml ]; then
+            supabase init --force || true
+          fi
+          supabase start -x studio,inbucket,imgproxy,edge-runtime,logflare,vector,supavisor
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          echo "Applying supabase/schema.sql ..."
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/schema.sql
+          if [ -f supabase/tests/rls_policies.test.sql ]; then
+            echo "Running RLS policy assertions ..."
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_policies.test.sql
+          fi
