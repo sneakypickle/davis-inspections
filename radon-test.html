@@ -373,6 +373,21 @@
       </div>
     </section>
 
+
+    <section id="probeCard" class="card hidden">
+      <div class="status-bar">
+        <span class="section-label" style="margin:0;">Start / Stop Byte Probe</span>
+        <span id="probePill" class="pill pill-idle">Ready</span>
+      </div>
+      <p style="margin:0 0 12px; font-size:13px; color:#475569; line-height:1.45;">
+        Tests the verified <code>f8 01</code> start command on your connected monitor. After tapping a button, open the official Airthings Pro app to see what Delay, Duration, and Lock status it reports.
+      </p>
+      <div class="btn-row">
+        <button id="btnProbeStart" class="btn-primary">Test Start Probe (08 / 48 / 00)</button>
+        <button id="btnProbeStop" class="btn-secondary">Test Stop / Reset (00 / 00 / 00)</button>
+      </div>
+    </section>
+
     <section id="slotsCard" class="card hidden">
       <div class="status-bar">
         <span class="section-label" style="margin:0;">2. Stored Test Slots</span>
@@ -459,8 +474,10 @@
     const state = {
       device: null,
       server: null,
+      timeChar: null,
       acpChar: null,
       recChar: null,
+      serial: null,
       slots: [],
       selectedSlot: 1,
       lastPull: null,
@@ -501,6 +518,73 @@
       const sc = dv.getUint8(offset + 6);
       if (yr < 2000 || yr > 2100 || mo < 1 || mo > 12) return null;
       return new Date(Date.UTC(yr, mo - 1, dy, hr, mn, sc));
+    }
+
+
+    function encodeBleDateTime(dt) {
+      const buf = new ArrayBuffer(7);
+      const dv = new DataView(buf);
+      dv.setUint16(0, dt.getUTCFullYear(), true);
+      dv.setUint8(2, dt.getUTCMonth() + 1);
+      dv.setUint8(3, dt.getUTCDate());
+      dv.setUint8(4, dt.getUTCHours());
+      dv.setUint8(5, dt.getUTCMinutes());
+      dv.setUint8(6, dt.getUTCSeconds());
+      return new Uint8Array(buf);
+    }
+
+    async function readConfigSerial() {
+      try {
+        const res = await sendAcpCommand([0x01, 0x04, 0x0f, 0x0d, 0x00, 0x40, 0x01, 0xff, 0xff]);
+        const dataRec = res.records.find(r => r[0] === 0x00 && r.length >= 8);
+        if (dataRec) {
+          const dv = new DataView(dataRec.buffer, dataRec.byteOffset, dataRec.byteLength);
+          const sn = dv.getUint32(4, true);
+          if (sn >= 2000000000 && sn <= 3999999999) {
+            state.serial = String(sn);
+            return state.serial;
+          }
+        }
+      } catch (e) {
+        log(`Config serial read error: ${e.message}`);
+      }
+      return null;
+    }
+
+    async function runStartProbe(b3, b4, b5, label) {
+      const pill = $('probePill');
+      $('btnProbeStart').disabled = true;
+      $('btnProbeStop').disabled = true;
+      pill.textContent = 'Sending...';
+      pill.className = 'pill pill-warn';
+      try {
+        if (state.timeChar) {
+          const nowBytes = encodeBleDateTime(new Date());
+          log(`Syncing monitor UTC clock: ${toHex(nowBytes)}`);
+          await state.timeChar.writeValueWithResponse(nowBytes);
+        }
+        const cmd = new Uint8Array(19);
+        cmd[0] = 0xf8;
+        cmd[1] = 0x01;
+        cmd[2] = 0x00;
+        cmd[3] = b3;
+        cmd[4] = b4;
+        cmd[5] = b5;
+        log(`Sending ${label}: ${toHex(cmd)}`);
+        const res = await sendAcpCommand(cmd, 8000);
+        const indHex = toHex(res.indication);
+        const ok = res.indication.length >= 2 && res.indication[0] === 0xf8 && res.indication[1] === 0x00;
+        pill.textContent = ok ? `Accepted (${indHex})` : `Response: ${indHex}`;
+        pill.className = 'pill ' + (ok ? 'pill-ok' : 'pill-err');
+        log(`${label} result: ${indHex}`);
+      } catch (err) {
+        pill.textContent = 'Error';
+        pill.className = 'pill pill-err';
+        log(`${label} error: ${err.message}`);
+      } finally {
+        $('btnProbeStart').disabled = false;
+        $('btnProbeStop').disabled = false;
+      }
     }
 
     function fmtLocal(dt) {
@@ -587,6 +671,8 @@
           setConnStatus('Disconnected', 'pill-idle');
           $('btnDisconnect').disabled = true;
           $('btnPullSlot').disabled = true;
+          $('btnProbeStart').disabled = true;
+          $('btnProbeStop').disabled = true;
           log('Monitor disconnected.');
         });
 
@@ -609,6 +695,7 @@
         $('metaName').textContent = device.name || 'Corentium Pro';
         try {
           const timeChar = await mainSvc.getCharacteristic(UUID_CHAR_TIME);
+          state.timeChar = timeChar;
           const tv = await timeChar.readValue();
           const dt = parseBleDateTime(tv, 0);
           $('metaClock').textContent = fmtLocal(dt);
@@ -626,20 +713,23 @@
           $('metaBattery').textContent = '-';
         }
 
+        let fw = '-';
         try {
           const infoSvc = await server.getPrimaryService(UUID_SVC_DEVINFO);
-          const sn = await readStringChar(infoSvc, UUID_CHAR_SERIAL);
-          const fw = await readStringChar(infoSvc, UUID_CHAR_FIRMWARE);
-          $('metaSerial').textContent = `${sn} / FW ${fw}`;
-          log(`Device Info: SN=${sn}, FW=${fw}`);
-        } catch {
-          $('metaSerial').textContent = '-';
-        }
+          fw = await readStringChar(infoSvc, UUID_CHAR_FIRMWARE);
+        } catch {}
+        const cfgSn = await readConfigSerial();
+        const unitLabel = cfgSn ? `Unit ${cfgSn.slice(-2)} (${cfgSn})` : '-';
+        $('metaSerial').textContent = `${unitLabel} / FW ${fw}`;
+        log(`Device Info: SN=${cfgSn || 'none'}, FW=${fw}`);
 
         setConnStatus('Connected', 'pill-ok');
         $('deviceMeta').classList.remove('hidden');
+        $('probeCard').classList.remove('hidden');
         $('slotsCard').classList.remove('hidden');
         $('btnDisconnect').disabled = false;
+        $('btnProbeStart').disabled = false;
+        $('btnProbeStop').disabled = false;
 
         await scanSlots();
       } catch (err) {
@@ -875,6 +965,8 @@
     $('btnDisconnect').addEventListener('click', () => {
       if (state.device?.gatt?.connected) state.device.gatt.disconnect();
     });
+    $('btnProbeStart').addEventListener('click', () => runStartProbe(0x08, 0x48, 0x00, 'Start Probe (08/48/00)'));
+    $('btnProbeStop').addEventListener('click', () => runStartProbe(0x00, 0x00, 0x00, 'Stop/Reset Probe (00/00/00)'));
     $('btnScanSlots').addEventListener('click', scanSlots);
     $('btnPullSlot').addEventListener('click', pullSelectedSlot);
     $('calFactor').addEventListener('input', renderResults);
