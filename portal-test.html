@@ -18,7 +18,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.75-ai',
+          release: 'dhi-portal@v2.0.76-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
           initialScope: { tags: { app: 'website-dashboard' } }
@@ -4886,10 +4886,26 @@
       return tags.length ? (' - ' + tags.join(' ')) : '';
     }
 
+    function dhiGetAdditionalClientEmails(insp, excludeEmail) {
+      if (!insp) return [];
+      const excl = String(excludeEmail || '').trim().toLowerCase();
+      const seen = new Set();
+      const add = (em) => {
+        const clean = String(em || '').trim().toLowerCase();
+        if (clean && clean.includes('@') && clean !== excl) seen.add(clean);
+      };
+      if (Array.isArray(insp.additionalClientEmails)) insp.additionalClientEmails.forEach(add);
+      if (insp.propertyInfo && Array.isArray(insp.propertyInfo.customers)) {
+        insp.propertyInfo.customers.forEach(c => add(c && c.email));
+      }
+      return Array.from(seen);
+    }
+
     function protoUpdateAgentMatchHint() {
       const email = (document.getElementById('protoNewAgentEmail')?.value || '').trim();
       const hint = document.getElementById('protoNewAgentMatchHint');
-      const nameInput = document.getElementById('protoNewAgentName');
+      const firstInput = document.getElementById('protoNewAgentFirst');
+      const lastInput = document.getElementById('protoNewAgentLast');
       if (!hint) return;
       if (!email) {
         hint.innerHTML = '';
@@ -4897,10 +4913,12 @@
       }
       const match = protoFindAgentByEmail(email);
       if (match) {
-        hint.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">✓ Matched Agent: ${match.name}${match.brokerage ? ' • ' + match.brokerage : ''}</span>`;
-        if (nameInput) nameInput.value = match.name;
+        const sp = dhiSplitFullName(match.name || dhiDisplayName(match), match.firstName, match.lastName);
+        hint.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">✓ Matched Agent: ${escapeHtml(sp.name || match.name)}${match.brokerage ? ' • ' + escapeHtml(match.brokerage) : ''}</span>`;
+        if (firstInput) firstInput.value = sp.firstName || '';
+        if (lastInput) lastInput.value = sp.lastName || '';
       } else {
-        hint.innerHTML = `<span class="text-[11px] text-amber-700 font-medium">New agent email - enter their Agent Name on the right to auto-save &amp; fill Calendar.</span>`;
+        hint.innerHTML = `<span class="text-[11px] text-amber-700 font-medium">New agent email - enter their First &amp; Last Name below to auto-save &amp; fill Calendar.</span>`;
       }
     }
 
@@ -7960,9 +7978,19 @@ async function dhiSaveEditInspModal() {
                       <span>For Agent (no customer)</span>
                     </label>
                   </div>
-                  <div class="${pre.forAgentOnly ? 'hidden' : ''}">
-                    <input id="protoNewClient" type="text" value="${escapeHtml(pre.clientName || '')}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
-                  </div>
+                  ${(() => {
+                    const preCustSp = dhiSplitFullName(pre.clientName || '', pre.clientFirstName || '', pre.clientLastName || '');
+                    return `<div class="${pre.forAgentOnly ? 'hidden' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}">
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">First Name *</label>
+                        <input id="protoNewClientFirst" type="text" placeholder="First Name" value="${escapeHtml(preCustSp.firstName || '')}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Last Name</label>
+                        <input id="protoNewClientLast" type="text" placeholder="Last Name" value="${escapeHtml(preCustSp.lastName || '')}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                      </div>
+                    </div>`;
+                  })()}
                 </div>
                 <div class="${pre.forAgentOnly ? 'hidden' : ''}">
                   <label class="block font-bold text-slate-700 mb-1">Customer Email *</label>
@@ -7982,7 +8010,21 @@ async function dhiSaveEditInspModal() {
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block font-bold text-slate-700 mb-1">Agent Name (auto-fills Calendar event)</label>
-                  <input id="protoNewAgentName" type="text" placeholder="Auto-filled from saved agents" value="${escapeHtml(matchedAgent ? dhiDisplayName(matchedAgent) : (pre.agentName || ''))}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                  ${(() => {
+                    const preAgSp = matchedAgent
+                      ? dhiSplitFullName(dhiDisplayName(matchedAgent), matchedAgent.firstName, matchedAgent.lastName)
+                      : dhiSplitFullName(pre.agentName || '', pre.agentFirstName || '', pre.agentLastName || '');
+                    return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">First Name</label>
+                        <input id="protoNewAgentFirst" type="text" placeholder="Auto-filled from saved agents" value="${escapeHtml(preAgSp.firstName || '')}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                      </div>
+                      <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Last Name</label>
+                        <input id="protoNewAgentLast" type="text" placeholder="Auto-filled from saved agents" value="${escapeHtml(preAgSp.lastName || '')}" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm" />
+                      </div>
+                    </div>`;
+                  })()}
                 </div>
                 <div class="sm:col-span-2 space-y-2 pt-2 border-t border-slate-200">
                   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -7993,22 +8035,30 @@ async function dhiSaveEditInspModal() {
                     </div>
                   </div>
                   <div id="protoNewExtraContactsList" class="space-y-2">
-                    ${(pre.additionalCustomers || []).map(c => `
-                      <div class="dhi-new-extra-row flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200" data-role="customer">
+                    ${(pre.additionalCustomers || []).map(c => {
+                      const sp = dhiSplitFullName(c.name || '', c.firstName || '', c.lastName || '');
+                      return `
+                      <div class="dhi-new-extra-row flex flex-wrap items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200" data-role="customer">
                         <span class="px-2 py-0.5 rounded bg-sky-100 text-davis-navy text-[10px] font-bold shrink-0">Customer</span>
-                        <input type="text" value="${escapeHtml(c.name || '')}" placeholder="Customer Name" class="dhi-ex-name flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-                        <input type="email" value="${escapeHtml(c.email || '')}" placeholder="Customer Email" class="dhi-ex-email flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                        <input type="text" value="${escapeHtml(sp.firstName || '')}" placeholder="First Name" class="dhi-ex-first flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                        <input type="text" value="${escapeHtml(sp.lastName || '')}" placeholder="Last Name" class="dhi-ex-last flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                        <input type="email" value="${escapeHtml(c.email || '')}" placeholder="Customer Email" class="dhi-ex-email flex-1 min-w-[150px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
                         <button type="button" onclick="this.closest('.dhi-new-extra-row').remove()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">✕</button>
                       </div>
-                    `).join('')}
-                    ${(pre.additionalAgents || []).map(a => `
-                      <div class="dhi-new-extra-row flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200" data-role="agent">
+                    `;
+                    }).join('')}
+                    ${(pre.additionalAgents || []).map(a => {
+                      const sp = dhiSplitFullName(a.name || '', a.firstName || '', a.lastName || '');
+                      return `
+                      <div class="dhi-new-extra-row flex flex-wrap items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200" data-role="agent">
                         <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">Agent</span>
-                        <input type="text" value="${escapeHtml(a.name || '')}" placeholder="Agent Name" class="dhi-ex-name flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-                        <input type="email" list="dhiAgentEmailList" value="${escapeHtml(a.email || '')}" placeholder="Agent Email" class="dhi-ex-email flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                        <input type="text" value="${escapeHtml(sp.firstName || '')}" placeholder="First Name" class="dhi-ex-first flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                        <input type="text" value="${escapeHtml(sp.lastName || '')}" placeholder="Last Name" class="dhi-ex-last flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                        <input type="email" list="dhiAgentEmailList" value="${escapeHtml(a.email || '')}" placeholder="Agent Email" class="dhi-ex-email flex-1 min-w-[150px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
                         <button type="button" onclick="this.closest('.dhi-new-extra-row').remove()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">✕</button>
                       </div>
-                    `).join('')}
+                    `;
+                    }).join('')}
                   </div>
                 </div>
                 <div class="sm:col-span-2 pt-1">
@@ -8256,9 +8306,12 @@ async function dhiSaveEditInspModal() {
       document.querySelectorAll('#protoNewExtraContactsList .dhi-new-extra-row').forEach(row => {
         const rType = row.getAttribute('data-role') || 'customer';
         if (roleFilter && rType !== roleFilter) return;
-        const name = (row.querySelector('.dhi-ex-name')?.value || '').trim();
+        const firstName = (row.querySelector('.dhi-ex-first')?.value || '').trim();
+        const lastName = (row.querySelector('.dhi-ex-last')?.value || '').trim();
+        const legacyName = (row.querySelector('.dhi-ex-name')?.value || '').trim();
+        const sp = dhiSplitFullName(legacyName, firstName, lastName);
         const email = (row.querySelector('.dhi-ex-email')?.value || '').trim().toLowerCase();
-        if (name || email) out.push({ name, email });
+        if (sp.name || email) out.push({ firstName: sp.firstName, lastName: sp.lastName, name: sp.name, email });
       });
       return out;
     }
@@ -8268,12 +8321,13 @@ async function dhiSaveEditInspModal() {
       if (!wrap) return;
       const isAgent = roleType === 'agent';
       const row = document.createElement('div');
-      row.className = 'dhi-new-extra-row flex flex-wrap sm:flex-nowrap items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200';
+      row.className = 'dhi-new-extra-row flex flex-wrap items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200';
       row.setAttribute('data-role', isAgent ? 'agent' : 'customer');
       row.innerHTML = `
         <span class="px-2 py-0.5 rounded ${isAgent ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-davis-navy'} text-[10px] font-bold shrink-0">${isAgent ? 'Agent' : 'Customer'}</span>
-        <input type="text" placeholder="${isAgent ? 'Agent Name' : 'Customer Name'}" class="dhi-ex-name flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-        <input type="email" ${isAgent ? 'list="dhiAgentEmailList"' : ''} placeholder="${isAgent ? 'Agent Email' : 'Customer Email'}" class="dhi-ex-email flex-1 min-w-[160px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+        <input type="text" placeholder="First Name" class="dhi-ex-first flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+        <input type="text" placeholder="Last Name" class="dhi-ex-last flex-1 min-w-[100px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+        <input type="email" ${isAgent ? 'list="dhiAgentEmailList"' : ''} placeholder="${isAgent ? 'Agent Email' : 'Customer Email'}" class="dhi-ex-email flex-1 min-w-[150px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
         <button type="button" onclick="this.closest('.dhi-new-extra-row').remove()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">✕</button>
       `;
       wrap.appendChild(row);
@@ -8298,11 +8352,15 @@ async function dhiSaveEditInspModal() {
         address: protoComposeAdminAddress(street, city, state, zip),
         dateOnly: document.getElementById('protoNewDateOnly')?.value || '',
         timeOnly: document.getElementById('protoNewTimeOnly')?.value || '',
-        clientName: document.getElementById('protoNewClient')?.value || '',
+        clientFirstName: (document.getElementById('protoNewClientFirst')?.value || '').trim(),
+        clientLastName: (document.getElementById('protoNewClientLast')?.value || '').trim(),
+        clientName: ((document.getElementById('protoNewClientFirst')?.value || '').trim() + ' ' + (document.getElementById('protoNewClientLast')?.value || '').trim()).trim(),
         clientEmail: document.getElementById('protoNewClientEmail')?.value || '',
         clientPhone: document.getElementById('protoNewClientPhone')?.value || '',
         agentEmail: document.getElementById('protoNewAgentEmail')?.value || '',
-        agentName: document.getElementById('protoNewAgentName')?.value || '',
+        agentFirstName: (document.getElementById('protoNewAgentFirst')?.value || '').trim(),
+        agentLastName: (document.getElementById('protoNewAgentLast')?.value || '').trim(),
+        agentName: ((document.getElementById('protoNewAgentFirst')?.value || '').trim() + ' ' + (document.getElementById('protoNewAgentLast')?.value || '').trim()).trim(),
         standalone: !!document.getElementById('protoNewStandalone')?.checked,
         forAgentOnly: !!document.getElementById('protoNewForAgentOnly')?.checked,
         scheduleWithAgent: !!document.getElementById('protoNewScheduleWithAgent')?.checked,
@@ -8619,15 +8677,20 @@ async function dhiSaveEditInspModal() {
       const dateOnly = (document.getElementById('protoNewDateOnly')?.value || '').trim();
       const timeOnly = (document.getElementById('protoNewTimeOnly')?.value || '').trim();
       const dateStr = protoFormatDisplayDateTime(dateOnly, timeOnly);
-      const client = (document.getElementById('protoNewClient')?.value || '').trim();
+      const clientFirst = (document.getElementById('protoNewClientFirst')?.value || '').trim();
+      const clientLast = (document.getElementById('protoNewClientLast')?.value || '').trim();
+      const clientSplit = dhiSplitFullName('', clientFirst, clientLast);
+      const client = clientSplit.name;
       const email = (document.getElementById('protoNewClientEmail')?.value || '').trim();
       const phone = (document.getElementById('protoNewClientPhone')?.value || '').trim();
       const agentEmail = (document.getElementById('protoNewAgentEmail')?.value || '').trim();
       const matchedAgent = protoFindAgentByEmail(agentEmail);
-      const agentInputName = (document.getElementById('protoNewAgentName')?.value || '').trim();
-      const agent = agentInputName || (matchedAgent ? matchedAgent.name : '');
-      const clientSplit = dhiSplitFullName(client);
-      const agentSplit = dhiSplitFullName(agent);
+      const agentFirst = (document.getElementById('protoNewAgentFirst')?.value || '').trim();
+      const agentLast = (document.getElementById('protoNewAgentLast')?.value || '').trim();
+      const agentSplit = (agentFirst || agentLast)
+        ? dhiSplitFullName('', agentFirst, agentLast)
+        : (matchedAgent ? dhiSplitFullName(matchedAgent.name || dhiDisplayName(matchedAgent), matchedAgent.firstName, matchedAgent.lastName) : dhiSplitFullName(''));
+      const agent = agentSplit.name;
       if (agentEmail && agent && !matchedAgent) {
         protoState.agents.push({
           id: 'ag-' + Date.now(),
@@ -8704,10 +8767,15 @@ async function dhiSaveEditInspModal() {
       const addlAgentEmailsNew = extraAgsNew.map(a => (a.email || '').toLowerCase()).filter(e => e && e !== agentEmail.toLowerCase());
       propInfoObj.customers = allCustsNew;
       propInfoObj.agents = allAgsNew;
-      extraCustsNew.forEach(c => { if (c.email) protoUpsertCustomer({ name: c.name, email: c.email, lastAddress: addr }); });
+      extraCustsNew.forEach(c => {
+        if (c.email) {
+          const sp = dhiSplitFullName(c.name || '', c.firstName || '', c.lastName || '');
+          protoUpsertCustomer({ firstName: sp.firstName, lastName: sp.lastName, name: sp.name, email: c.email, lastAddress: addr });
+        }
+      });
       extraAgsNew.forEach(a => {
         if (a.email && dhiSupabase) {
-          const sp = dhiSplitFullName(a.name);
+          const sp = dhiSplitFullName(a.name || '', a.firstName || '', a.lastName || '');
           dhiSupabase.from('agents').upsert({ email: a.email, first_name: sp.firstName, last_name: sp.lastName, name: sp.name || a.email }, { onConflict: 'email' });
         }
       });
@@ -15557,20 +15625,47 @@ async function protoSavePersonEdit() {
       if (btn) btn.disabled = true;
       try {
         const portalLink = window.location.origin + window.location.pathname + '?view=portal';
-        const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
-          body: {
-            type: combineWithReportReady ? 'report_ready' : 'report_recap',
-            to: toEmail,
-            recipientName: toName,
-            address: insp.address || '',
-            inspectionDate: insp.date || '',
-            standalone: insp.agreementRequired === false,
-            portalLink,
-            recapText
+        const clientCcEmails = audience === 'client' ? dhiGetAdditionalClientEmails(insp, toEmail) : [];
+        if (combineWithReportReady && audience === 'client' && clientCcEmails.length) {
+          // Send individual magic-link emails so each buyer gets their own personal sign-in link
+          const custObjs = (insp.propertyInfo && Array.isArray(insp.propertyInfo.customers)) ? insp.propertyInfo.customers : [];
+          const allTargets = [{ email: toEmail, name: toName }].concat(clientCcEmails.map(em => {
+            const found = custObjs.find(c => String((c && c.email) || '').trim().toLowerCase() === em);
+            return { email: em, name: (found && found.name) || toName };
+          }));
+          for (const tgt of allTargets) {
+            const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
+              body: {
+                type: 'report_ready',
+                to: tgt.email,
+                recipientName: tgt.name,
+                address: insp.address || '',
+                inspectionDate: insp.date || '',
+                standalone: insp.agreementRequired === false,
+                portalLink,
+                recapText
+              }
+            });
+            if (error) throw new Error(error.message);
+            if (data && data.error) throw new Error(data.error);
           }
-        });
-        if (error) throw new Error(error.message);
-        if (data && data.error) throw new Error(data.error);
+        } else {
+          const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
+            body: {
+              type: combineWithReportReady ? 'report_ready' : 'report_recap',
+              to: toEmail,
+              ...(clientCcEmails.length ? { cc: clientCcEmails } : {}),
+              recipientName: toName,
+              address: insp.address || '',
+              inspectionDate: insp.date || '',
+              standalone: insp.agreementRequired === false,
+              portalLink,
+              recapText
+            }
+          });
+          if (error) throw new Error(error.message);
+          if (data && data.error) throw new Error(data.error);
+        }
         if (combineWithReportReady && !insp.reportNotified) {
           insp.reportNotified = true;
           if (dhiIsLiveSession()) {
@@ -15579,7 +15674,7 @@ async function protoSavePersonEdit() {
           renderProtoPortal();
         }
         dhiCloseRecapModal();
-        protoToastMsg((combineWithReportReady ? 'Report Ready + Recap' : 'Branded Recap') + ' email sent to ' + toEmail + '!');
+        protoToastMsg((combineWithReportReady ? 'Report Ready + Recap' : 'Branded Recap') + ' email sent to ' + toEmail + (clientCcEmails.length ? (combineWithReportReady ? ' (+ ' + clientCcEmails.length + ' additional buyer' + (clientCcEmails.length > 1 ? 's' : '') + ')' : ' (CC: ' + clientCcEmails.join(', ') + ')') : '') + '!');
       } catch (err) {
         protoToastMsg('Email failed: ' + (err.message || err));
       } finally {
@@ -18130,6 +18225,10 @@ async function protoSavePersonEdit() {
         <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-xs">
           <div class="font-extrabold text-slate-900 text-sm">${escapeHtml(insp.address || 'Property Address')}</div>
           <div class="text-slate-600"><strong>Buyer:</strong> ${escapeHtml(insp.clientName || 'Not set')} ${insp.clientEmail ? `(${escapeHtml(insp.clientEmail)})` : ''}</div>
+          ${(() => {
+            const ccList = dhiGetAdditionalClientEmails(insp, insp.clientEmail);
+            return ccList.length ? `<div class="text-slate-600"><strong>Also CC'ing:</strong> ${escapeHtml(ccList.join(', '))}</div>` : '';
+          })()}
           ${insp.agentName ? `<div class="text-slate-600"><strong>Agent:</strong> ${escapeHtml(insp.agentName)}</div>` : ''}
           <div class="text-slate-700"><strong>Current Inspection Total:</strong> <span class="font-extrabold text-davis-navy">$${baseTotal.toFixed(2)}</span>${insp.date ? ` &bull; ${escapeHtml(insp.date)}` : ''}</div>
         </div>
@@ -18249,11 +18348,13 @@ async function protoSavePersonEdit() {
       try {
         const { url, offer } = await dhiSaveBookingOfferAndGetUrl(inspId);
         const enabledAddons = offer.filter(a => a.enabled);
+        const ccEmails = dhiGetAdditionalClientEmails(insp, toEmail);
         if (dhiIsLiveSession() && dhiSupabase) {
           const { data, error } = await dhiSupabase.functions.invoke('send-portal-email', {
             body: {
               type: 'booking_link',
               to: toEmail,
+              ...(ccEmails.length ? { cc: ccEmails } : {}),
               recipientName: insp.clientName || '',
               address: insp.address || 'Your Property',
               inspectionDate: insp.date || '',
@@ -18267,10 +18368,10 @@ async function protoSavePersonEdit() {
             throw new Error((data && data.error) || (error && error.message) || 'Email failed.');
           }
           if (typeof dhiFireActivityEvent === 'function') {
-            dhiFireActivityEvent(insp.id, 'email_sent', 'Sent Booking & Agreement Link to ' + toEmail);
+            dhiFireActivityEvent(insp.id, 'email_sent', 'Sent Booking & Agreement Link to ' + toEmail + (ccEmails.length ? ' (CC: ' + ccEmails.join(', ') + ')' : ''));
           }
         }
-        protoToastMsg('Booking & Agreement link emailed to ' + toEmail + '!');
+        protoToastMsg('Booking & Agreement link emailed to ' + toEmail + (ccEmails.length ? ' (CC: ' + ccEmails.join(', ') + ')' : '') + '!');
         dhiCloseBookingLinkModal();
       } catch (err) {
         protoToastMsg('Email error: ' + (err.message || err));

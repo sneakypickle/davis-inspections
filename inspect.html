@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#004677" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="./field-manifest.json" />
-  <link rel="icon" type="image/png" href="./dhi_favicon_badge.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./field-icon-192.png" />
   <title>DHI Field &amp; Report Editor | Davis Home Inspections</title>
-  <link rel="apple-touch-icon" href="./dhi_favicon_badge.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./field-icon-512.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -119,7 +119,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.75-ai',
+          release: 'dhi-field@v2.0.76-ai',
           environment: 'production',
           sendDefaultPii: false,
           initialScope: { tags: { app: 'field-app' } }
