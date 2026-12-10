@@ -4,7 +4,8 @@ Disallow: /inspect.html
 Disallow: /portal-test.html
 Disallow: /*?view=portal*
 Disallow: /*?view=login*
-
+Disallow: /radon/
+Disallow: /radon.html
 Disallow: /ce.html
 Disallow: /ce/
 Disallow: /tv/
