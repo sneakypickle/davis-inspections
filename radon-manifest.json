@@ -1,19 +1,21 @@
 {
+  "id": "/dhi-radon-app",
   "name": "Davis Home Inspections Radon Field Tool",
   "short_name": "DHI Radon",
   "description": "Web Bluetooth field tool for Airthings Corentium Pro radon monitors, branded PDF reporting, and inspection dashboard uploads.",
-  "start_url": "/radon.html",
-  "scope": "/",
+  "start_url": "./radon.html",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4F7FA",
+  "background_color": "#002E50",
   "theme_color": "#004677",
   "categories": ["business", "utilities", "productivity"],
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "./dhi_favicon_badge.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
