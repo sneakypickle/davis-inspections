@@ -334,7 +334,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="kicker">Davis Home Inspections, LLC</div>
-      <h1>Corentium Pro BLE Test Puller</h1>
+      <h1>Corentium Pro BLE Test Puller (v2 Probe)</h1>
       <p>Read-only Step 1 diagnostic tool. Connects over Chrome Web Bluetooth to verify Slot 1 historical data against your PDF.</p>
     </div>
   </header>
@@ -374,17 +374,17 @@
     </section>
 
 
-    <section id="probeCard" class="card hidden">
+    <section id="probeCard" class="card">
       <div class="status-bar">
         <span class="section-label" style="margin:0;">Start / Stop Byte Probe</span>
-        <span id="probePill" class="pill pill-idle">Ready</span>
+        <span id="probePill" class="pill pill-idle">Connect monitor first</span>
       </div>
       <p style="margin:0 0 12px; font-size:13px; color:#475569; line-height:1.45;">
         Tests the verified <code>f8 01</code> start command on your connected monitor. After tapping a button, open the official Airthings Pro app to see what Delay, Duration, and Lock status it reports.
       </p>
       <div class="btn-row">
-        <button id="btnProbeStart" class="btn-primary">Test Start Probe (08 / 48 / 00)</button>
-        <button id="btnProbeStop" class="btn-secondary">Test Stop / Reset (00 / 00 / 00)</button>
+        <button id="btnProbeStart" class="btn-primary" disabled>Test Start Probe (08 / 48 / 00)</button>
+        <button id="btnProbeStop" class="btn-secondary" disabled>Test Stop / Reset (00 / 00 / 00)</button>
       </div>
     </section>
 
@@ -725,7 +725,7 @@
 
         setConnStatus('Connected', 'pill-ok');
         $('deviceMeta').classList.remove('hidden');
-        $('probeCard').classList.remove('hidden');
+        $('probePill').textContent = 'Ready';
         $('slotsCard').classList.remove('hidden');
         $('btnDisconnect').disabled = false;
         $('btnProbeStart').disabled = false;
