@@ -334,7 +334,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="kicker">Davis Home Inspections, LLC</div>
-      <h1>Corentium Pro BLE Test Puller (v2 Probe)</h1>
+      <h1>Corentium Pro BLE Test Puller (v3 Probe)</h1>
       <p>Read-only Step 1 diagnostic tool. Connects over Chrome Web Bluetooth to verify Slot 1 historical data against your PDF.</p>
     </div>
   </header>
@@ -383,8 +383,9 @@
         Tests the verified <code>f8 01</code> start command on your connected monitor. After tapping a button, open the official Airthings Pro app to see what Delay, Duration, and Lock status it reports.
       </p>
       <div class="btn-row">
-        <button id="btnProbeStart" class="btn-primary" disabled>Test Start Probe (08 / 48 / 00)</button>
-        <button id="btnProbeStop" class="btn-secondary" disabled>Test Stop / Reset (00 / 00 / 00)</button>
+        <button id="btnProbe01" class="btn-primary" disabled>Test Start (08 / 48 / 01)</button>
+        <button id="btnProbe03" class="btn-secondary" disabled>Test Start (08 / 48 / 03)</button>
+        <button id="btnProbeStop" class="btn-secondary" disabled>Stop / Reset (00 / 00 / 00)</button>
       </div>
     </section>
 
@@ -553,7 +554,8 @@
 
     async function runStartProbe(b3, b4, b5, label) {
       const pill = $('probePill');
-      $('btnProbeStart').disabled = true;
+      $('btnProbe01').disabled = true;
+      $('btnProbe03').disabled = true;
       $('btnProbeStop').disabled = true;
       pill.textContent = 'Sending...';
       pill.className = 'pill pill-warn';
@@ -582,7 +584,8 @@
         pill.className = 'pill pill-err';
         log(`${label} error: ${err.message}`);
       } finally {
-        $('btnProbeStart').disabled = false;
+        $('btnProbe01').disabled = false;
+        $('btnProbe03').disabled = false;
         $('btnProbeStop').disabled = false;
       }
     }
@@ -671,7 +674,8 @@
           setConnStatus('Disconnected', 'pill-idle');
           $('btnDisconnect').disabled = true;
           $('btnPullSlot').disabled = true;
-          $('btnProbeStart').disabled = true;
+          $('btnProbe01').disabled = true;
+          $('btnProbe03').disabled = true;
           $('btnProbeStop').disabled = true;
           log('Monitor disconnected.');
         });
@@ -728,7 +732,8 @@
         $('probePill').textContent = 'Ready';
         $('slotsCard').classList.remove('hidden');
         $('btnDisconnect').disabled = false;
-        $('btnProbeStart').disabled = false;
+        $('btnProbe01').disabled = false;
+        $('btnProbe03').disabled = false;
         $('btnProbeStop').disabled = false;
 
         await scanSlots();
@@ -965,7 +970,8 @@
     $('btnDisconnect').addEventListener('click', () => {
       if (state.device?.gatt?.connected) state.device.gatt.disconnect();
     });
-    $('btnProbeStart').addEventListener('click', () => runStartProbe(0x08, 0x48, 0x00, 'Start Probe (08/48/00)'));
+    $('btnProbe01').addEventListener('click', () => runStartProbe(0x08, 0x48, 0x01, 'Start Probe (08/48/01)'));
+    $('btnProbe03').addEventListener('click', () => runStartProbe(0x08, 0x48, 0x03, 'Start Probe (08/48/03)'));
     $('btnProbeStop').addEventListener('click', () => runStartProbe(0x00, 0x00, 0x00, 'Stop/Reset Probe (00/00/00)'));
     $('btnScanSlots').addEventListener('click', scanSlots);
     $('btnPullSlot').addEventListener('click', pullSelectedSlot);
