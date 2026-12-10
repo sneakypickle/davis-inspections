@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Corentium Pro BLE Test Puller | Davis Home Inspections</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #004677;
+      --dark: #002E50;
+      --blue: #1B6CA8;
+      --light: #EBF4FA;
+      --slate: #7A7D81;
+      --canvas: #F4F7FA;
+      --ink: #0F172A;
+      --ink-2: #1E293B;
+      --border: #E2E8F0;
+      --emerald-bg: #D1FAE5;
+      --emerald-ink: #065F46;
+      --amber-bg: #FEF3C7;
+      --amber-ink: #92400E;
+      --rose-bg: #FFE4E6;
+      --rose-ink: #9F1239;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--canvas);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--dark) 100%);
+      color: #fff;
+      padding: 18px 16px 20px;
+    }
+    .topbar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #BAE6FD;
+      margin-bottom: 4px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .topbar p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: #E2E8F0;
+      line-height: 1.4;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 12px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin: 0 0 10px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 11px 16px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      flex: 1 1 auto;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--dark);
+    }
+    .btn-secondary {
+      background: #fff;
+      color: var(--ink-2);
+      border-color: #CBD5E1;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #F8FAFC;
+    }
+    .btn-sm {
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .pill-idle { background: #F1F5F9; color: #475569; }
+    .pill-ok { background: var(--emerald-bg); color: var(--emerald-ink); }
+    .pill-warn { background: var(--amber-bg); color: var(--amber-ink); }
+    .pill-err { background: var(--rose-bg); color: var(--rose-ink); }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .meta-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .meta-box .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--slate);
+    }
+    .meta-box .val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .slot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slot-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .slot-item.active {
+      border-color: var(--navy);
+      background: var(--light);
+    }
+    .slot-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .slot-sub {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .cal-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .cal-row label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .cal-row input {
+      width: 90px;
+      padding: 7px 10px;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-card.highlight {
+      background: var(--light);
+      border-color: #BFDBFE;
+    }
+    .stat-card .lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--slate);
+    }
+    .stat-card .big {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+    .stat-card .sub {
+      font-size: 12px;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 480px;
+    }
+    th {
+      background: #F8FAFC;
+      color: #475569;
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #F1F5F9;
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.tilt-row { background: #FFFBEB; }
+
+    pre#debugLog {
+      margin: 0;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      line-height: 1.45;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .notice {
+      background: var(--light);
+      border: 1px solid #BFDBFE;
+      color: var(--dark);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="kicker">Davis Home Inspections, LLC</div>
+      <h1>Corentium Pro BLE Test Puller</h1>
+      <p>Read-only Step 1 diagnostic tool. Connects over Chrome Web Bluetooth to verify Slot 1 historical data against your PDF.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="btWarning" class="notice hidden">
+      Web Bluetooth is not available in this browser or context. Open this page in <strong>Chrome on Android</strong> (or desktop Chrome) over <strong>HTTPS</strong> or <strong>localhost</strong>.
+    </div>
+
+    <section class="card">
+      <div class="status-bar">
+        <span class="section-label" style="margin:0;">1. Monitor Connection</span>
+        <span id="connPill" class="pill pill-idle">Disconnected</span>
+      </div>
+      <div class="btn-row">
+        <button id="btnConnect" class="btn-primary">Connect Corentium Pro</button>
+        <button id="btnDisconnect" class="btn-secondary" disabled>Disconnect</button>
+      </div>
+      <div id="deviceMeta" class="meta-grid hidden">
+        <div class="meta-box">
+          <div class="lbl">Device Name</div>
+          <div id="metaName" class="val">-</div>
+        </div>
+        <div class="meta-box">
+          <div class="lbl">Serial / Firmware</div>
+          <div id="metaSerial" class="val">-</div>
+        </div>
+        <div class="meta-box">
+          <div class="lbl">Battery</div>
+          <div id="metaBattery" class="val">-</div>
+        </div>
+        <div class="meta-box">
+          <div class="lbl">Monitor Clock</div>
+          <div id="metaClock" class="val">-</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="slotsCard" class="card hidden">
+      <div class="status-bar">
+        <span class="section-label" style="margin:0;">2. Stored Test Slots</span>
+        <button id="btnScanSlots" class="btn-secondary btn-sm">Refresh Slots</button>
+      </div>
+      <div id="slotList" class="slot-list"></div>
+      <div class="cal-row">
+        <label for="calFactor">Calibration Factor:</label>
+        <input id="calFactor" type="number" step="0.001" value="1.000">
+        <button id="btnPullSlot" class="btn-primary btn-sm" disabled>Pull Selected Slot</button>
+      </div>
+    </section>
+
+    <section id="resultsCard" class="card hidden">
+      <div class="status-bar">
+        <span class="section-label" style="margin:0;">3. Decoded Hourly Dataset</span>
+        <button id="btnCopyJson" class="btn-secondary btn-sm">Copy JSON</button>
+      </div>
+      <div class="summary-grid">
+        <div class="stat-card highlight">
+          <div class="lbl">Average Radon</div>
+          <div id="statRadonAvg" class="big">-</div>
+          <div id="statRadonRange" class="sub">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="lbl">Duration &amp; Start</div>
+          <div id="statHours" class="big">-</div>
+          <div id="statStart" class="sub">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="lbl">Temp &amp; Humidity</div>
+          <div id="statTemp" class="big">-</div>
+          <div id="statRh" class="sub">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="lbl">Pressure &amp; Tilt</div>
+          <div id="statPress" class="big">-</div>
+          <div id="statTilt" class="sub">-</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hr</th>
+              <th>Date &amp; Time (Local)</th>
+              <th>Radon (pCi/L)</th>
+              <th>Raw Bq/m3</th>
+              <th>Pressure (inHg)</th>
+              <th>Temp (F)</th>
+              <th>RH (%)</th>
+              <th>Tilt</th>
+            </tr>
+          </thead>
+          <tbody id="hourlyTbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="status-bar">
+        <span class="section-label" style="margin:0;">Raw BLE Protocol Log</span>
+        <div class="btn-row">
+          <button id="btnCopyLog" class="btn-secondary btn-sm">Copy Log</button>
+          <button id="btnClearLog" class="btn-secondary btn-sm">Clear</button>
+        </div>
+      </div>
+      <pre id="debugLog">Ready. Tap "Connect Corentium Pro" to begin.</pre>
+    </section>
+  </main>
+
+  <script>
+    const UUID_SERVICE_MAIN   = 'b42e2248-ade7-11e4-89d3-123b93f75cba';
+    const UUID_CHAR_TIME      = '00002a08-0000-1000-8000-00805f9b34fb';
+    const UUID_CHAR_ACP       = 'b42e24fa-ade7-11e4-89d3-123b93f75cba';
+    const UUID_CHAR_RECORD    = 'b42e27ac-ade7-11e4-89d3-123b93f75cba';
+    const UUID_SVC_BATTERY    = '0000180f-0000-1000-8000-00805f9b34fb';
+    const UUID_CHAR_BATTERY   = '00002a19-0000-1000-8000-00805f9b34fb';
+    const UUID_SVC_DEVINFO    = '0000180a-0000-1000-8000-00805f9b34fb';
+    const UUID_CHAR_SERIAL    = '00002a25-0000-1000-8000-00805f9b34fb';
+    const UUID_CHAR_FIRMWARE  = '00002a26-0000-1000-8000-00805f9b34fb';
+
+    const state = {
+      device: null,
+      server: null,
+      acpChar: null,
+      recChar: null,
+      slots: [],
+      selectedSlot: 1,
+      lastPull: null,
+      activeResolver: null,
+      rxRecords: []
+    };
+
+    const $ = id => document.getElementById(id);
+
+    if (!navigator.bluetooth) {
+      $('btWarning').classList.remove('hidden');
+      $('btnConnect').disabled = true;
+    }
+
+    function log(msg) {
+      const ts = new Date().toTimeString().slice(0, 8);
+      const el = $('debugLog');
+      el.textContent += `\n[${ts}] ${msg}`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function toHex(u8) {
+      return Array.from(u8).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function setConnStatus(text, cls) {
+      const p = $('connPill');
+      p.textContent = text;
+      p.className = 'pill ' + cls;
+    }
+
+    function parseBleDateTime(dv, offset = 0) {
+      const yr = dv.getUint16(offset, true);
+      const mo = dv.getUint8(offset + 2);
+      const dy = dv.getUint8(offset + 3);
+      const hr = dv.getUint8(offset + 4);
+      const mn = dv.getUint8(offset + 5);
+      const sc = dv.getUint8(offset + 6);
+      if (yr < 2000 || yr > 2100 || mo < 1 || mo > 12) return null;
+      return new Date(Date.UTC(yr, mo - 1, dy, hr, mn, sc));
+    }
+
+    function fmtLocal(dt) {
+      if (!dt) return 'Unknown';
+      return dt.toLocaleString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric',
+        hour: 'numeric', minute: '2-digit', hour12: true
+      });
+    }
+
+    function onAcpIndicate(ev) {
+      const u8 = new Uint8Array(ev.target.value.buffer);
+      log(`ACP IND (${u8.length}B): ${toHex(u8)}`);
+      if (state.activeResolver) {
+        const res = state.activeResolver;
+        state.activeResolver = null;
+        res({ indication: u8, records: state.rxRecords.slice() });
+      }
+    }
+
+    function onRecordNotify(ev) {
+      const u8 = new Uint8Array(ev.target.value.buffer);
+      state.rxRecords.push(u8);
+      if (state.rxRecords.length <= 4 || u8[0] === 0x1f) {
+        log(`REC NTF #${state.rxRecords.length} (${u8.length}B): ${toHex(u8)}`);
+      }
+    }
+
+    async function sendAcpCommand(bytes, timeoutMs = 8000) {
+      state.rxRecords = [];
+      const payload = new Uint8Array(bytes);
+      log(`ACP CMD: ${toHex(payload)}`);
+      return new Promise(async (resolve, reject) => {
+        const timer = setTimeout(() => {
+          if (state.activeResolver) {
+            state.activeResolver = null;
+            reject(new Error(`Timeout waiting for ACP indication (${toHex(payload)})`));
+          }
+        }, timeoutMs);
+
+        state.activeResolver = (result) => {
+          clearTimeout(timer);
+          resolve(result);
+        };
+
+        try {
+          if (state.acpChar.properties.writeWithoutResponse) {
+            await state.acpChar.writeValueWithoutResponse(payload);
+          } else {
+            await state.acpChar.writeValueWithResponse(payload);
+          }
+        } catch (err) {
+          clearTimeout(timer);
+          state.activeResolver = null;
+          reject(err);
+        }
+      });
+    }
+
+    async function readStringChar(service, uuid) {
+      try {
+        const ch = await service.getCharacteristic(uuid);
+        const val = await ch.readValue();
+        return new TextDecoder().decode(val.buffer).replace(/\0/g, '').trim();
+      } catch {
+        return '-';
+      }
+    }
+
+    async function connectMonitor() {
+      try {
+        setConnStatus('Scanning...', 'pill-warn');
+        log('Requesting Corentium Pro over Web Bluetooth...');
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [
+            { namePrefix: 'Cor' },
+            { services: [UUID_SERVICE_MAIN] }
+          ],
+          optionalServices: [UUID_SERVICE_MAIN, UUID_SVC_BATTERY, UUID_SVC_DEVINFO]
+        });
+
+        state.device = device;
+        device.addEventListener('gattserverdisconnected', () => {
+          setConnStatus('Disconnected', 'pill-idle');
+          $('btnDisconnect').disabled = true;
+          $('btnPullSlot').disabled = true;
+          log('Monitor disconnected.');
+        });
+
+        setConnStatus('Connecting...', 'pill-warn');
+        log(`Connecting to ${device.name || device.id}...`);
+        const server = await device.gatt.connect();
+        state.server = server;
+
+        const mainSvc = await server.getPrimaryService(UUID_SERVICE_MAIN);
+        state.acpChar = await mainSvc.getCharacteristic(UUID_CHAR_ACP);
+        state.recChar = await mainSvc.getCharacteristic(UUID_CHAR_RECORD);
+
+        state.acpChar.addEventListener('characteristicvaluechanged', onAcpIndicate);
+        state.recChar.addEventListener('characteristicvaluechanged', onRecordNotify);
+        await state.acpChar.startNotifications();
+        await state.recChar.startNotifications();
+        log('Enabled ACP indications and Sensor Record notifications.');
+
+        // Read metadata
+        $('metaName').textContent = device.name || 'Corentium Pro';
+        try {
+          const timeChar = await mainSvc.getCharacteristic(UUID_CHAR_TIME);
+          const tv = await timeChar.readValue();
+          const dt = parseBleDateTime(tv, 0);
+          $('metaClock').textContent = fmtLocal(dt);
+          log(`Monitor UTC clock: ${dt ? dt.toISOString() : toHex(new Uint8Array(tv.buffer))}`);
+        } catch (e) {
+          $('metaClock').textContent = '-';
+        }
+
+        try {
+          const battSvc = await server.getPrimaryService(UUID_SVC_BATTERY);
+          const battChar = await battSvc.getCharacteristic(UUID_CHAR_BATTERY);
+          const bv = await battChar.readValue();
+          $('metaBattery').textContent = `${bv.getUint8(0)}%`;
+        } catch {
+          $('metaBattery').textContent = '-';
+        }
+
+        try {
+          const infoSvc = await server.getPrimaryService(UUID_SVC_DEVINFO);
+          const sn = await readStringChar(infoSvc, UUID_CHAR_SERIAL);
+          const fw = await readStringChar(infoSvc, UUID_CHAR_FIRMWARE);
+          $('metaSerial').textContent = `${sn} / FW ${fw}`;
+          log(`Device Info: SN=${sn}, FW=${fw}`);
+        } catch {
+          $('metaSerial').textContent = '-';
+        }
+
+        setConnStatus('Connected', 'pill-ok');
+        $('deviceMeta').classList.remove('hidden');
+        $('slotsCard').classList.remove('hidden');
+        $('btnDisconnect').disabled = false;
+
+        await scanSlots();
+      } catch (err) {
+        setConnStatus('Error', 'pill-err');
+        log(`Connection error: ${err.message}`);
+      }
+    }
+
+    async function scanSlots() {
+      state.slots = [];
+      log('Querying stored dataset slots (0 through 4)...');
+
+      // Query active slot record count first
+      try {
+        const cntRes = await sendAcpCommand([0x04, 0x01, 0x0f, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+        const dv = new DataView(cntRes.indication.buffer);
+        if (cntRes.indication.length >= 4) {
+          log(`Slot 0 record count indicated: ${dv.getUint16(2, true)} hours`);
+        }
+      } catch (e) {
+        log(`Count query error: ${e.message}`);
+      }
+
+      for (let slot = 0; slot <= 4; slot++) {
+        try {
+          const res = await sendAcpCommand([0x01, 0x05, 0x0f, 0x00, slot, 0x00, 0x00, 0x00, 0x00]);
+          const hdr = res.records.find(r => r[0] === 0x1f);
+          const dat = res.records.find(r => r[0] === 0x00);
+          if (hdr && hdr.length >= 12) {
+            const hdv = new DataView(hdr.buffer, hdr.byteOffset, hdr.byteLength);
+            const start = parseBleDateTime(hdv, 4);
+            let avgBq = null;
+            if (dat && dat.length >= 6) {
+              const ddv = new DataView(dat.buffer, dat.byteOffset, dat.byteLength);
+              avgBq = ddv.getUint16(4, true);
+            }
+            state.slots.push({ slot, start, avgBq });
+            log(`Slot ${slot}: start=${start ? start.toISOString() : 'none'}, summaryAvg=${avgBq} Bq/m3 (${avgBq != null ? (avgBq/37).toFixed(2) : '-'} pCi/L)`);
+          }
+        } catch (err) {
+          log(`Slot ${slot} query skipped: ${err.message}`);
+        }
+      }
+
+      renderSlots();
+    }
+
+    function renderSlots() {
+      const list = $('slotList');
+      list.innerHTML = '';
+      if (!state.slots.length) {
+        list.innerHTML = '<div class="slot-sub">No dataset slots returned.</div>';
+        $('btnPullSlot').disabled = true;
+        return;
+      }
+
+      // Default to Slot 1 (most recently completed test) if present
+      if (!state.slots.some(s => s.slot === state.selectedSlot)) {
+        state.selectedSlot = state.slots.some(s => s.slot === 1) ? 1 : state.slots[0].slot;
+      }
+
+      for (const s of state.slots) {
+        const div = document.createElement('div');
+        div.className = 'slot-item' + (s.slot === state.selectedSlot ? ' active' : '');
+        const tag = s.slot === 0 ? 'Active / Running' : (s.slot === 1 ? 'Most Recently Completed' : `Completed Slot ${s.slot}`);
+        const pci = s.avgBq != null ? `${(s.avgBq / 37).toFixed(2)} pCi/L (${s.avgBq} Bq/m3)` : 'No summary';
+        div.innerHTML = `
+          <div>
+            <div class="slot-title">Slot ${s.slot}: ${tag}</div>
+            <div class="slot-sub">Started ${fmtLocal(s.start)}</div>
+          </div>
+          <span class="pill ${s.slot === 1 ? 'pill-ok' : 'pill-idle'}">${pci}</span>
+        `;
+        div.addEventListener('click', () => {
+          state.selectedSlot = s.slot;
+          renderSlots();
+        });
+        list.appendChild(div);
+      }
+
+      $('btnPullSlot').disabled = false;
+    }
+
+    function concatChannelBytes(records) {
+      let startDt = null;
+      const chunks = [];
+      for (const r of records) {
+        if (r[0] === 0x1f && r.length >= 11) {
+          startDt = parseBleDateTime(new DataView(r.buffer, r.byteOffset, r.byteLength), 4);
+        } else if (r[0] === 0x00 && r.length > 4) {
+          chunks.push(r.slice(4));
+        }
+      }
+      const totalLen = chunks.reduce((a, b) => a + b.length, 0);
+      const out = new Uint8Array(totalLen);
+      let pos = 0;
+      for (const c of chunks) {
+        out.set(c, pos);
+        pos += c.length;
+      }
+      return { startDt, bytes: out };
+    }
+
+    async function pullSelectedSlot() {
+      const slot = state.selectedSlot;
+      $('btnPullSlot').disabled = true;
+      log(`--- Pulling Slot ${slot} ---`);
+
+      // Test count query with slot byte
+      try {
+        const cntRes = await sendAcpCommand([0x04, 0x01, 0x0f, 0x00, slot, 0x00, 0x00, 0x00, 0x00]);
+        log(`Slot ${slot} count indication: ${toHex(cntRes.indication)}`);
+      } catch (e) {
+        log(`Slot ${slot} count query failed: ${e.message}`);
+      }
+
+      const channelIds = [
+        { id: 0x01, name: 'radon1h' },
+        { id: 0x02, name: 'radonAvg' },
+        { id: 0x03, name: 'temp' },
+        { id: 0x04, name: 'rh' },
+        { id: 0x05, name: 'pressure' },
+        { id: 0x0e, name: 'tilt' }
+      ];
+
+      const rawChannels = {};
+      let startDt = null;
+
+      for (const ch of channelIds) {
+        try {
+          const res = await sendAcpCommand([0x01, 0x01, 0x0f, ch.id, slot, 0x00, 0x00, 0x00, 0x00]);
+          const parsed = concatChannelBytes(res.records);
+          if (!startDt && parsed.startDt) startDt = parsed.startDt;
+          rawChannels[ch.name] = parsed.bytes;
+          log(`Channel 0x${ch.id.toString(16).padStart(2,'0')} (${ch.name}): ${res.records.length} packets, ${parsed.bytes.length} payload bytes`);
+        } catch (err) {
+          log(`Channel 0x${ch.id.toString(16)} (${ch.name}) error: ${err.message}`);
+          rawChannels[ch.name] = new Uint8Array(0);
+        }
+      }
+
+      const n = Math.floor((rawChannels.radon1h?.length || 0) / 2);
+      if (n === 0) {
+        log(`No hourly rows returned for Slot ${slot} with byte4=${slot}. Copy this log and send it back so we can check the exact slot opcode.`);
+        $('btnPullSlot').disabled = false;
+        return;
+      }
+
+      const dvR1h = new DataView(rawChannels.radon1h.buffer);
+      const dvTmp = new DataView(rawChannels.temp.buffer);
+      const dvRh  = new DataView(rawChannels.rh.buffer);
+      const dvPrs = new DataView(rawChannels.pressure.buffer);
+
+      const rows = [];
+      for (let i = 0; i < n; i++) {
+        const bq = dvR1h.getUint16(i * 2, true);
+        const tempC = (i * 2 + 1 < rawChannels.temp.length) ? dvTmp.getInt16(i * 2, true) / 100.0 : null;
+        const rhPct = (i * 2 + 1 < rawChannels.rh.length) ? dvRh.getUint16(i * 2, true) / 100.0 : null;
+        const pressPa = (i * 4 + 3 < rawChannels.pressure.length) ? dvPrs.getUint32(i * 4, true) / 10.0 : null;
+        const tilt = (i < rawChannels.tilt.length) ? rawChannels.tilt[i] : 0;
+        // Airthings PDF offsets each row by +1 hour from test start
+        const rowDt = startDt ? new Date(startDt.getTime() + (i + 1) * 3600 * 1000) : null;
+        rows.push({
+          hour: i + 1,
+          timestampIso: rowDt ? rowDt.toISOString() : null,
+          radonBq: bq,
+          tempF: tempC != null ? (tempC * 9 / 5 + 32) : null,
+          rhPct,
+          pressInHg: pressPa != null ? (pressPa / 3386.389) : null,
+          tilt
+        });
+      }
+
+      state.lastPull = {
+        deviceName: state.device?.name || 'Corentium Pro',
+        slot,
+        startIso: startDt ? startDt.toISOString() : null,
+        hours: n,
+        rows
+      };
+
+      renderResults();
+      $('btnPullSlot').disabled = false;
+    }
+
+    function renderResults() {
+      const pull = state.lastPull;
+      if (!pull) return;
+
+      const cal = parseFloat($('calFactor').value) || 1.0;
+      const pcis = pull.rows.map(r => (r.radonBq * cal) / 37.0);
+      const avgPci = pcis.reduce((a, b) => a + b, 0) / pcis.length;
+      const minPci = Math.min(...pcis);
+      const maxPci = Math.max(...pcis);
+
+      const temps = pull.rows.map(r => r.tempF).filter(v => v != null);
+      const rhs   = pull.rows.map(r => r.rhPct).filter(v => v != null);
+      const prss  = pull.rows.map(r => r.pressInHg).filter(v => v != null);
+      const tilts = pull.rows.filter(r => r.tilt !== 0);
+
+      $('statRadonAvg').textContent = `${avgPci.toFixed(1)} pCi/L`;
+      $('statRadonRange').textContent = `Exact ${avgPci.toFixed(2)} (Min ${minPci.toFixed(1)} / Max ${maxPci.toFixed(1)})`;
+      $('statHours').textContent = `${pull.hours} hours`;
+      $('statStart').textContent = pull.startIso ? fmtLocal(new Date(pull.startIso)) : '-';
+      $('statTemp').textContent = temps.length ? `${(temps.reduce((a,b)=>a+b,0)/temps.length).toFixed(1)} °F` : '-';
+      $('statRh').textContent = rhs.length ? `RH avg ${(rhs.reduce((a,b)=>a+b,0)/rhs.length).toFixed(1)}%` : '-';
+      $('statPress').textContent = prss.length ? `${(prss.reduce((a,b)=>a+b,0)/prss.length).toFixed(4)} inHg` : '-';
+      $('statTilt').textContent = tilts.length ? `${tilts.length} motion hr(s)` : 'No motion detected';
+
+      const tbody = $('hourlyTbody');
+      tbody.innerHTML = '';
+      for (const r of pull.rows) {
+        const pci = (r.radonBq * cal) / 37.0;
+        const tr = document.createElement('tr');
+        if (r.tilt !== 0) tr.className = 'tilt-row';
+        tr.innerHTML = `
+          <td>${r.hour}</td>
+          <td>${r.timestampIso ? fmtLocal(new Date(r.timestampIso)) : '-'}</td>
+          <td><strong>${pci.toFixed(1)}</strong></td>
+          <td>${r.radonBq}</td>
+          <td>${r.pressInHg != null ? r.pressInHg.toFixed(4) : '-'}</td>
+          <td>${r.tempF != null ? r.tempF.toFixed(1) : '-'}</td>
+          <td>${r.rhPct != null ? r.rhPct.toFixed(1) : '-'}</td>
+          <td>${r.tilt ? '0x' + r.tilt.toString(16).padStart(2,'0') : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      $('resultsCard').classList.remove('hidden');
+    }
+
+    $('btnConnect').addEventListener('click', connectMonitor);
+    $('btnDisconnect').addEventListener('click', () => {
+      if (state.device?.gatt?.connected) state.device.gatt.disconnect();
+    });
+    $('btnScanSlots').addEventListener('click', scanSlots);
+    $('btnPullSlot').addEventListener('click', pullSelectedSlot);
+    $('calFactor').addEventListener('input', renderResults);
+
+    $('btnCopyLog').addEventListener('click', async () => {
+      await navigator.clipboard.writeText($('debugLog').textContent);
+      $('btnCopyLog').textContent = 'Copied';
+      setTimeout(() => $('btnCopyLog').textContent = 'Copy Log', 1500);
+    });
+    $('btnClearLog').addEventListener('click', () => {
+      $('debugLog').textContent = 'Log cleared.';
+    });
+    $('btnCopyJson').addEventListener('click', async () => {
+      if (!state.lastPull) return;
+      await navigator.clipboard.writeText(JSON.stringify(state.lastPull, null, 2));
+      $('btnCopyJson').textContent = 'Copied';
+      setTimeout(() => $('btnCopyJson').textContent = 'Copy JSON', 1500);
+    });
+  </script>
+</body>
+</html>
