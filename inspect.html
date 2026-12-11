@@ -121,7 +121,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.83-ai',
+          release: 'dhi-field@v2.0.84-ai',
           environment: 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -589,6 +589,8 @@ For every item:
     const state = {
       user: null,
       inspections: [],
+      showHiddenInspections: false,
+      refreshingList: false,
       activeId: null,
       draft: null,
       showContactsCard: false,
@@ -1031,7 +1033,16 @@ For every item:
         const urlId = new URLSearchParams(window.location.search).get('id');
         if (urlId) {
           const hasLocalUrl = !!(await idbGet('drafts', urlId));
-          if (hasLocalUrl || (state.inspections || []).some(i => i.id === urlId)) {
+          const urlInsp = (state.inspections || []).find(i => i.id === urlId);
+          if (urlInsp && urlInsp.property_info && urlInsp.property_info.hiddenFromEditor) {
+            const cleanedPropInfo = { ...urlInsp.property_info };
+            delete cleanedPropInfo.hiddenFromEditor;
+            urlInsp.property_info = cleanedPropInfo;
+            if (navigator.onLine && sb) {
+              sb.from('inspections').update({ property_info: cleanedPropInfo }).eq('id', urlId).then(() => saveFieldMetaCache()).catch(() => {});
+            }
+          }
+          if (hasLocalUrl || urlInsp) {
             await openInspectionDraft(urlId, false);
             return;
           }
@@ -1684,9 +1695,69 @@ For every item:
       render();
       try {
         await sb.from('inspections').update({ property_info: nextPropInfo }).eq('id', inspId);
+        await saveFieldMetaCache();
         toast('Removed from Field App list.');
       } catch (e) {
         toast('Could not save change: ' + (e.message || e));
+      }
+    }
+
+    async function restoreInspectionToFieldApp(inspId) {
+      const insp = (state.inspections || []).find(i => i.id === inspId);
+      if (!insp) return;
+      const nextPropInfo = { ...((insp.property_info && typeof insp.property_info === 'object') ? insp.property_info : {}) };
+      delete nextPropInfo.hiddenFromEditor;
+      insp.property_info = nextPropInfo;
+      render();
+      try {
+        await sb.from('inspections').update({ property_info: nextPropInfo }).eq('id', inspId);
+        await saveFieldMetaCache();
+        toast('Restored to Field App list.');
+      } catch (e) {
+        toast('Could not restore inspection: ' + (e.message || e));
+      }
+    }
+
+    async function refreshFieldInspectionsList() {
+      if (state.refreshingList) return;
+      if (!navigator.onLine) {
+        toast('Offline: showing cached inspections.');
+        return;
+      }
+      state.refreshingList = true;
+      render();
+      try {
+        const q = sb.from('inspections')
+          .select('id, address, client_name, client_first_name, client_last_name, client_email, agent_name, agent_first_name, agent_last_name, agent_email, inspection_date, property_info, report_sections, report_notified, created_at')
+          .order('created_at', { ascending: false });
+        const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000));
+        const iRes = await Promise.race([q, timeoutPromise]);
+        if (iRes && iRes.error) {
+          toast('Could not refresh: ' + (iRes.error.message || 'Unknown error'));
+        } else if (iRes && Array.isArray(iRes.data)) {
+          const scratchItems = (state.inspections || []).filter(x => x && String(x.id || '').startsWith('local-scratch-'));
+          state.inspections = [...scratchItems, ...iRes.data];
+          try {
+            const cPaths = state.inspections.map(x => x.property_info && x.property_info.coverPhotoPath).filter(Boolean);
+            if (cPaths.length) {
+              const { data: signedCovers } = await sb.storage.from('reports').createSignedUrls(cPaths, 60 * 60 * 6);
+              if (Array.isArray(signedCovers)) {
+                const cMap = new Map(signedCovers.filter(s => s && s.path && s.signedUrl).map(s => [s.path, s.signedUrl]));
+                state.inspections.forEach(x => {
+                  const cp = x.property_info && x.property_info.coverPhotoPath;
+                  if (cp && cMap.has(cp)) x._coverPhotoSignedUrl = cMap.get(cp);
+                });
+              }
+            }
+          } catch (_e) {}
+          await saveFieldMetaCache();
+          toast('Inspection list refreshed.');
+        }
+      } catch (e) {
+        toast('Could not refresh: ' + (e.message || e));
+      } finally {
+        state.refreshingList = false;
+        render();
       }
     }
 
@@ -7231,6 +7302,12 @@ For every item:
           if (i.report_notified) return false;
           return true;
         });
+        const hiddenInsps = allInsps.filter(i => {
+          const pi = (i.property_info && typeof i.property_info === 'object') ? i.property_info : {};
+          if (pi.migratedFromHomeGauge) return false;
+          if (i.report_notified) return false;
+          return !!pi.hiddenFromEditor;
+        });
         const cards = visibleInsps.map(i => {
           const pInfo = (i.property_info && typeof i.property_info === 'object') ? i.property_info : {};
           const permitInfo = dhiBuildPermitLink({
@@ -7259,6 +7336,26 @@ For every item:
             </div>
           </div>`;
         }).join('');
+        const hiddenCards = (state.showHiddenInspections && hiddenInsps.length) ? `
+          <div class="pt-2 space-y-2.5">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Hidden from Field App (${hiddenInsps.length})</div>
+            ${hiddenInsps.map(i => `
+              <div class="bg-slate-50 rounded-2xl border border-dashed border-slate-300 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${i._coverPhotoSignedUrl ? `<img src="${i._coverPhotoSignedUrl}" alt="${esc(i.address)}" class="w-20 h-14 rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0 opacity-75" />` : ''}
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-slate-700 text-sm">${esc(i.address)}</div>
+                    <div class="text-xs text-slate-500">${esc(i.client_name)} &bull; ${esc(i.inspection_date || '')}</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="restoreInspectionToFieldApp('${i.id}')" class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold transition">Restore</button>
+                  <button type="button" onclick="openInspectionDraft('${i.id}')" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold">Open in editor &rarr;</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
         root.innerHTML = `
           <div class="space-y-4">
             <div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-3">
@@ -7267,16 +7364,17 @@ For every item:
                 <p class="text-xs text-slate-500">Work offline (auto-backed up every 2 minutes), then upload when done and polish photos/narratives at home.</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-
                 <label class="text-xs font-bold text-slate-600">Default template:</label>
                 <select onchange="applyTemplateToNewInspection(this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
                   ${(state.templates || []).map(t => `<option value="${esc(t.id)}" ${String(t.id) === String(state.activeTemplateId) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
                 </select>
+                <button type="button" onclick="refreshFieldInspectionsList()" ${state.refreshingList ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-davis-navy disabled:opacity-60 text-xs font-bold text-slate-700 transition">${state.refreshingList ? 'Refreshing...' : 'Refresh'}</button>
+                ${hiddenInsps.length ? `<button type="button" onclick="state.showHiddenInspections=!state.showHiddenInspections; render();" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${state.showHiddenInspections ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.showHiddenInspections ? `Hide hidden (${hiddenInsps.length})` : `Show hidden (${hiddenInsps.length})`}</button>` : ''}
                 <button type="button" onclick="openBlankScratchpadInspection()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">+ Blank Inspection</button>
-                <span class="px-3 py-1 rounded-xl bg-sky-50 border border-sky-200 text-xs font-bold text-davis-navy">${state.commentLibrary.length} saved comments</span>
               </div>
             </div>
             <div class="space-y-2.5">${cards || '<div class="text-xs text-slate-400 text-center py-8">No scheduled inspections found yet. Create one in the Admin Dashboard first.</div>'}</div>
+            ${hiddenCards}
           </div>
         `;
         return;
