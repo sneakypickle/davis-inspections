@@ -119,7 +119,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.77-ai',
+          release: 'dhi-field@v2.0.79-ai',
           environment: 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i],
@@ -432,7 +432,7 @@
         <div>
           <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">AI Narrative Rewrite</span>
           <h3 class="text-base font-extrabold text-slate-900">Choose photos to include</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Select only the photos that help write this narrative, or rewrite using your notes alone.</p>
+          <p class="text-xs text-slate-500 mt-0.5">No photos are included by default. Tap 1 or more photos below only if needed, or rewrite using your notes alone.</p>
         </div>
         <button type="button" onclick="closeAiRewritePhotoPicker()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none">&times;</button>
       </div>
@@ -446,7 +446,7 @@
       <div id="aiRewritePickerGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1"></div>
       <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
         <button type="button" onclick="closeAiRewritePhotoPicker()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Cancel</button>
-        <button type="button" onclick="confirmAiRewritePhotoPicker(true)" class="px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold">Rewrite (No Photos)</button>
+        <button type="button" id="aiRewritePickerNoPhotosBtn" onclick="confirmAiRewritePhotoPicker(true)" class="hidden px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold">Rewrite (No Photos)</button>
         <button type="button" id="aiRewritePickerSubmitBtn" onclick="confirmAiRewritePhotoPicker(false)" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-extrabold shadow-sm">Rewrite with Selected</button>
       </div>
     </div>
@@ -4083,7 +4083,7 @@ For every item:
         secIdx,
         itemIdx,
         photos: stillPhotos.map((p, idx) => ({ id: p.id || ('p-' + idx), src: p.dataUrl || p.signedUrl, label: p.label || '' })),
-        selected: new Set(stillPhotos.slice(0, 4).map((p, idx) => p.id || ('p-' + idx)))
+        selected: new Set()
       };
       renderAiRewritePhotoPicker();
       document.getElementById('aiRewritePhotoPickerModal')?.classList.remove('hidden');
@@ -4095,10 +4095,14 @@ For every item:
       const grid = document.getElementById('aiRewritePickerGrid');
       const cnt = document.getElementById('aiRewritePickerCount');
       const subBtn = document.getElementById('aiRewritePickerSubmitBtn');
+      const noBtn = document.getElementById('aiRewritePickerNoPhotosBtn');
       const n = ctx.selected.size;
-      if (cnt) cnt.textContent = n + ' of ' + ctx.photos.length + ' photo' + (ctx.photos.length === 1 ? '' : 's') + ' selected (max 4)';
+      if (cnt) cnt.textContent = n + ' of ' + ctx.photos.length + ' photo' + (ctx.photos.length === 1 ? '' : 's') + ' selected (optional, max 4)';
       if (subBtn) {
-        subBtn.textContent = n > 0 ? ('Rewrite with Selected (' + n + ')') : 'Rewrite (No Photos)';
+        subBtn.textContent = n > 0 ? ('Rewrite with ' + n + ' Photo' + (n === 1 ? '' : 's')) : 'Rewrite (No Photos)';
+      }
+      if (noBtn) {
+        noBtn.classList.toggle('hidden', n === 0);
       }
       if (grid) {
         grid.innerHTML = ctx.photos.map(ph => {
