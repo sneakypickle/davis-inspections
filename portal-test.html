@@ -18,7 +18,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.79-ai',
+          release: 'dhi-portal@v2.0.80-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i],
@@ -11119,12 +11119,11 @@ async function dhiSaveEditInspModal() {
       const insp = protoGetActiveInsp();
       if (!insp) return;
       if (dhiIsLiveSession() && insp.id && insp.id !== 'insp-demo') {
-        const { error } = await dhiSupabase.from('inspections').update({
-          paid: true,
-          paid_at: new Date().toISOString()
-        }).eq('id', insp.id);
-        if (error) {
-          protoToastMsg('Could not unlock report: ' + error.message);
+        const { data, error } = await dhiSupabase.functions.invoke('process-helcim-payment', {
+          body: { action: 'create_checkout', inspectionId: insp.id }
+        });
+        if (error || !data || !data.paid) {
+          protoToastMsg('Could not unlock report: ' + ((error && error.message) || (data && data.error) || 'Please try again.'));
           return;
         }
       }
