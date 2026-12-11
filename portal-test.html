@@ -18,9 +18,10 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.76-ai',
+          release: 'dhi-portal@v2.0.77-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
+          ignoreErrors: [/ResizeObserver loop/i],
           initialScope: { tags: { app: 'website-dashboard' } }
         });
       }
@@ -6437,6 +6438,7 @@ async function dhiSaveEditInspModal() {
         nextCoverUrl = '';
       } else if (dhiEditCoverState && dhiEditCoverState.newDataUrl) {
         nextCoverUrl = dhiEditCoverState.newDataUrl;
+        mergedPropInfo.coverPhotoIsStreetView = !!dhiEditCoverState.isStreetView;
         if (dhiIsLiveSession() && dhiIsUuid(insp.id)) {
           const uploadedPath = await dhiUploadAdminCoverPhoto(insp.id, dhiEditCoverState.newDataUrl);
           if (uploadedPath) mergedPropInfo.coverPhotoPath = uploadedPath;
@@ -8814,6 +8816,9 @@ async function dhiSaveEditInspModal() {
           const uploadedPath = await dhiUploadAdminCoverPhoto(newId, pendingCoverDataUrl);
           if (uploadedPath) {
             propInfoObj.coverPhotoPath = uploadedPath;
+            if (protoState.newInspDraft && protoState.newInspDraft.coverPhotoIsStreetView) {
+              propInfoObj.coverPhotoIsStreetView = true;
+            }
             await dhiSupabase.from('inspections').update({ property_info: propInfoObj }).eq('id', newId);
           }
         }
@@ -10833,12 +10838,24 @@ async function dhiSaveEditInspModal() {
       const canViewReport = (isStandalone || insp.agreementSigned) && insp.paid;
       if (dhiIsLiveSession() && protoState.role === 'buyer' && insp.id && insp.id !== 'insp-demo') {
         if (!window._dhiCustViewLogged) window._dhiCustViewLogged = new Set();
-        if (!isStandalone && !insp.agreementSigned && !window._dhiCustViewLogged.has('agr:' + insp.id)) {
-          window._dhiCustViewLogged.add('agr:' + insp.id);
+        const _dhiViewOnce24h = (viewKey) => {
+          if (window._dhiCustViewLogged.has(viewKey)) return false;
+          const nowMs = Date.now();
+          let store = {};
+          try { store = JSON.parse(localStorage.getItem('dhi_cust_view_logged_v1') || '{}') || {}; } catch (_e) { store = {}; }
+          if (store[viewKey] && (nowMs - Number(store[viewKey])) < 24 * 60 * 60 * 1000) {
+            window._dhiCustViewLogged.add(viewKey);
+            return false;
+          }
+          window._dhiCustViewLogged.add(viewKey);
+          store[viewKey] = nowMs;
+          try { localStorage.setItem('dhi_cust_view_logged_v1', JSON.stringify(store)); } catch (_e) {}
+          return true;
+        };
+        if (!isStandalone && !insp.agreementSigned && _dhiViewOnce24h('agr:' + insp.id)) {
           dhiFireActivityEvent(insp.id, 'agreement_viewed', 'Viewed unsigned Colorado Home Inspection Agreement.');
         }
-        if (!insp.paid && !window._dhiCustViewLogged.has('inv:' + insp.id)) {
-          window._dhiCustViewLogged.add('inv:' + insp.id);
+        if (!insp.paid && _dhiViewOnce24h('inv:' + insp.id)) {
           dhiFireActivityEvent(insp.id, 'invoice_viewed', 'Viewed unpaid invoice ($' + total.toFixed(2) + ').');
         }
       }
@@ -11838,10 +11855,12 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           protoSaveNewInspDraftInputs();
           protoState.newInspDraft = protoState.newInspDraft || {};
           protoState.newInspDraft.coverPhotoDataUrl = data.dataUrl;
+          protoState.newInspDraft.coverPhotoIsStreetView = true;
           renderProtoPortal();
           protoToastMsg('Street View cover photo attached.');
         } else {
           dhiEditCoverState.newDataUrl = data.dataUrl;
+          dhiEditCoverState.isStreetView = true;
           dhiEditCoverState.removed = false;
           const wrap = document.getElementById('editInspCoverPreviewWrap');
           if (wrap) wrap.innerHTML = `<img src="${data.dataUrl}" alt="Cover preview" class="w-16 h-12 rounded-lg object-cover border border-slate-300" />`;

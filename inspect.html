@@ -119,9 +119,10 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.76-ai',
+          release: 'dhi-field@v2.0.77-ai',
           environment: 'production',
           sendDefaultPii: false,
+          ignoreErrors: [/ResizeObserver loop/i],
           initialScope: { tags: { app: 'field-app' } }
         });
       }
@@ -379,8 +380,8 @@
           <option value="#ffffff">White</option>
         </select>
         <div class="inline-flex rounded-lg border border-slate-300 overflow-hidden bg-white">
-          <button type="button" id="strokeThinBtn" onclick="setPhotoStrokeWeight(5)" class="px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">Thin</button>
-          <button type="button" id="strokeMedBtn" onclick="setPhotoStrokeWeight(9)" class="px-2 py-1 text-[11px] font-bold bg-davis-navy text-white">Med</button>
+          <button type="button" id="strokeThinBtn" onclick="setPhotoStrokeWeight(5)" class="px-2 py-1 text-[11px] font-bold bg-davis-navy text-white">Thin</button>
+          <button type="button" id="strokeMedBtn" onclick="setPhotoStrokeWeight(9)" class="px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">Med</button>
           <button type="button" id="strokeThickBtn" onclick="setPhotoStrokeWeight(14)" class="px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100">Thick</button>
         </div>
         <button type="button" id="deleteSelectedShapeBtn" onclick="deleteSelectedPhotoShape()" class="hidden px-2.5 py-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 font-bold">Delete selected</button>
@@ -413,15 +414,43 @@
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <input id="photoCaptionInput" type="text" placeholder="Photo caption..." class="flex-grow px-3 py-2 rounded-lg border border-slate-300 text-xs" />
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <button type="button" onclick="closePhotoEditor()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Cancel</button>
-          <button type="button" onclick="saveEditedPhoto()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Save annotated photo</button>
+          <button type="button" id="photoEditSaveNextBtn" onclick="saveEditedPhoto(true)" class="hidden px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold">Save &amp; Next &rarr;</button>
+          <button type="button" onclick="saveEditedPhoto(false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Save annotated photo</button>
         </div>
       </div>
     </div>
   </div>
 
 
+
+  <!-- AI Rewrite Photo Picker Modal -->
+  <div id="aiRewritePhotoPickerModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3.5 shadow-2xl border border-slate-200">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-700">AI Narrative Rewrite</span>
+          <h3 class="text-base font-extrabold text-slate-900">Choose photos to include</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Select only the photos that help write this narrative, or rewrite using your notes alone.</p>
+        </div>
+        <button type="button" onclick="closeAiRewritePhotoPicker()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none">&times;</button>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <span id="aiRewritePickerCount" class="font-bold text-slate-700">0 selected</span>
+        <div class="flex gap-2">
+          <button type="button" onclick="aiRewritePickerSelectAll(true)" class="text-sky-700 font-bold hover:underline">Select all</button>
+          <button type="button" onclick="aiRewritePickerSelectAll(false)" class="text-slate-500 font-bold hover:underline">Clear</button>
+        </div>
+      </div>
+      <div id="aiRewritePickerGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeAiRewritePhotoPicker()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">Cancel</button>
+        <button type="button" onclick="confirmAiRewritePhotoPicker(true)" class="px-3.5 py-2 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold">Rewrite (No Photos)</button>
+        <button type="button" id="aiRewritePickerSubmitBtn" onclick="confirmAiRewritePhotoPicker(false)" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-extrabold shadow-sm">Rewrite with Selected</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Video Preview & Caption Modal -->
   <div id="videoPreviewModal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1521,10 +1550,18 @@ For every item:
       })));
       if (toSign.length && navigator.onLine) {
         try {
-          const { data: signed } = await sb.storage.from('reports').createSignedUrls(toSign, 3600);
+          const { data: signed } = await sb.storage.from('reports').createSignedUrls(toSign, 86400);
           const sMap = new Map((signed || []).map(x => [x.path, x.signedUrl]));
           if (chosen.propertyInfo && chosen.propertyInfo.coverPhotoPath && sMap.has(chosen.propertyInfo.coverPhotoPath)) {
             chosen.propertyInfo.coverPhotoSignedUrl = sMap.get(chosen.propertyInfo.coverPhotoPath);
+            if (!chosen.propertyInfo.coverPhoto && !chosen.propertyInfo.coverPhotoLocalCache) {
+              compressFieldPhotoUrlToDataUrl(chosen.propertyInfo.coverPhotoSignedUrl, 1200, 0.80).then(cached => {
+                if (cached && state.draft && state.draft.inspectionId === inspId && state.draft.propertyInfo) {
+                  state.draft.propertyInfo.coverPhotoLocalCache = cached;
+                  idbPut('drafts', state.draft).catch(() => {});
+                }
+              }).catch(() => {});
+            }
           }
           (chosen.sections || []).forEach(sec => (sec.items || []).forEach(it => (it.photos || []).forEach(p => {
               if (p.storagePath && !p.dataUrl && !p.blob && sMap.has(p.storagePath)) p.signedUrl = sMap.get(p.storagePath);
@@ -1533,6 +1570,8 @@ For every item:
         } catch (e) {}
       }
 
+      chosen._openedFromCloud = !!(insp && insp.draft_data);
+      state.smExpandedBySec = {};
       state.activeId = inspId;
       state.draft = chosen;
       let nextSec = 0;
@@ -1724,7 +1763,11 @@ For every item:
         const dataUrl = await compressImageFile(file, 1200, 0.80);
         state.draft.propertyInfo = state.draft.propertyInfo || {};
         state.draft.propertyInfo.coverPhoto = dataUrl;
+        state.draft.propertyInfo.coverPhotoLocalCache = dataUrl;
         state.draft.propertyInfo.coverPhotoPath = '';
+        state.draft.propertyInfo.coverPhotoSignedUrl = '';
+        state.draft.propertyInfo.coverPhotoIsStreetView = false;
+        state.draft.propertyInfo.coverPhotoCapturedInField = true;
         await saveDraftLocally(true);
         render();
         toast('Cover photo added locally.');
@@ -1735,10 +1778,49 @@ For every item:
     function removeCoverPhoto() {
       if (!state.draft || !state.draft.propertyInfo) return;
       state.draft.propertyInfo.coverPhoto = '';
+      state.draft.propertyInfo.coverPhotoLocalCache = '';
       state.draft.propertyInfo.coverPhotoPath = '';
       state.draft.propertyInfo.coverPhotoSignedUrl = '';
+      state.draft.propertyInfo.coverPhotoIsStreetView = false;
       saveDraftLocally(true);
       render();
+    }
+
+    function dhiNeedsCoverPhoto(draft) {
+      if (!draft || dhiIsScratchpadDraft(draft)) return false;
+      const pi = draft.propertyInfo || {};
+      const hasAny = !!(pi.coverPhoto || pi.coverPhotoLocalCache || pi.coverPhotoPath || pi.coverPhotoSignedUrl);
+      if (!hasAny) return true;
+      if (pi.coverPhotoIsStreetView === true) return true;
+      if (String(pi.coverPhotoPath || '').toLowerCase().includes('streetview')) return true;
+      return false;
+    }
+
+    async function dhiHandleCoverImgError(imgEl) {
+      if (!imgEl || imgEl.dataset.retried === '1') return;
+      imgEl.dataset.retried = '1';
+      const pi = state.draft && state.draft.propertyInfo;
+      if (!pi) return;
+      if (pi.coverPhotoLocalCache && imgEl.src !== pi.coverPhotoLocalCache) {
+        imgEl.src = pi.coverPhotoLocalCache;
+        return;
+      }
+      if (pi.coverPhotoPath && navigator.onLine && sb) {
+        try {
+          const { data: signed } = await sb.storage.from('reports').createSignedUrls([pi.coverPhotoPath], 86400);
+          const freshUrl = signed && signed[0] && signed[0].signedUrl;
+          if (freshUrl) {
+            pi.coverPhotoSignedUrl = freshUrl;
+            imgEl.src = freshUrl;
+            compressFieldPhotoUrlToDataUrl(freshUrl, 1200, 0.80).then(cached => {
+              if (cached && state.draft && state.draft.propertyInfo) {
+                state.draft.propertyInfo.coverPhotoLocalCache = cached;
+                idbPut('drafts', state.draft).catch(() => {});
+              }
+            }).catch(() => {});
+          }
+        } catch (_e) {}
+      }
     }
 
     function openPhotoFolderPicker(isFolder) {
@@ -3031,6 +3113,7 @@ For every item:
         el.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-300"></span>Offline (Local)';
       }
     }
+    window.addEventListener('pagehide', () => { try { if (state.draft && state.draft.dirty) saveDraftLocally(true); } catch (_e) {} });
     window.addEventListener('online', dhiUpdateOnlineIndicator);
     window.addEventListener('offline', dhiUpdateOnlineIndicator);
 
@@ -3190,7 +3273,7 @@ For every item:
           key: 'sm_option_usage_counts',
           value: JSON.stringify(state.smUsageCounts || {}),
           updated_at: new Date().toISOString()
-        }, { onConflict: 'key' }).catch(() => {});
+        }, { onConflict: 'key' }).then(() => {}, () => {});
       }, 1800);
     }
 
@@ -3298,6 +3381,23 @@ For every item:
       });
     }
 
+    function moveGroupedSubItem(secIdx, itemIdx, delta) {
+      const sec = state.draft && state.draft.sections && state.draft.sections[secIdx];
+      if (!sec || !Array.isArray(sec.items)) return;
+      const cur = sec.items[itemIdx];
+      if (!cur) return;
+      const baseCode = getBaseItemCode(cur.code);
+      const targetIdx = itemIdx + delta;
+      if (targetIdx < 0 || targetIdx >= sec.items.length) return;
+      if (getBaseItemCode(sec.items[targetIdx].code) !== baseCode) return;
+      const tmp = sec.items[itemIdx];
+      sec.items[itemIdx] = sec.items[targetIdx];
+      sec.items[targetIdx] = tmp;
+      reletterSectionItemGroup(sec, baseCode);
+      saveDraftLocally(true);
+      render();
+    }
+
     function duplicateItem(secIdx, itemIdx) {
       const sec = state.draft.sections[secIdx];
       const src = sec.items[itemIdx];
@@ -3315,9 +3415,9 @@ For every item:
         id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         code: baseCode,
         title: cleanTitle,
-        statuses: ['IN', 'RR'],
-        status: 'IN, RR',
-        isSummary: true,
+        statuses: ['IN'],
+        status: 'IN',
+        isSummary: false,
         roughNotes: '',
         narrative: '',
         photos: []
@@ -3968,13 +4068,94 @@ For every item:
       });
     }
 
-    async function generateAINarrative(secIdx, itemIdx) {
+    let dhiAiRewritePickerCtx = null;
+
+    function openAiRewritePhotoPicker(secIdx, itemIdx) {
+      const sec = state.draft && state.draft.sections && state.draft.sections[secIdx];
+      const it = sec && sec.items && sec.items[itemIdx];
+      if (!sec || !it) return;
+      const stillPhotos = (it.photos || []).filter(x => x && x.mediaType !== 'video' && (x.dataUrl || x.signedUrl));
+      if (!stillPhotos.length) {
+        generateAINarrative(secIdx, itemIdx, []);
+        return;
+      }
+      dhiAiRewritePickerCtx = {
+        secIdx,
+        itemIdx,
+        photos: stillPhotos.map((p, idx) => ({ id: p.id || ('p-' + idx), src: p.dataUrl || p.signedUrl, label: p.label || '' })),
+        selected: new Set(stillPhotos.slice(0, 4).map((p, idx) => p.id || ('p-' + idx)))
+      };
+      renderAiRewritePhotoPicker();
+      document.getElementById('aiRewritePhotoPickerModal')?.classList.remove('hidden');
+    }
+
+    function renderAiRewritePhotoPicker() {
+      const ctx = dhiAiRewritePickerCtx;
+      if (!ctx) return;
+      const grid = document.getElementById('aiRewritePickerGrid');
+      const cnt = document.getElementById('aiRewritePickerCount');
+      const subBtn = document.getElementById('aiRewritePickerSubmitBtn');
+      const n = ctx.selected.size;
+      if (cnt) cnt.textContent = n + ' of ' + ctx.photos.length + ' photo' + (ctx.photos.length === 1 ? '' : 's') + ' selected (max 4)';
+      if (subBtn) {
+        subBtn.textContent = n > 0 ? ('Rewrite with Selected (' + n + ')') : 'Rewrite (No Photos)';
+      }
+      if (grid) {
+        grid.innerHTML = ctx.photos.map(ph => {
+          const isSel = ctx.selected.has(ph.id);
+          return `<button type="button" onclick="toggleAiRewritePickerPhoto('${esc(ph.id)}')" class="relative rounded-xl overflow-hidden border-2 transition ${isSel ? 'border-davis-navy ring-2 ring-sky-400' : 'border-slate-200 opacity-65 hover:opacity-100'}">
+            <img src="${esc(ph.src)}" class="w-full h-24 object-cover" />
+            <span class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full text-[11px] font-black flex items-center justify-center shadow ${isSel ? 'bg-davis-navy text-white' : 'bg-white/90 text-slate-400 border border-slate-300'}">${isSel ? '&#10003;' : ''}</span>
+          </button>`;
+        }).join('');
+      }
+    }
+
+    function toggleAiRewritePickerPhoto(photoId) {
+      if (!dhiAiRewritePickerCtx) return;
+      if (dhiAiRewritePickerCtx.selected.has(photoId)) {
+        dhiAiRewritePickerCtx.selected.delete(photoId);
+      } else {
+        if (dhiAiRewritePickerCtx.selected.size >= 4) {
+          toast('You can select up to 4 photos for an AI rewrite.');
+          return;
+        }
+        dhiAiRewritePickerCtx.selected.add(photoId);
+      }
+      renderAiRewritePhotoPicker();
+    }
+
+    function aiRewritePickerSelectAll(selectAll) {
+      if (!dhiAiRewritePickerCtx) return;
+      dhiAiRewritePickerCtx.selected.clear();
+      if (selectAll) {
+        dhiAiRewritePickerCtx.photos.slice(0, 4).forEach(ph => dhiAiRewritePickerCtx.selected.add(ph.id));
+      }
+      renderAiRewritePhotoPicker();
+    }
+
+    function closeAiRewritePhotoPicker() {
+      document.getElementById('aiRewritePhotoPickerModal')?.classList.add('hidden');
+      dhiAiRewritePickerCtx = null;
+    }
+
+    function confirmAiRewritePhotoPicker(noPhotos) {
+      const ctx = dhiAiRewritePickerCtx;
+      if (!ctx) return;
+      const { secIdx, itemIdx } = ctx;
+      const ids = noPhotos ? [] : Array.from(ctx.selected);
+      closeAiRewritePhotoPicker();
+      generateAINarrative(secIdx, itemIdx, ids);
+    }
+
+    async function generateAINarrative(secIdx, itemIdx, selectedPhotoIds = null) {
       if (!navigator.onLine) { toast('Offline: connect to internet to use AI narrative generation.'); return; }
       const targetInspId = state.draft && state.draft.inspectionId;
       const sec = state.draft.sections[secIdx];
       const it = sec.items[itemIdx];
-      if (!it.roughNotes.trim() && !(it.photos && it.photos.length)) {
-        toast('Add rough field notes or at least one photo first.');
+      const useExplicitPhotos = Array.isArray(selectedPhotoIds);
+      if (!it.roughNotes.trim() && (useExplicitPhotos ? selectedPhotoIds.length === 0 : !(it.photos && it.photos.length))) {
+        toast('Add rough field notes or select at least one photo first.');
         return;
       }
       state.aiBusyItemId = it.id;
@@ -3996,9 +4177,13 @@ For every item:
             }
           });
         });
-        // Attach up to 4 item photos visually for Gemini
+        // Attach up to 4 item photos visually for Gemini (respecting photo picker selection)
         const images = [];
-        for (const p of (it.photos || []).filter(x => x && x.mediaType !== 'video').slice(0, 4)) {
+        const stillList = (it.photos || []).filter(x => x && x.mediaType !== 'video');
+        const chosenPhotos = useExplicitPhotos
+          ? stillList.filter((p, idx) => selectedPhotoIds.includes(p.id || ('p-' + idx))).slice(0, 4)
+          : stillList.slice(0, 4);
+        for (const p of chosenPhotos) {
           const src = p.dataUrl || p.signedUrl;
           if (!src) continue;
           try {
@@ -4709,11 +4894,32 @@ For every item:
       else btn.classList.add('hidden');
     }
 
-    function openPhotoEditor(secIdx, itemIdx, photoIdx) {
-      const p = state.draft.sections[secIdx].items[itemIdx].photos[photoIdx];
+    function dhiGetAllReportStillPhotos() {
+      const out = [];
+      (state.draft?.sections || []).forEach((sec, sIdx) => {
+        (sec.items || []).forEach((it, iIdx) => {
+          (it.photos || []).forEach((ph, pIdx) => {
+            if (ph && ph.mediaType !== 'video' && (ph.dataUrl || ph.signedUrl)) {
+              out.push({ secIdx: sIdx, itemIdx: iIdx, photoIdx: pIdx, secName: sec.name || '', itemCode: it.code || '', itemTitle: it.title || '' });
+            }
+          });
+        });
+      });
+      return out;
+    }
+
+    function openAllPhotosWalkthrough() {
+      const list = dhiGetAllReportStillPhotos();
+      if (!list.length) { toast('No photos in this report yet.'); return; }
+      openPhotoEditor(list[0].secIdx, list[0].itemIdx, list[0].photoIdx, true);
+    }
+
+    function openPhotoEditor(secIdx, itemIdx, photoIdx, walkthrough = false) {
+      const p = state.draft.sections[secIdx]?.items[itemIdx]?.photos[photoIdx];
       if (!p) return;
       const src = p.dataUrl || p.signedUrl;
       if (!src) return;
+      const isDesktop = window.innerWidth >= 1024;
       document.getElementById('photoCaptionInput').value = p.label || '';
       const bEl = document.getElementById('photoBrightness');
       const cEl = document.getElementById('photoContrast');
@@ -4724,21 +4930,37 @@ For every item:
       if (bv) bv.textContent = '100%';
       if (cv) cv.textContent = '100%';
       const colSel = document.getElementById('photoColorSelect');
-      if (colSel) colSel.value = getRememberedPhotoColor();
+      if (colSel) colSel.value = isDesktop ? '#ef4444' : getRememberedPhotoColor();
       document.getElementById('photoSecondEyesBox')?.classList.add('hidden');
       document.getElementById('photoEditorModal').classList.remove('hidden');
-      const allPhotos = (state.draft.sections[secIdx]?.items[itemIdx]?.photos || []);
-      const imgIndices = allPhotos.map((ph, idx) => (ph && ph.mediaType !== 'video') ? idx : -1).filter(idx => idx >= 0);
-      const posInImgs = imgIndices.indexOf(photoIdx);
+
       const cntEl = document.getElementById('photoEditCounter');
       const prevEl = document.getElementById('photoEditPrevBtn');
       const nextEl = document.getElementById('photoEditNextBtn');
-      if (cntEl) {
-        cntEl.textContent = imgIndices.length > 1 ? ('Photo ' + (posInImgs + 1) + ' of ' + imgIndices.length) : '';
-        cntEl.classList.toggle('hidden', imgIndices.length <= 1);
+      const saveNextEl = document.getElementById('photoEditSaveNextBtn');
+      if (walkthrough) {
+        const allList = dhiGetAllReportStillPhotos();
+        const curPos = allList.findIndex(x => x.secIdx === secIdx && x.itemIdx === itemIdx && x.photoIdx === photoIdx);
+        const curMeta = allList[curPos] || {};
+        if (cntEl) {
+          cntEl.textContent = (curMeta.secName ? (curMeta.secName + ' > ' + (curMeta.itemCode ? curMeta.itemCode + ' ' : '') + curMeta.itemTitle + ' ') : '') + '(Photo ' + (curPos + 1) + ' of ' + allList.length + ')';
+          cntEl.classList.remove('hidden');
+        }
+        if (prevEl) prevEl.classList.toggle('hidden', allList.length <= 1);
+        if (nextEl) nextEl.classList.toggle('hidden', allList.length <= 1);
+        if (saveNextEl) saveNextEl.classList.toggle('hidden', allList.length <= 1);
+      } else {
+        const allPhotos = (state.draft.sections[secIdx]?.items[itemIdx]?.photos || []);
+        const imgIndices = allPhotos.map((ph, idx) => (ph && ph.mediaType !== 'video') ? idx : -1).filter(idx => idx >= 0);
+        const posInImgs = imgIndices.indexOf(photoIdx);
+        if (cntEl) {
+          cntEl.textContent = imgIndices.length > 1 ? ('Photo ' + (posInImgs + 1) + ' of ' + imgIndices.length) : '';
+          cntEl.classList.toggle('hidden', imgIndices.length <= 1);
+        }
+        if (prevEl) prevEl.classList.toggle('hidden', imgIndices.length <= 1);
+        if (nextEl) nextEl.classList.toggle('hidden', imgIndices.length <= 1);
+        if (saveNextEl) saveNextEl.classList.toggle('hidden', imgIndices.length <= 1);
       }
-      if (prevEl) prevEl.classList.toggle('hidden', imgIndices.length <= 1);
-      if (nextEl) nextEl.classList.toggle('hidden', imgIndices.length <= 1);
 
       const isGif = (p.mimeType === 'image/gif') || /\.gif(\?|$)/i.test(src) || src.startsWith('data:image/gif');
       const canvas = document.getElementById('photoEditorCanvas');
@@ -4763,10 +4985,12 @@ For every item:
         const scale = img.naturalWidth > maxW ? (maxW / img.naturalWidth) : 1;
         canvas.width = Math.round(img.naturalWidth * scale);
         canvas.height = Math.round(img.naturalHeight * scale);
+        const defaultTool = isDesktop ? 'square' : 'arrow';
         photoEditCtx = {
           secIdx, itemIdx, photoIdx, img, origImg: img, cropRect: null,
-          tool: 'arrow',
-          strokeSize: 9,
+          walkthrough: !!walkthrough,
+          tool: defaultTool,
+          strokeSize: 5,
           shapes: [],
           selectedIdx: -1,
           mode: null, // 'draw' | 'move' | 'resize'
@@ -4779,8 +5003,8 @@ For every item:
           brightness: 100,
           contrast: 100
         };
-        setPhotoStrokeWeight(9);
-        setPhotoTool('arrow');
+        setPhotoStrokeWeight(5);
+        setPhotoTool(defaultTool);
         updateDeleteSelectedBtn();
         redrawPhotoEditor();
       };
@@ -4789,13 +5013,22 @@ For every item:
 
     function stepPhotoEditor(delta) {
       if (!photoEditCtx) return;
-      const { secIdx, itemIdx, photoIdx } = photoEditCtx;
+      const { secIdx, itemIdx, photoIdx, walkthrough } = photoEditCtx;
+      if (walkthrough) {
+        const allList = dhiGetAllReportStillPhotos();
+        if (allList.length <= 1) return;
+        const curPos = allList.findIndex(x => x.secIdx === secIdx && x.itemIdx === itemIdx && x.photoIdx === photoIdx);
+        const nextPos = (curPos + delta + allList.length) % allList.length;
+        const nxt = allList[nextPos];
+        openPhotoEditor(nxt.secIdx, nxt.itemIdx, nxt.photoIdx, true);
+        return;
+      }
       const photos = state.draft.sections[secIdx]?.items[itemIdx]?.photos || [];
       const imgIndices = photos.map((ph, idx) => (ph && ph.mediaType !== 'video') ? idx : -1).filter(idx => idx >= 0);
       if (imgIndices.length <= 1) return;
       const curPos = imgIndices.indexOf(photoIdx);
       const nextPos = (curPos + delta + imgIndices.length) % imgIndices.length;
-      openPhotoEditor(secIdx, itemIdx, imgIndices[nextPos]);
+      openPhotoEditor(secIdx, itemIdx, imgIndices[nextPos], false);
     }
 
     function closePhotoEditor() {
@@ -5540,6 +5773,12 @@ For every item:
         if ((e.key === 'Delete' || e.key === 'Backspace') && photoEditCtx.selectedIdx >= 0) {
           e.preventDefault();
           deleteSelectedPhotoShape();
+        } else if (e.key === 'ArrowLeft' && photoEditCtx.selectedIdx < 0) {
+          e.preventDefault();
+          stepPhotoEditor(-1);
+        } else if (e.key === 'ArrowRight' && photoEditCtx.selectedIdx < 0) {
+          e.preventDefault();
+          stepPhotoEditor(1);
         } else if (e.key === 'Escape') {
           photoEditCtx.linePendingStart = null;
           photoEditCtx.selectedIdx = -1;
@@ -5549,7 +5788,7 @@ For every item:
       });
     })();
 
-    async function saveEditedPhoto() {
+    async function saveEditedPhoto(advanceNext = false) {
       if (!photoEditCtx) return;
       // Clear selection handles and pending line preview before baking JPEG
       photoEditCtx.selectedIdx = -1;
@@ -5563,6 +5802,12 @@ For every item:
       p.storagePath = ''; // Force re-upload of annotated photo
       p.label = (document.getElementById('photoCaptionInput')?.value || '').trim() || p.label;
       await saveDraftLocally(true);
+      if (advanceNext) {
+        render();
+        toast('Saved photo. Moving to next...');
+        stepPhotoEditor(1);
+        return;
+      }
       closePhotoEditor();
       render();
       toast('Saved annotated photo locally.');
@@ -5610,10 +5855,10 @@ For every item:
 
     function countAllUnanswered() {
       if (!state.draft || !Array.isArray(state.draft.sections)) return 0;
-      let total = 0;
+      let total = dhiNeedsCoverPhoto(state.draft) ? 1 : 0;
       state.draft.sections.forEach(sec => {
         const c = getSectionCompleteness(sec);
-        total += (c.emptySM || 0) + (c.missingRatings || 0) + (c.photosNoNarrative || 0);
+        total += (c.emptySM || 0) + (c.missingRatings || 0) + (c.photosNoNarrative || 0) + (c.rrNoNarrative || 0);
       });
       return total;
     }
@@ -5622,6 +5867,21 @@ For every item:
       if (!state.draft || !Array.isArray(state.draft.sections)) return;
       const dd = document.getElementById('dhiMobileSecDropdown');
       if (dd) dd.open = false;
+      if (dhiNeedsCoverPhoto(state.draft)) {
+        state.showPropInfo = true;
+        render();
+        setTimeout(() => {
+          const el = document.getElementById('dhiCoverPhotoCard');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('ring-2', 'ring-amber-500');
+            setTimeout(() => el.classList.remove('ring-2', 'ring-amber-500'), 2000);
+          }
+        }, 60);
+        const isSv = !!(state.draft.propertyInfo && state.draft.propertyInfo.coverPhotoIsStreetView);
+        toast(isSv ? 'Replace Street View placeholder with a new cover photo.' : 'Add a cover photo (front of home).');
+        return;
+      }
       for (let sIdx = 0; sIdx < state.draft.sections.length; sIdx++) {
         const sec = state.draft.sections[sIdx];
         // 1. Check empty Styles & Materials fields first
@@ -5651,8 +5911,10 @@ For every item:
           const it = items[iIdx];
           const ratings = getItemStatuses(it);
           const hasBase = ratings.includes('IN') || ratings.includes('NI') || ratings.includes('NP');
-          const photoNoNarr = (it.photos || []).length > 0 && !String(it.narrative || '').trim();
-          if (!hasBase || photoNoNarr) {
+          const hasNarr = !!String(it.narrative || '').trim();
+          const photoNoNarr = (it.photos || []).length > 0 && !hasNarr;
+          const rrNoNarr = (ratings.includes('RR') || !!it.isSummary) && !hasNarr;
+          if (!hasBase || photoNoNarr || rrNoNarr) {
             if (it.collapsed) {
               it.collapsed = false;
               saveDraftLocally(true);
@@ -5668,7 +5930,7 @@ For every item:
                 setTimeout(() => el.classList.remove('ring-2', 'ring-amber-500'), 1800);
               }
             }, 60);
-            const reason = !hasBase ? 'missing IN/NI/NP' : 'photo missing narrative';
+            const reason = !hasBase ? 'missing IN/NI/NP' : (photoNoNarr ? 'photo missing narrative' : 'RR/Summary missing narrative');
             toast('Jumped to ' + it.code + ' ' + it.title + ' (' + reason + ')');
             return;
           }
@@ -5760,23 +6022,78 @@ For every item:
           Object.keys(matched).forEach(lbl => {
             const val = String(matched[lbl] || '').trim();
             if (!val) return;
+            const normVal = dhiNormalizeSMOptionLabel(val);
             const target = (sec.stylesMaterials || []).find(s => String(s.label || '').trim().toLowerCase() === lbl.trim().toLowerCase());
             if (target) {
-              target.value = dhiNormalizeSMOptionLabel(val);
+              const cur = String(target.value || '').trim();
+              if (!cur) {
+                target.value = normVal;
+              } else {
+                const parts = cur.split('/').map(x => x.trim().toLowerCase()).filter(Boolean);
+                if (!parts.includes(normVal.toLowerCase())) {
+                  target.value = cur + '/' + normVal;
+                }
+              }
               filledCount++;
             }
           });
 
+          const equipPrefix = String(data.equipmentType || '').trim();
           const extras = Array.isArray(data.extraFields) ? data.extraFields : [];
-          extras.forEach(ex => {
-            const lbl = String(ex.label || '').trim();
+          const normExtras = extras.map(ex => {
+            let lbl = String(ex.label || '').trim();
             const val = String(ex.value || '').trim();
-            if (!lbl || !val) return;
+            if (!lbl || !val) return null;
+            if (equipPrefix && !lbl.toLowerCase().includes(equipPrefix.toLowerCase())) {
+              lbl = equipPrefix + ' ' + lbl;
+            }
+            return { lbl, val };
+          }).filter(Boolean);
+
+          const hasCollision = normExtras.some(({ lbl, val }) => {
+            const existing = (sec.stylesMaterials || []).find(s => s.scanOnly && String(s.label || '').trim().toLowerCase() === lbl.toLowerCase());
+            return existing && String(existing.value || '').trim().toLowerCase() !== val.toLowerCase();
+          });
+
+          let nextUnitNum = 2;
+          if (hasCollision) {
+            const existingNums = new Set([1]);
+            (sec.stylesMaterials || []).forEach(s => {
+              if (!s.scanOnly) return;
+              const m = String(s.label || '').match(/#(\d+)/);
+              if (m) existingNums.add(parseInt(m[1], 10));
+            });
+            while (existingNums.has(nextUnitNum)) nextUnitNum++;
+          }
+
+          const addUnitNumber = (label, num) => {
+            if (equipPrefix && label.toLowerCase().startsWith(equipPrefix.toLowerCase() + ' ')) {
+              return equipPrefix + ' #' + num + label.slice(equipPrefix.length);
+            }
+            return 'Unit #' + num + ' ' + label;
+          };
+
+          normExtras.forEach(({ lbl, val }) => {
             const existing = (sec.stylesMaterials || []).find(s => String(s.label || '').trim().toLowerCase() === lbl.toLowerCase());
-            if (existing) {
+            if (existing && existing.scanOnly) {
+              if (String(existing.value || '').trim().toLowerCase() === val.toLowerCase()) {
+                filledCount++;
+                return;
+              }
+              if (hasCollision) {
+                existing.label = addUnitNumber(existing.label, 1);
+                sec.stylesMaterials.push({ label: addUnitNumber(lbl, nextUnitNum), value: val, options: [], scanOnly: true });
+                filledCount++;
+                return;
+              }
               existing.value = val;
+            } else if (existing) {
+              const cur = String(existing.value || '').trim();
+              if (!cur) existing.value = val;
+              else if (!cur.toLowerCase().includes(val.toLowerCase())) existing.value = cur + '/' + val;
             } else {
-              sec.stylesMaterials.push({ label: lbl, value: val, options: [], scanOnly: true });
+              const finalLbl = hasCollision ? addUnitNumber(lbl, nextUnitNum) : lbl;
+              sec.stylesMaterials.push({ label: finalLbl, value: val, options: [], scanOnly: true });
             }
             filledCount++;
           });
@@ -5800,6 +6117,7 @@ For every item:
       let missingRatings = 0;
       let emptySM = 0;
       let photosNoNarrative = 0;
+      let rrNoNarrative = 0;
       (sec.stylesMaterials || []).forEach(sm => {
         if (sm.scanOnly) return;
         if (!String(sm.value || '').trim()) emptySM++;
@@ -5808,14 +6126,17 @@ For every item:
         const st = getItemStatuses(it);
         const hasBaseRating = st.includes('IN') || st.includes('NI') || st.includes('NP');
         if (!hasBaseRating) missingRatings++;
-        if ((it.photos || []).length > 0 && !String(it.narrative || '').trim()) {
+        const hasNarr = !!String(it.narrative || '').trim();
+        if ((it.photos || []).length > 0 && !hasNarr) {
           photosNoNarrative++;
+        } else if ((st.includes('RR') || !!it.isSummary) && !hasNarr) {
+          rrNoNarrative++;
         }
       });
       const status = (missingRatings > 0 || emptySM > 0)
         ? 'red'
-        : (photosNoNarrative > 0 ? 'yellow' : 'green');
-      return { status, missingRatings, emptySM, photosNoNarrative };
+        : ((photosNoNarrative > 0 || rrNoNarrative > 0) ? 'yellow' : 'green');
+      return { status, missingRatings, emptySM, photosNoNarrative, rrNoNarrative };
     }
 
     function closePublishWarnModal() {
@@ -5853,6 +6174,7 @@ For every item:
               if (comp.missingRatings) reasons.push(`${comp.missingRatings} item${comp.missingRatings === 1 ? '' : 's'} missing IN/NI/NP`);
               if (comp.emptySM) reasons.push(`${comp.emptySM} empty S&amp;M field${comp.emptySM === 1 ? '' : 's'}`);
               if (comp.photosNoNarrative) reasons.push(`${comp.photosNoNarrative} item${comp.photosNoNarrative === 1 ? '' : 's'} with photos &amp; no narrative`);
+              if (comp.rrNoNarrative) reasons.push(`${comp.rrNoNarrative} RR/Summary item${comp.rrNoNarrative === 1 ? '' : 's'} missing narrative`);
               const badgeCls = comp.status === 'red'
                 ? 'border-rose-300 bg-rose-50 hover:border-rose-500 text-rose-900'
                 : 'border-amber-300 bg-amber-50 hover:border-amber-500 text-amber-900';
@@ -6084,15 +6406,21 @@ For every item:
               <div class="p-4 space-y-4 text-xs">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                   <!-- Cover Photo -->
-                  <div class="lg:col-span-3 space-y-2">
-                    <label class="block font-bold text-slate-700">Cover photo (front of home)</label>
-                    ${(pi.coverPhoto || pi.coverPhotoSignedUrl) ? `
-                      <div class="relative rounded-xl overflow-hidden border border-slate-300 bg-slate-100">
-                        <img src="${pi.coverPhoto || pi.coverPhotoSignedUrl}" class="w-full h-36 object-cover" />
-                        <button type="button" onclick="removeCoverPhoto()" class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[10px] font-bold">Remove</button>
+                  <div id="dhiCoverPhotoCard" class="lg:col-span-3 space-y-2 rounded-xl">
+                    <div class="flex items-center justify-between gap-1">
+                      <label class="block font-bold text-slate-700">Cover photo (front of home)</label>
+                      ${dhiNeedsCoverPhoto(state.draft) ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">${pi.coverPhotoIsStreetView ? 'Street View - Replace' : 'Needed'}</span>` : ''}
+                    </div>
+                    ${(pi.coverPhoto || pi.coverPhotoLocalCache || pi.coverPhotoSignedUrl) ? `
+                      <div class="relative rounded-xl overflow-hidden border ${pi.coverPhotoIsStreetView ? 'border-amber-400' : 'border-slate-300'} bg-slate-100">
+                        <img src="${pi.coverPhoto || pi.coverPhotoLocalCache || pi.coverPhotoSignedUrl}" onerror="dhiHandleCoverImgError(this)" class="w-full h-36 object-cover" />
+                        <div class="absolute top-1.5 right-1.5 flex gap-1">
+                          <button type="button" onclick="uploadCoverPhoto(true)" class="px-2 py-0.5 rounded-lg bg-davis-navy/90 text-white text-[10px] font-bold">Replace</button>
+                          <button type="button" onclick="removeCoverPhoto()" class="px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[10px] font-bold">Remove</button>
+                        </div>
                       </div>
                     ` : `
-                      <div class="h-36 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center gap-2 p-2">
+                      <div class="h-36 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50/40 flex flex-col items-center justify-center gap-2 p-2">
                         <div class="flex gap-1.5">
                           <button type="button" onclick="uploadCoverPhoto(true)" class="px-2.5 py-1.5 rounded-lg bg-davis-navy text-white text-[11px] font-bold">Camera</button>
                           <button type="button" onclick="uploadCoverPhoto(false)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-[11px] font-bold">Browse</button>
@@ -6282,7 +6610,7 @@ For every item:
               <button type="button" onclick="openGooglePhotosPicker()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-[11px] font-bold hover:border-davis-navy">Google Photos</button>
             </div>
           </div>
-          <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(${szCfg.min}px, 1fr)); gap: 0.625rem;" class="max-h-[78vh] overflow-y-auto pr-1">
+          <div id="dhiPhotoTrayScroll" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(${szCfg.min}px, 1fr)); gap: 0.625rem;" class="max-h-[78vh] overflow-y-auto pr-1">
             ${state.photoTray.map(p => `
               <div draggable="true" ondragstart="handleTrayDragStart(event, '${p.id}')" ondragend="handleTrayDragEnd()" class="relative cursor-grab active:cursor-grabbing rounded-xl overflow-hidden border ${p.used ? 'border-emerald-400 opacity-75' : 'border-slate-300 hover:border-davis-navy'} bg-slate-100 shadow-sm">
                 <img src="${p.dataUrl}" class="w-full ${szCfg.h} object-cover pointer-events-none" />
@@ -6642,7 +6970,38 @@ For every item:
     // =========================================================================
     // MAIN RENDER
     // =========================================================================
+    function dhiSelectSection(idx) {
+      state.activeSecIdx = idx;
+      state.mobileViewMode = 'items';
+      try { dhiFieldLsSet('dhi_field_active_sec', String(idx)); } catch (_e) {}
+      render();
+      scrollToFieldStickyTop();
+    }
+
+    function dhiIsSMExpanded(secIdx, sec) {
+      state.smExpandedBySec = state.smExpandedBySec || {};
+      if (typeof state.smExpandedBySec[secIdx] === 'boolean') return state.smExpandedBySec[secIdx];
+      if (window.innerWidth >= 1024 && state.draft && state.draft._openedFromCloud) {
+        const comp = getSectionCompleteness(sec);
+        if ((comp.emptySM || 0) === 0) return false;
+      }
+      return state.showSM !== false;
+    }
+
+    function dhiAutoResizeTextareas() {
+      requestAnimationFrame(() => {
+        document.querySelectorAll('textarea[id^="dhiNarrativeTa-"], textarea[data-auto-resize="1"]').forEach(ta => {
+          if (!ta || ta.offsetParent === null) return;
+          ta.style.height = 'auto';
+          const h = Math.max(76, ta.scrollHeight + 4);
+          ta.style.height = h + 'px';
+        });
+      });
+    }
+
     function render() {
+      const _prevTrayScrollEl = document.getElementById('dhiPhotoTrayScroll');
+      const _savedTrayScrollTop = _prevTrayScrollEl ? _prevTrayScrollEl.scrollTop : 0;
       const root = document.getElementById('appRoot');
       const authedTools = document.getElementById('hdrAuthedTools');
       if (authedTools) authedTools.classList.toggle('hidden', !state.user);
@@ -6854,7 +7213,7 @@ For every item:
           dotCls = 'bg-emerald-500';
         }
         return `
-          <button type="button" onclick="state.activeSecIdx=${idx}; render();" class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${btnCls}">
+          <button type="button" onclick="dhiSelectSection(${idx})" class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${btnCls}">
             <span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span>
             <span>${s.num}. ${esc(s.name)}</span>
             ${rrCount ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] ${isSelected ? 'bg-white/20 text-white' : 'bg-white/80 text-slate-800 border border-slate-300'}">${rrCount}</span>` : ''}
@@ -6969,7 +7328,7 @@ For every item:
               <div class="min-w-0 flex flex-wrap items-center gap-1.5">
                 <span class="text-[11px] font-mono font-bold text-slate-400">${esc(it.code)}</span>
                 <span class="text-xs sm:text-sm font-extrabold text-slate-900">${esc(it.title)}</span>
-                ${photoMissingNarr ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">Photo missing narrative</span>' : ''}
+                ${photoMissingNarr ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">Photo missing narrative</span>' : ((selectedRatings.includes('RR') || !!it.isSummary) && !String(it.narrative || '').trim() ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">Missing narrative</span>' : '')}
               </div>
               <div class="justify-self-end md:justify-self-center">
                 <button type="button" onclick="toggleItemCollapse(${state.activeSecIdx}, ${itemIdx})" ${hasBaseRating ? '' : 'disabled title="Choose IN, NI, or NP first to hide this item"'} class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition shrink-0 ${hasBaseRating ? 'border-slate-300 bg-slate-50 hover:border-davis-navy text-slate-700' : 'border-slate-200 bg-slate-50 text-slate-400 opacity-45 cursor-not-allowed'}">${isCollapsed ? 'Show' : 'Hide'}</button>
@@ -6982,7 +7341,15 @@ For every item:
                   <button type="button" onclick="moveSectionItem(${state.activeSecIdx}, ${itemIdx}, 1)" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700">&darr;</button>
                   <button type="button" onclick="renameSectionItem(${state.activeSecIdx}, ${itemIdx})" class="px-2 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">Rename</button>
                 ` : `
-                  <button type="button" onclick="duplicateItem(${state.activeSecIdx}, ${itemIdx})" title="Add another separate defect/comment under this item (1.1A, 1.1B, ...)" class="px-2 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:border-davis-navy text-xs font-bold text-davis-navy">+ Add Defect</button>
+                  ${(() => {
+                    const bCode = getBaseItemCode(it.code);
+                    const grpIdxs = (sec.items || []).map((x, idx) => getBaseItemCode(x.code) === bCode ? idx : -1).filter(idx => idx >= 0);
+                    if (grpIdxs.length < 2) return '';
+                    const posInGrp = grpIdxs.indexOf(itemIdx);
+                    return `<button type="button" onclick="moveGroupedSubItem(${state.activeSecIdx}, ${itemIdx}, -1)" ${posInGrp <= 0 ? 'disabled' : ''} title="Move item up" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy disabled:opacity-35 text-xs font-bold text-slate-700">&uarr;</button>
+                      <button type="button" onclick="moveGroupedSubItem(${state.activeSecIdx}, ${itemIdx}, 1)" ${posInGrp >= grpIdxs.length - 1 ? 'disabled' : ''} title="Move item down" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy disabled:opacity-35 text-xs font-bold text-slate-700">&darr;</button>`;
+                  })()}
+                  <button type="button" onclick="duplicateItem(${state.activeSecIdx}, ${itemIdx})" title="Add another separate item/comment under this heading (1.1A, 1.1B, ...)" class="px-2 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:border-davis-navy text-xs font-bold text-davis-navy">+ Add Item</button>
                 `}
                 <button type="button" onclick="deleteItem(${state.activeSecIdx}, ${itemIdx})" title="Remove item" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-600 text-xs font-bold">&times;</button>
               </div>
@@ -7012,7 +7379,7 @@ For every item:
                     <button type="button" id="dhiMicBtn-${state.activeSecIdx}-${itemIdx}" onclick="toggleItemVoiceDictation(${state.activeSecIdx}, ${itemIdx})" title="Dictate field notes by voice" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${(state.voiceTarget && state.voiceTarget.secIdx === state.activeSecIdx && state.voiceTarget.itemIdx === itemIdx) ? 'bg-rose-600 border-rose-600 text-white animate-pulse' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${(state.voiceTarget && state.voiceTarget.secIdx === state.activeSecIdx && state.voiceTarget.itemIdx === itemIdx) ? 'Stop Mic' : 'Mic'}</button>
                     ${((it.photos || []).length > 0 && !String(it.roughNotes || '').trim())
                       ? `<button type="button" onclick="startPhotoFollowUpQA(${state.activeSecIdx}, ${itemIdx})" ${isBusy ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[11px] font-bold transition">${isBusy ? 'Looking...' : 'Draft from Photo'}</button>`
-                      : `<button type="button" onclick="generateAINarrative(${state.activeSecIdx}, ${itemIdx})" ${isBusy ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-[11px] font-bold transition">${isBusy ? 'Rewriting...' : 'Rewrite with AI'}</button>`}
+                      : `<button type="button" onclick="openAiRewritePhotoPicker(${state.activeSecIdx}, ${itemIdx})" ${isBusy ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-[11px] font-bold transition">${isBusy ? 'Rewriting...' : 'Rewrite with AI'}</button>`}
                   </div>
                 </div>
                 <textarea id="dhiRoughTa-${state.activeSecIdx}-${itemIdx}" data-pair-ta="item-${state.activeSecIdx}-${itemIdx}" rows="3" oninput="setItemField(${state.activeSecIdx}, ${itemIdx}, 'roughNotes', this.value); updateInlineSmartMatch(${state.activeSecIdx}, ${itemIdx}, this.value);" placeholder="Quick field notes (or tap Mic to dictate)..." class="w-full p-2.5 rounded-xl border border-slate-300 text-xs leading-relaxed resize-y">${esc(it.roughNotes || '')}</textarea>
@@ -7035,7 +7402,7 @@ For every item:
                     <button type="button" onclick="saveNarrativeToLibrary(${state.activeSecIdx}, ${itemIdx})" class="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold">+ Save to library</button>
                   </div>
                 </div>
-                <textarea id="dhiNarrativeTa-${state.activeSecIdx}-${itemIdx}" data-ai-narrative-item="${esc(it.id)}" data-pair-ta="item-${state.activeSecIdx}-${itemIdx}" rows="3" oninput="setItemField(${state.activeSecIdx}, ${itemIdx}, 'narrative', this.value)" placeholder="Final 3-sentence narrative (edit freely or click Rewrite with AI / Library)..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-xs leading-relaxed resize-y">${esc(it.narrative || '')}</textarea>
+                <textarea id="dhiNarrativeTa-${state.activeSecIdx}-${itemIdx}" data-ai-narrative-item="${esc(it.id)}" data-pair-ta="item-${state.activeSecIdx}-${itemIdx}" data-auto-resize="1" rows="3" oninput="setItemField(${state.activeSecIdx}, ${itemIdx}, 'narrative', this.value); this.style.height='auto'; this.style.height=Math.max(76, this.scrollHeight+4)+'px';" placeholder="Final 3-sentence narrative (edit freely or click Rewrite with AI / Library)..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-xs leading-relaxed resize-y">${esc(it.narrative || '')}</textarea>
               </div>
             </div>`}
           </div>
@@ -7090,6 +7457,7 @@ For every item:
                 <button type="button" onclick="runWholeHomeAITask()" ${state.taskRunning ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition">${state.taskRunning ? esc(state.taskProgressText || 'Running AI task...') : `Run AI task (${pendingAI} pending)`}</button>
                 <button type="button" onclick="runReportAIProofread()" ${state.proofreadBusy ? 'disabled' : ''} class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-60 text-indigo-800 text-xs font-bold transition">${state.proofreadBusy ? 'Proofreading...' : 'AI Proofread'}</button>
                 <button type="button" onclick="exportOfflineDraftPDF()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition" title="Generate a printable/saveable PDF report directly from this device with zero internet required">Export PDF (Offline)</button>
+                ${(() => { const totalPics = dhiGetAllReportStillPhotos().length; return totalPics > 0 ? `<button type="button" onclick="openAllPhotosWalkthrough()" class="hidden md:inline-flex items-center px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition">Edit All Photos (${totalPics})</button>` : ''; })()}
                 <button type="button" onclick="state.showPhotoTray=!state.showPhotoTray; render();" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showPhotoTray ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">Photo tray (${state.photoTray.length})</button>
                 <button type="button" onclick="toggleNpma33Panel()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showNpma33 ? 'bg-indigo-600 border-indigo-600 text-white' : (npmaEnabled ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:border-indigo-500' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700')}">NPMA-33 (WDI)${npmaEnabled ? ' ✓' : ''}</button>
                 <button type="button" onclick="toggleEditTemplateMode()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.editTemplateMode ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.editTemplateMode ? 'Editing template' : 'Edit template'}</button>
@@ -7153,8 +7521,8 @@ For every item:
               const c = getSectionCompleteness(s);
               const dCls = c.status === 'red' ? 'bg-rose-500' : (c.status === 'yellow' ? 'bg-amber-400' : 'bg-emerald-500');
               const activeRow = idx === state.activeSecIdx ? 'bg-sky-50 text-davis-navy font-extrabold' : 'text-slate-700 font-semibold hover:bg-slate-100';
-              const rem = (c.emptySM || 0) + (c.missingRatings || 0) + (c.photosNoNarrative || 0);
-              return `<button type="button" onclick="this.closest('details').open=false; state.activeSecIdx=${idx}; state.mobileViewMode='items'; render(); scrollToFieldStickyTop();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm flex items-center justify-between gap-2 ${activeRow}">
+              const rem = (c.emptySM || 0) + (c.missingRatings || 0) + (c.photosNoNarrative || 0) + (c.rrNoNarrative || 0);
+              return `<button type="button" onclick="this.closest('details').open=false; dhiSelectSection(${idx});" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm flex items-center justify-between gap-2 ${activeRow}">
                 <span class="flex items-center gap-2.5 truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0 ${dCls}"></span><span class="truncate">${s.num}. ${esc(s.name)}</span></span>
                 ${rem > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold shrink-0">${rem}</span>` : '<span class="text-emerald-600 text-xs font-bold shrink-0">&#10003;</span>'}
               </button>`;
@@ -7210,21 +7578,21 @@ For every item:
             </div>`;
           })()}
 
-          <!-- Styles & Materials (Always visible on desktop; toggled via sticky bar on mobile) -->
-          ${(sec.stylesMaterials && sec.stylesMaterials.length) ? `
+          <!-- Styles & Materials (Auto-hides completed on desktop cloud load; toggled via sticky bar on mobile) -->
+          ${(sec.stylesMaterials && sec.stylesMaterials.length) ? (() => { const smOpen = dhiIsSMExpanded(state.activeSecIdx, sec); return `
             <div class="${state.mobileViewMode === 'styles' ? 'block' : 'hidden md:block'} bg-slate-100/90 rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
               <div class="px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
-                <button type="button" onclick="state.showSM=!state.showSM; render();" class="flex-1 text-left flex items-center justify-between text-xs font-extrabold text-slate-800">
+                <button type="button" onclick="state.smExpandedBySec=state.smExpandedBySec||{}; state.smExpandedBySec[${state.activeSecIdx}]=!${smOpen}; render();" class="flex-1 text-left flex items-center justify-between text-xs font-extrabold text-slate-800">
                   <span>${sec.num}. ${esc(sec.name)} - Styles &amp; Materials (${sec.stylesMaterials.length})</span>
-                  <span class="text-slate-500 ml-2">${state.showSM ? 'Hide' : 'Show'}</span>
+                  <span class="text-slate-500 ml-2">${smOpen ? 'Hide' : 'Show'}</span>
                 </button>
                 ${dhiSectionSupportsDataPlateScan(sec.name) ? `
                   <button type="button" onclick="scanDataPlateForSection(${state.activeSecIdx})" ${state.scanningDataPlate ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg bg-davis-navy hover:bg-davis-dark disabled:opacity-60 text-white text-[11px] font-bold shrink-0 transition">${state.scanningDataPlate ? 'Scanning...' : 'Scan Data Plate'}</button>
                 ` : ''}
               </div>
-              ${(state.showSM || state.mobileViewMode === 'styles') ? `<div class="p-3 pt-0 grid grid-cols-1 md:grid-cols-2 gap-2.5">${smCards}</div>` : ''}
+              ${(smOpen || state.mobileViewMode === 'styles') ? `<div class="p-3 pt-0 grid grid-cols-1 md:grid-cols-2 gap-2.5">${smCards}</div>` : ''}
             </div>
-          ` : ''}
+          `; })() : ''}
 
           <!-- Items List + Draggable Ultrawide Photo Tray Sidebar (Always visible on desktop; default on mobile) -->
           <div id="dhiSplitWorkspace" class="${(state.mobileViewMode === 'styles' && sec.stylesMaterials && sec.stylesMaterials.length) ? 'hidden md:block ' : ''}${state.showPhotoTray ? 'flex flex-col lg:flex-row items-start gap-3 lg:gap-0' : 'space-y-3'}">
@@ -7252,7 +7620,7 @@ For every item:
               <button type="button" onclick="openGooglePhotosPicker()" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-[11px] font-bold hover:border-davis-navy">Google Photos</button>
                   </div>
                 </div>
-                <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(${szCfg.min}px, 1fr)); gap: 0.625rem;" class="max-h-[78vh] overflow-y-auto pr-1">
+                <div id="dhiPhotoTrayScroll" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(${szCfg.min}px, 1fr)); gap: 0.625rem;" class="max-h-[78vh] overflow-y-auto pr-1">
                   ${state.photoTray.map(p => `
                     <div draggable="true" ondragstart="handleTrayDragStart(event, '${p.id}')" ondragend="handleTrayDragEnd()" class="relative cursor-grab active:cursor-grabbing rounded-xl overflow-hidden border ${p.used ? 'border-emerald-400 opacity-75' : 'border-slate-300 hover:border-davis-navy'} bg-slate-100 shadow-sm">
                       <img src="${p.dataUrl}" class="w-full ${szCfg.h} object-cover pointer-events-none" />
@@ -7266,7 +7634,10 @@ For every item:
           </div>
         </div>
       `;
+      const _nextTrayScrollEl = document.getElementById('dhiPhotoTrayScroll');
+      if (_nextTrayScrollEl && _savedTrayScrollTop > 0) _nextTrayScrollEl.scrollTop = _savedTrayScrollTop;
       bindPairedTextareaResize();
+      dhiAutoResizeTextareas();
     }
 
 
@@ -7543,6 +7914,8 @@ For every item:
             model: state.aiModel,
             sectionName: sec.name,
             itemTitle: it.title,
+            roughNotes: it.roughNotes || '',
+            globalInstructions: state.globalInstructions || '',
             propertyInfo: state.draft.propertyInfo || {},
             stylesMaterials: sec.stylesMaterials || [],
             photos: photoPayloads
