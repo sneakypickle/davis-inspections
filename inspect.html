@@ -121,7 +121,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.82-ai',
+          release: 'dhi-field@v2.0.83-ai',
           environment: 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -7635,26 +7635,42 @@ For every item:
               </div>
             </div>
 
-            <!-- Desktop Full Action Bar -->
-            <div class="hidden md:flex flex-wrap items-center justify-between gap-2.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="closeActiveDraft()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700">&larr; All inspections</button>
-                <button type="button" id="dhiTopPermitLink" data-url="${esc(pl.url)}" data-street="${esc(plStreet)}" onclick="dhiOpenFieldPermitLookup(this)" class="px-3 py-1.5 rounded-xl border border-sky-200 bg-sky-50 hover:border-davis-navy text-davis-navy text-xs font-bold transition">${esc(pl.label)} &nearr;</button>
-                <span class="text-xs font-bold text-slate-500">${state.draft.dirty ? 'Saved locally' : 'In cloud'}</span>
+            <!-- Desktop Full Action Bar (2-Row Grouped) -->
+            <div class="hidden md:flex flex-col gap-2.5">
+              <!-- Row 1: Navigation & Status (Left) + Save/Upload/Publish (Right) -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="closeActiveDraft()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-xs font-bold text-slate-700 transition">&larr; All inspections</button>
+                  <button type="button" id="dhiTopPermitLink" data-url="${esc(pl.url)}" data-street="${esc(plStreet)}" onclick="dhiOpenFieldPermitLookup(this)" class="px-3 py-1.5 rounded-xl border border-sky-200 bg-sky-50 hover:border-davis-navy text-davis-navy text-xs font-bold transition">${esc(pl.label)} &nearr;</button>
+                  ${isScratch
+                    ? '<span class="px-2.5 py-1 rounded-full border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-bold">Scratchpad (Local)</span>'
+                    : `<span class="px-2.5 py-1 rounded-full border text-[11px] font-bold ${state.draft.dirty ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}">${state.draft.dirty ? 'Saved locally' : 'In cloud'}</span>`}
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="saveDraftLocally(false)" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-xs font-bold text-slate-700 transition">Save locally</button>
+                  ${isScratch ? '' : `
+                    <button type="button" onclick="uploadDraftToSupabase(false)" ${state.uploading ? 'disabled' : ''} class="px-3.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-xs font-bold transition">${state.uploading ? 'Uploading...' : 'Upload draft to cloud'}</button>
+                    <button type="button" onclick="uploadDraftToSupabase(true)" ${state.uploading ? 'disabled' : ''} class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition">Publish to customer dashboard</button>
+                  `}
+                </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="runWholeHomeAITask()" ${state.taskRunning ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition">${state.taskRunning ? esc(state.taskProgressText || 'Running AI task...') : `Run AI task (${pendingAI} pending)`}</button>
-                <button type="button" onclick="runReportAIProofread()" ${state.proofreadBusy ? 'disabled' : ''} class="px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-60 text-indigo-800 text-xs font-bold transition">${state.proofreadBusy ? 'Proofreading...' : 'AI Proofread'}</button>
-                <button type="button" onclick="exportOfflineDraftPDF()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition" title="Generate a printable/saveable PDF report directly from this device with zero internet required">Export PDF (Offline)</button>
-                ${(() => { const totalPics = dhiGetAllReportStillPhotos().length; return totalPics > 0 ? `<button type="button" onclick="openAllPhotosWalkthrough()" class="hidden md:inline-flex items-center px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition">Edit All Photos (${totalPics})</button>` : ''; })()}
-                <button type="button" onclick="state.showPhotoTray=!state.showPhotoTray; render();" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showPhotoTray ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">Photo tray (${state.photoTray.length})</button>
-                <button type="button" onclick="toggleNpma33Panel()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showNpma33 ? 'bg-indigo-600 border-indigo-600 text-white' : (npmaEnabled ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:border-indigo-500' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700')}">NPMA-33 (WDI)${npmaEnabled ? ' ✓' : ''}${(state.pendingNpma33Ids && state.draft && state.pendingNpma33Ids.has(state.draft.inspectionId)) ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold">Pending Upload</span>' : ''}</button>
-                <button type="button" onclick="toggleEditTemplateMode()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.editTemplateMode ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.editTemplateMode ? 'Editing template' : 'Edit template'}</button>
-                <button type="button" onclick="saveDraftLocally(false)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-xs font-bold text-slate-700">Save locally</button>
-                ${isScratch ? '' : `
-                  <button type="button" onclick="uploadDraftToSupabase(false)" ${state.uploading ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-xs font-bold">${state.uploading ? 'Uploading...' : 'Upload draft to cloud'}</button>
-                  <button type="button" onclick="uploadDraftToSupabase(true)" ${state.uploading ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm">Publish to customer dashboard</button>
-                `}
+              <!-- Row 2: Grouped Tools (AI | Photos | Report & Template) -->
+              <div class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-200">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="runWholeHomeAITask()" ${state.taskRunning ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition">${state.taskRunning ? esc(state.taskProgressText || 'Running AI task...') : `Run AI task (${pendingAI} pending)`}</button>
+                  <button type="button" onclick="runReportAIProofread()" ${state.proofreadBusy ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 disabled:opacity-60 text-indigo-800 text-xs font-bold transition">${state.proofreadBusy ? 'Proofreading...' : 'AI Proofread'}</button>
+                </div>
+                <span class="inline-block w-px h-5 bg-slate-200 mx-0.5" aria-hidden="true"></span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="state.showPhotoTray=!state.showPhotoTray; render();" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${state.showPhotoTray ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">Photo tray (${state.photoTray.length})</button>
+                  ${(() => { const totalPics = dhiGetAllReportStillPhotos().length; return totalPics > 0 ? `<button type="button" onclick="openAllPhotosWalkthrough()" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition">Edit All Photos (${totalPics})</button>` : ''; })()}
+                </div>
+                <span class="inline-block w-px h-5 bg-slate-200 mx-0.5" aria-hidden="true"></span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="toggleNpma33Panel()" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${state.showNpma33 ? 'bg-indigo-600 border-indigo-600 text-white' : (npmaEnabled ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:border-indigo-500' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700')}">NPMA-33 (WDI)${npmaEnabled ? ' ✓' : ''}${(state.pendingNpma33Ids && state.draft && state.pendingNpma33Ids.has(state.draft.inspectionId)) ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold">Pending Upload</span>' : ''}</button>
+                  <button type="button" onclick="exportOfflineDraftPDF()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition" title="Generate a printable/saveable PDF report directly from this device with zero internet required">Export PDF (Offline)</button>
+                  <button type="button" onclick="toggleEditTemplateMode()" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${state.editTemplateMode ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.editTemplateMode ? 'Editing template' : 'Edit template'}</button>
+                </div>
               </div>
             </div>
           </div>`;
