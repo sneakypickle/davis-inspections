@@ -9,7 +9,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./field-icon-192.png" />
   <title>DHI Field &amp; Report Editor | Davis Home Inspections</title>
   <link rel="apple-touch-icon" sizes="512x512" href="./field-icon-512.png" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17" crossorigin="anonymous"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -21,8 +21,8 @@
       }
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js" integrity="sha384-z4iWwfGok6nwo14qorcgp9QHDhY0q4kM3S2mWKmdxg/N9+jiyxlx6oqp6vHl3t8V" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
   <style>
     body { font-family: Inter, system-ui, -apple-system, sans-serif; background: #334155; color: #0F172A; -webkit-tap-highlight-color: transparent; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -112,6 +112,8 @@
       body.dhi-dark .hover\:bg-slate-50:hover,
       body.dhi-dark .hover\:bg-slate-100:hover,
       body.dhi-dark .hover\:bg-slate-200:hover { background-color: #334155 !important; }
+      body.dhi-dark .hover\:bg-rose-50:hover,
+      body.dhi-dark .hover\:bg-rose-100:hover { background-color: rgba(244, 63, 94, 0.32) !important; }
     }
   </style>
   <script src="https://js.sentry-cdn.com/def16292ae59106d46f10e2063f7c91f.min.js" crossorigin="anonymous" defer></script>
@@ -119,10 +121,10 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.80-ai',
+          release: 'dhi-field@v2.0.81-ai',
           environment: 'production',
           sendDefaultPii: false,
-          ignoreErrors: [/ResizeObserver loop/i],
+          ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
           initialScope: { tags: { app: 'field-app' } }
         });
       }
@@ -161,6 +163,8 @@
           <button type="button" onclick="openBackupsModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">Backups</button>
         </div>
         <button type="button" id="hdrThemeToggleBtn" onclick="toggleFieldDesktopTheme()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition" title="Toggle desktop Dark / Light mode">Light Mode</button>
+        <span class="h-5 w-px bg-white/20 mx-1" aria-hidden="true"></span>
+        <a id="hdrRadonLink" href="./radon/" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">Radon Tool</a>
         <span class="h-5 w-px bg-white/20 mx-1" aria-hidden="true"></span>
         <a id="hdrAdminLink" href="./index.html?view=portal" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold transition">Admin Dashboard</a>
         <div id="hdrSignOutWrap" class="hidden ml-3 pl-3 border-l border-white/20">
@@ -557,7 +561,7 @@
       'Split-level', 'Patio Home'
     ];
     const DHI_ATTENDANCE_OPTIONS = [
-      'Customer', 'Seller', "Buyer's Agent", "Seller's Agent",
+      'Customer', 'Seller', "Customer's Agent", "Seller's Agent",
       'Customer Representative', 'Tenant', 'Builder / Contractor',
       'Vacant (Inspector Only)'
     ];
@@ -800,9 +804,9 @@ For every item:
       }
     }, 120000);
 
-    // Save on page hide / app backgrounding
+    // Save on page hide / app backgrounding (only if dirty so untouched drafts never bump updatedAt)
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden' && state.draft) {
+      if (document.visibilityState === 'hidden' && state.draft && state.draft.dirty) {
         saveDraftLocally(true).catch(() => {});
       }
     });
@@ -884,17 +888,17 @@ For every item:
       await loadFieldMetaCache();
       pruneExpiredBackups().catch(() => {});
 
-      // 2. If online, refresh from Supabase (with a 6s timeout so weak signal never hangs boot)
+      // 2. If online, refresh from Supabase (lightweight columns without heavy draft_data so boot never times out)
       let cloudInspectionsLoaded = false;
       if (navigator.onLine) {
         try {
           const cloudPromise = Promise.all([
-            sb.from('inspections').select('*').order('created_at', { ascending: false }),
+            sb.from('inspections').select('id, address, client_name, client_first_name, client_last_name, client_email, agent_name, agent_first_name, agent_last_name, agent_email, inspection_date, property_info, report_sections, report_notified, created_at').order('created_at', { ascending: false }),
             sb.from('app_settings').select('*').in('key', ['ai_narrative_instructions', 'ai_prelisting_instructions', 'ai_model', 'sm_option_usage_counts', 'sm_template_version', 'google_photos_client_id', 'ai_fallback_alert_field']),
             sb.from('comment_library').select('*').order('section_name', { ascending: true }),
             sb.from('inspection_templates').select('*').order('name', { ascending: true })
           ]);
-          const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000));
+          const timeoutPromise = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000));
           const [iRes, setRes, libRes, tplRes] = await Promise.race([cloudPromise, timeoutPromise]);
           if (Array.isArray(iRes.data)) {
             cloudInspectionsLoaded = true;
@@ -1019,9 +1023,10 @@ For every item:
       // 3b. v2.0.29-ai: Rotate synced local drafts (5 mobile / 25 desktop) & pre-download missing recent reports in background
       if (cloudInspectionsLoaded && navigator.onLine) {
         setTimeout(() => { syncAndRotateFieldOfflineDrafts().catch(() => {}); }, 2000);
+        setTimeout(() => { flushPendingNpma33Uploads().catch(() => {}); }, 1500);
       }
 
-      // 4. Auto-reopen URL inspection or last active inspection (works 100% offline!)
+      // 4. Auto-reopen URL inspection or last active inspection (works 100% offline; skips already-published reports on resume)
       try {
         const urlId = new URLSearchParams(window.location.search).get('id');
         if (urlId) {
@@ -1033,10 +1038,17 @@ For every item:
         }
         const resumeId = dhiFieldLsGet('dhi_field_active_insp_id');
         if (resumeId && !state.draft) {
-          const hasLocalResume = !!(await idbGet('drafts', resumeId));
-          if (hasLocalResume || (state.inspections || []).some(i => i.id === resumeId)) {
-            await openInspectionDraft(resumeId, true);
-            return;
+          const resumeInsp = (state.inspections || []).find(i => i.id === resumeId);
+          const isAlreadyPublished = !!(resumeInsp && (resumeInsp.report_notified || (Array.isArray(resumeInsp.report_sections) && resumeInsp.report_sections.length > 0)));
+          if (isAlreadyPublished) {
+            dhiFieldLsRemove('dhi_field_active_insp_id');
+            dhiFieldLsRemove('dhi_field_active_sec');
+          } else {
+            const hasLocalResume = !!(await idbGet('drafts', resumeId));
+            if (hasLocalResume || resumeInsp) {
+              await openInspectionDraft(resumeId, true);
+              return;
+            }
           }
         }
       } catch (_e) {}
@@ -1517,6 +1529,23 @@ For every item:
       };
     }
 
+    function dhiDraftHasContent(d) {
+      if (!d || !Array.isArray(d.sections)) return false;
+      for (const sec of d.sections) {
+        for (const sm of (sec.stylesMaterials || [])) {
+          if (sm && String(sm.value || '').trim()) return true;
+        }
+        for (const it of (sec.items || [])) {
+          if (!it) continue;
+          if (Array.isArray(it.statuses) && it.statuses.length) return true;
+          if (String(it.status || '').trim()) return true;
+          if (String(it.narrative || '').trim() || String(it.roughNotes || '').trim()) return true;
+          if (Array.isArray(it.photos) && it.photos.length) return true;
+        }
+      }
+      return false;
+    }
+
     async function openInspectionDraft(inspId, restoreSavedSection) {
       state.aiExpandedItems = {};
       const localDraft = await idbGet('drafts', inspId);
@@ -1529,13 +1558,41 @@ For every item:
         };
       }
       if (!insp) return;
+
+      // Fetch full draft_data on demand for this single inspection when online
+      if (navigator.onLine && sb && !String(inspId).startsWith('local-scratch-') && !insp._isScratchpad) {
+        try {
+          const singlePromise = sb.from('inspections').select('draft_data, property_info, report_sections, report_notified').eq('id', inspId).maybeSingle();
+          const singleTimeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
+          const { data: freshRow } = await Promise.race([singlePromise, singleTimeout]);
+          if (freshRow) {
+            if (freshRow.draft_data) insp.draft_data = freshRow.draft_data;
+            if (freshRow.property_info) insp.property_info = freshRow.property_info;
+            if (freshRow.report_sections) insp.report_sections = freshRow.report_sections;
+            if (typeof freshRow.report_notified === 'boolean') insp.report_notified = freshRow.report_notified;
+          }
+        } catch (_e) {}
+      }
+
       const cloudDraft = (insp.draft_data && Array.isArray(insp.draft_data.sections) && insp.draft_data.sections.length) ? insp.draft_data : null;
 
       let chosen = null;
+      let isFreshBlank = false;
       if (localDraft && cloudDraft) {
-        chosen = (localDraft.updatedAt >= (cloudDraft.updatedAt || '')) ? localDraft : cloudDraft;
+        const localHas = dhiDraftHasContent(localDraft);
+        const cloudHas = dhiDraftHasContent(cloudDraft);
+        if (cloudHas && !localHas) {
+          chosen = cloudDraft;
+        } else if (localHas && !cloudHas) {
+          chosen = localDraft;
+        } else {
+          chosen = ((localDraft.updatedAt || '') >= (cloudDraft.updatedAt || '')) ? localDraft : cloudDraft;
+        }
+      } else if (localDraft || cloudDraft) {
+        chosen = localDraft || cloudDraft;
       } else {
-        chosen = localDraft || cloudDraft || buildBlankDraftFromTemplate(insp);
+        chosen = buildBlankDraftFromTemplate(insp);
+        isFreshBlank = true;
       }
 
       ensureDraftMetadata(chosen, insp);
@@ -1588,7 +1645,9 @@ For every item:
         dhiFieldLsSet('dhi_field_active_sec', String(nextSec));
       } catch (_e) {}
       document.getElementById('hdrTitle').textContent = insp.address || 'Inspection';
-      await idbPut('drafts', chosen);
+      if (!isFreshBlank) {
+        await idbPut('drafts', chosen);
+      }
       render();
     }
 
@@ -2788,56 +2847,122 @@ For every item:
       }
     }
 
+    async function getPendingNpma33Queue() {
+      try {
+        const rec = await idbGet('cache', 'pending_npma33_queue');
+        return (rec && Array.isArray(rec.items)) ? rec.items : [];
+      } catch (_e) { return []; }
+    }
+
+    async function savePendingNpma33Queue(items) {
+      try {
+        await idbPut('cache', { key: 'pending_npma33_queue', items: Array.isArray(items) ? items : [], updatedAt: new Date().toISOString() });
+        state.pendingNpma33Ids = new Set((items || []).map(x => x.inspectionId));
+      } catch (_e) {}
+    }
+
+    async function uploadNpma33BytesToSupabase(inspId, pdfBytes) {
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const storagePath = `${inspId}/docs/npma33-${Date.now()}.pdf`;
+      const { error: upErr } = await sb.storage.from('reports').upload(storagePath, blob, {
+        contentType: 'application/pdf',
+        upsert: true
+      });
+      if (upErr) throw upErr;
+
+      const docTitle = 'Termite / WDI Report (NPMA-33)';
+      const { data: existing } = await sb
+        .from('inspection_documents')
+        .select('id')
+        .eq('inspection_id', inspId)
+        .eq('title', docTitle)
+        .maybeSingle();
+
+      if (existing && existing.id) {
+        const { error: updErr } = await sb.from('inspection_documents').update({
+          storage_path: storagePath,
+          summary: 'Official Form NPMA-33 (7/01/19) generated in DHI Field'
+        }).eq('id', existing.id);
+        if (updErr) throw updErr;
+      } else {
+        const { error: insErr } = await sb.from('inspection_documents').insert({
+          inspection_id: inspId,
+          doc_type: 'specialty_pdf',
+          title: docTitle,
+          storage_path: storagePath,
+          summary: 'Official Form NPMA-33 (7/01/19) generated in DHI Field'
+        });
+        if (insErr) throw insErr;
+      }
+    }
+
+    async function flushPendingNpma33Uploads() {
+      const queue = await getPendingNpma33Queue();
+      state.pendingNpma33Ids = new Set(queue.map(x => x.inspectionId));
+      if (!queue.length || !navigator.onLine || typeof sb === 'undefined' || !sb || !state.user) return;
+      const remaining = [];
+      let synced = 0;
+      for (const item of queue) {
+        try {
+          const bytes = item.pdfBytes instanceof Uint8Array ? item.pdfBytes : new Uint8Array(item.pdfBytes || []);
+          if (!item.inspectionId || !bytes.length) continue;
+          await uploadNpma33BytesToSupabase(item.inspectionId, bytes);
+          synced++;
+        } catch (_e) {
+          remaining.push(item);
+        }
+      }
+      await savePendingNpma33Queue(remaining);
+      if (synced > 0) {
+        toast(`Synced ${synced} queued NPMA-33 PDF${synced === 1 ? '' : 's'} to the customer dashboard!`);
+        render();
+      }
+    }
+
+    window.addEventListener('online', () => {
+      setTimeout(() => { flushPendingNpma33Uploads().catch(() => {}); }, 1200);
+    });
+
     async function publishNpma33ToPortal() {
       if (!state.draft || !state.draft.inspectionId) {
         toast('Open an inspection first.');
         return;
       }
-      if (!navigator.onLine || typeof sb === 'undefined' || !sb) {
-        toast('You must be online to publish the NPMA-33 PDF to the dashboard.');
+      if (dhiIsScratchpadDraft(state.draft)) {
+        toast('Local scratchpad inspections cannot publish NPMA-33 PDFs to the customer dashboard.');
         return;
       }
       state.npmaBusy = true;
       render();
       try {
         const pdfBytes = await buildNpma33PdfBytes();
-        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const inspId = state.draft.inspectionId;
-        const storagePath = `${inspId}/docs/npma33-${Date.now()}.pdf`;
-        const { error: upErr } = await sb.storage.from('reports').upload(storagePath, blob, {
-          contentType: 'application/pdf',
-          upsert: true
-        });
-        if (upErr) throw upErr;
-
-        const docTitle = 'Termite / WDI Report (NPMA-33)';
-        const { data: existing } = await sb
-          .from('inspection_documents')
-          .select('id')
-          .eq('inspection_id', inspId)
-          .eq('title', docTitle)
-          .maybeSingle();
-
-        if (existing && existing.id) {
-          const { error: updErr } = await sb.from('inspection_documents').update({
-            storage_path: storagePath,
-            summary: 'Official Form NPMA-33 (7/01/19) generated in DHI Field'
-          }).eq('id', existing.id);
-          if (updErr) throw updErr;
-        } else {
-          const { error: insErr } = await sb.from('inspection_documents').insert({
-            inspection_id: inspId,
-            doc_type: 'specialty_pdf',
-            title: docTitle,
-            storage_path: storagePath,
-            summary: 'Official Form NPMA-33 (7/01/19) generated in DHI Field'
-          });
-          if (insErr) throw insErr;
+        if (!navigator.onLine || typeof sb === 'undefined' || !sb) {
+          const queue = (await getPendingNpma33Queue()).filter(x => x.inspectionId !== inspId);
+          queue.push({ inspectionId: inspId, address: state.draft.address || '', pdfBytes: new Uint8Array(pdfBytes), queuedAt: new Date().toISOString() });
+          await savePendingNpma33Queue(queue);
+          await saveDraftLocally(true);
+          toast('Offline: NPMA-33 PDF queued locally (Pending Upload) and will publish automatically once online.');
+          return;
         }
+        await uploadNpma33BytesToSupabase(inspId, pdfBytes);
+        const queue = (await getPendingNpma33Queue()).filter(x => x.inspectionId !== inspId);
+        await savePendingNpma33Queue(queue);
         await saveDraftLocally(true);
         toast('Published NPMA-33 PDF to the customer dashboard!');
       } catch (err) {
         console.error(err);
+        if (!navigator.onLine) {
+          try {
+            const pdfBytes = await buildNpma33PdfBytes();
+            const inspId = state.draft.inspectionId;
+            const queue = (await getPendingNpma33Queue()).filter(x => x.inspectionId !== inspId);
+            queue.push({ inspectionId: inspId, address: state.draft.address || '', pdfBytes: new Uint8Array(pdfBytes), queuedAt: new Date().toISOString() });
+            await savePendingNpma33Queue(queue);
+            toast('Connection lost: NPMA-33 PDF queued (Pending Upload) and will sync once online.');
+            return;
+          } catch (_qErr) {}
+        }
         toast('Publish NPMA-33 failed: ' + (err.message || err));
       } finally {
         state.npmaBusy = false;
@@ -4051,7 +4176,42 @@ For every item:
     // =========================================================================
     // MULTIMODAL PER-HOME GEMINI NARRATIVE ENGINE
     // =========================================================================
-    async function urlToBase64(url) {
+    async function urlToBase64(url, maxDim = 1280, quality = 0.85) {
+      try {
+        let srcUrl = url;
+        let objUrl = null;
+        if (!url.startsWith('data:')) {
+          const res = await fetch(url);
+          const blob = await res.blob();
+          objUrl = URL.createObjectURL(blob);
+          srcUrl = objUrl;
+        }
+        const resized = await new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            try {
+              const w = img.naturalWidth || img.width || 0;
+              const h = img.naturalHeight || img.height || 0;
+              if (!w || !h) { resolve(null); return; }
+              const scale = Math.min(1, maxDim / Math.max(w, h));
+              const cw = Math.max(1, Math.round(w * scale));
+              const ch = Math.max(1, Math.round(h * scale));
+              const c = document.createElement('canvas');
+              c.width = cw;
+              c.height = ch;
+              c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+              const out = c.toDataURL('image/jpeg', quality);
+              const m = out.match(/^data:([^;]+);base64,(.*)$/);
+              resolve(m ? { mimeType: m[1], base64: m[2] } : null);
+            } catch (_e) { resolve(null); }
+          };
+          img.onerror = () => resolve(null);
+          img.src = srcUrl;
+        });
+        if (objUrl) URL.revokeObjectURL(objUrl);
+        if (resized) return resized;
+      } catch (_e) {}
       if (url.startsWith('data:')) {
         const m = url.match(/^data:([^;]+);base64,(.*)$/);
         return m ? { mimeType: m[1], base64: m[2] } : null;
@@ -5952,6 +6112,7 @@ For every item:
       const sec = state.draft?.sections?.[secIdx];
       if (!sec || !Array.isArray(sec.stylesMaterials) || !sec.stylesMaterials[smIdx]) return;
       const lbl = sec.stylesMaterials[smIdx].label || 'field';
+      if (!confirm('Remove "' + lbl + '" from this report?')) return;
       sec.stylesMaterials.splice(smIdx, 1);
       saveDraftLocally(true);
       render();
@@ -5960,10 +6121,13 @@ For every item:
 
     function removeScanOnlySMField(secIdx, smIdx) {
       const sec = state.draft && state.draft.sections && state.draft.sections[secIdx];
-      if (!sec || !Array.isArray(sec.stylesMaterials)) return;
+      if (!sec || !Array.isArray(sec.stylesMaterials) || !sec.stylesMaterials[smIdx]) return;
+      const lbl = sec.stylesMaterials[smIdx].label || 'scanned field';
+      if (!confirm('Remove "' + lbl + '" from this report?')) return;
       sec.stylesMaterials.splice(smIdx, 1);
       saveDraftLocally(true);
       render();
+      toast('Removed "' + lbl + '" from this report.');
     }
 
     function scanDataPlateForSection(secIdx) {
@@ -6343,8 +6507,21 @@ For every item:
         }
 
         state.draft.dirty = false;
+        state.draft.updatedAt = cloudDraft.updatedAt;
         await idbPut('drafts', state.draft);
-        toast(publishToPortal ? 'Published live to Customer & Agent Dashboard!' : 'Draft & photos uploaded to Supabase!');
+        const idxInList = (state.inspections || []).findIndex(x => x.id === inspId);
+        if (idxInList >= 0) {
+          state.inspections[idxInList].draft_data = cloudDraft;
+          if (publishToPortal) state.inspections[idxInList].report_sections = reportSections;
+        }
+        if (publishToPortal) {
+          closeActiveDraft();
+          toast('Published live to Customer & Agent Dashboard! Opening Admin Dashboard...');
+          const adminHref = document.getElementById('hdrAdminLink')?.href || './portal-test.html?view=portal';
+          setTimeout(() => { window.location.href = adminHref; }, 900);
+        } else {
+          toast('Draft & photos uploaded to Supabase!');
+        }
       } catch (err) {
         toast('Upload failed: ' + (err.message || err));
       } finally {
@@ -7216,10 +7393,18 @@ For every item:
           btnCls = 'bg-emerald-50 border border-emerald-400 text-emerald-900 hover:border-emerald-600';
           dotCls = 'bg-emerald-500';
         }
+        const shortTabMap = {
+          'Structural Components': 'Structural',
+          'Plumbing System': 'Plumbing',
+          'Electrical System': 'Electrical',
+          'Insulation & Ventilation': 'Insulation',
+          'Built-In Kitchen Appliances': 'Appliances'
+        };
+        const tabLabel = shortTabMap[s.name] || s.name;
         return `
-          <button type="button" onclick="dhiSelectSection(${idx})" class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${btnCls}">
+          <button type="button" onclick="dhiSelectSection(${idx})" title="${s.num}. ${esc(s.name)}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${btnCls}">
             <span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span>
-            <span>${s.num}. ${esc(s.name)}</span>
+            <span>${s.num}. ${esc(tabLabel)}</span>
             ${rrCount ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] ${isSelected ? 'bg-white/20 text-white' : 'bg-white/80 text-slate-800 border border-slate-300'}">${rrCount}</span>` : ''}
           </button>
         `;
@@ -7257,7 +7442,7 @@ For every item:
               ${sm.scanOnly && !state.editTemplateMode ? `
                 <div class="flex items-center gap-1">
                   <input type="text" value="${esc(sm.value || '')}" oninput="setSMText(${state.activeSecIdx}, ${smIdx}, this.value)" class="w-40 sm:w-44 px-2 py-1 rounded-lg border border-sky-300 bg-white text-xs" />
-                  <button type="button" onclick="removeScanOnlySMField(${state.activeSecIdx}, ${smIdx})" title="Remove scanned field" class="px-1.5 py-1 rounded-lg text-slate-400 hover:text-rose-600 font-bold text-xs">&times;</button>
+                  <button type="button" onclick="removeScanOnlySMField(${state.activeSecIdx}, ${smIdx})" title="Remove scanned field" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition">&times;</button>
                 </div>
               ` : (state.editTemplateMode ? `
                 <div class="flex flex-wrap items-center gap-1">
@@ -7271,7 +7456,7 @@ For every item:
               ` : `
                 <div class="flex items-center gap-1">
                   <input type="text" value="${esc(sm.value || '')}" oninput="setSMText(${state.activeSecIdx}, ${smIdx}, this.value)" placeholder="${isFridgeMeasure ? (/width/i.test(sm.label) ? 'e.g. 36 1/2 in.' : 'e.g. 70 in.') : 'Custom or selected...'}" class="w-40 sm:w-44 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" />
-                  <button type="button" onclick="removeSMCardFromReport(${state.activeSecIdx}, ${smIdx})" title="Remove from this report" class="px-1.5 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-xs transition">&times;</button>
+                  <button type="button" onclick="removeSMCardFromReport(${state.activeSecIdx}, ${smIdx})" title="Remove from this report" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition">&times;</button>
                 </div>
               `)}
             </div>
@@ -7355,7 +7540,7 @@ For every item:
                   })()}
                   <button type="button" onclick="duplicateItem(${state.activeSecIdx}, ${itemIdx})" title="Add another separate item/comment under this heading (1.1A, 1.1B, ...)" class="px-2 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:border-davis-navy text-xs font-bold text-davis-navy">+ Add Item</button>
                 `}
-                <button type="button" onclick="deleteItem(${state.activeSecIdx}, ${itemIdx})" title="Remove item" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-rose-600 text-xs font-bold">&times;</button>
+                <button type="button" onclick="deleteItem(${state.activeSecIdx}, ${itemIdx})" title="Remove item" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">&times;</button>
               </div>
             </div>
             ${isCollapsed ? '' : `
@@ -7463,7 +7648,7 @@ For every item:
                 <button type="button" onclick="exportOfflineDraftPDF()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition" title="Generate a printable/saveable PDF report directly from this device with zero internet required">Export PDF (Offline)</button>
                 ${(() => { const totalPics = dhiGetAllReportStillPhotos().length; return totalPics > 0 ? `<button type="button" onclick="openAllPhotosWalkthrough()" class="hidden md:inline-flex items-center px-3 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-bold transition">Edit All Photos (${totalPics})</button>` : ''; })()}
                 <button type="button" onclick="state.showPhotoTray=!state.showPhotoTray; render();" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showPhotoTray ? 'bg-sky-600 border-sky-600 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">Photo tray (${state.photoTray.length})</button>
-                <button type="button" onclick="toggleNpma33Panel()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showNpma33 ? 'bg-indigo-600 border-indigo-600 text-white' : (npmaEnabled ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:border-indigo-500' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700')}">NPMA-33 (WDI)${npmaEnabled ? ' ✓' : ''}</button>
+                <button type="button" onclick="toggleNpma33Panel()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.showNpma33 ? 'bg-indigo-600 border-indigo-600 text-white' : (npmaEnabled ? 'bg-indigo-50 border-indigo-300 text-indigo-800 hover:border-indigo-500' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700')}">NPMA-33 (WDI)${npmaEnabled ? ' ✓' : ''}${(state.pendingNpma33Ids && state.draft && state.pendingNpma33Ids.has(state.draft.inspectionId)) ? ' <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold">Pending Upload</span>' : ''}</button>
                 <button type="button" onclick="toggleEditTemplateMode()" class="px-3 py-2 rounded-xl border text-xs font-bold transition ${state.editTemplateMode ? 'bg-amber-500 border-amber-500 text-white' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.editTemplateMode ? 'Editing template' : 'Edit template'}</button>
                 <button type="button" onclick="saveDraftLocally(false)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-xs font-bold text-slate-700">Save locally</button>
                 ${isScratch ? '' : `
@@ -7533,7 +7718,7 @@ For every item:
             }).join('');
             return `
             <div id="dhiFieldContentTop"></div>
-            <div class="sticky top-0 md:top-[48px] z-20 bg-white/95 backdrop-blur rounded-2xl border border-slate-300 shadow-md p-2 sm:p-2.5 flex items-center justify-between gap-2">
+            <div class="sticky top-0 md:top-[48px] z-20 bg-white/95 backdrop-blur rounded-2xl border border-slate-300 shadow-md p-2 sm:p-2.5 flex items-center md:items-start justify-between gap-2">
               <!-- Mobile Dropdown (< md): ~50% taller trigger + full-height no-scroll menu -->
               <div class="flex md:hidden items-center gap-1.5 min-w-0 flex-1">
                 <details id="dhiMobileSecDropdown" class="relative min-w-0 flex-1">
@@ -7555,11 +7740,11 @@ For every item:
                 </details>
               </div>
               <!-- Desktop Section Tabs (md+) -->
-              <div class="hidden md:flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
+              <div class="hidden md:flex items-center gap-1 flex-wrap flex-1 min-w-0">
                 ${secTabs}
                 ${optionalLeft.length ? `
-                  <select onchange="if(this.value) addOptionalSection(this.value);" class="px-2.5 py-1.5 rounded-xl border border-dashed border-slate-400 bg-slate-50 text-xs font-bold text-slate-700 shrink-0">
-                    <option value="">+ Add section...</option>
+                  <select onchange="if(this.value) addOptionalSection(this.value);" class="px-2 py-1.5 rounded-xl border border-dashed border-slate-400 bg-slate-50 text-xs font-bold text-slate-700 shrink-0">
+                    <option value="">+ Section</option>
                     ${optionalLeft.map(s => `<option value="${esc(s.name)}">${esc(s.name)}</option>`).join('')}
                   </select>
                 ` : ''}
@@ -7576,7 +7761,7 @@ For every item:
                 </button>
               </div>
               <!-- Desktop Right Button: Jump to First Unanswered -->
-              <button type="button" onclick="jumpToFirstUnanswered()" class="hidden md:inline-flex items-center px-3 py-2 rounded-xl border text-xs font-extrabold whitespace-nowrap shrink-0 transition ${nextBtnCls}">
+              <button type="button" onclick="jumpToFirstUnanswered()" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-xl border text-xs font-extrabold whitespace-nowrap shrink-0 transition ${nextBtnCls}">
                 ${nextBtnDesktop}
               </button>
             </div>`;
@@ -8120,7 +8305,14 @@ For every item:
           if (!navigator.onLine) break;
           const local = byId.get(insp.id);
           if (local && local.dirty) continue;
-          const cloudDraft = (insp.draft_data && Array.isArray(insp.draft_data.sections) && insp.draft_data.sections.length) ? insp.draft_data : null;
+          let rawCloudDraft = insp.draft_data;
+          if (!rawCloudDraft && sb) {
+            try {
+              const { data: dRow } = await sb.from('inspections').select('draft_data').eq('id', insp.id).maybeSingle();
+              if (dRow && dRow.draft_data) { insp.draft_data = dRow.draft_data; rawCloudDraft = dRow.draft_data; }
+            } catch (_e) {}
+          }
+          const cloudDraft = (rawCloudDraft && Array.isArray(rawCloudDraft.sections) && rawCloudDraft.sections.length) ? rawCloudDraft : null;
           if (local && (!cloudDraft || (local.updatedAt || '') >= (cloudDraft.updatedAt || ''))) continue;
 
           let nextDraft = null;
