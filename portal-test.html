@@ -18,7 +18,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.77-ai',
+          release: 'dhi-portal@v2.0.78-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i],
@@ -7013,10 +7013,10 @@ async function dhiSaveEditInspModal() {
                         <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'other')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-bold text-slate-700">Other...</button>
                       </div>
                     </details>
-                    ${(insp.agreementRequired !== false && insp.agreementSigned) ? `<button type="button" onclick="downloadSignedAgreementPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold">Signed PDF</button>` : ''}
+                    ${(insp.agreementRequired !== false && insp.agreementSigned) ? `<button type="button" onclick="downloadSignedAgreementPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold">Agreement</button>` : ''}
                     ${!insp.paid
                       ? `<button type="button" onclick="protoMarkInspectionPaidManual('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold">Mark Paid</button>`
-                      : `<button type="button" onclick="dhiDownloadReceiptPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold">Receipt PDF</button>`}
+                      : `<button type="button" onclick="dhiDownloadReceiptPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold">Receipt</button>`}
                     ${isScheduled ? `<button type="button" onclick="protoCopySewerText('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border ${sewerBtnCls} font-bold">Scope Text</button>` : ''}
                     ${insp.gcalUrl ? `<a href="${insp.gcalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 font-bold">Google Calendar &nearr;</a>` : ''}
                   </div>
@@ -7085,10 +7085,10 @@ async function dhiSaveEditInspModal() {
                         <button type="button" onclick="this.closest('details').open=false; protoAttachExtraPdf('${insp.id}', 'other')" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-100 font-bold text-slate-700">Other...</button>
                       </div>
                     </details>
-                    ${(insp.agreementRequired !== false && insp.agreementSigned) ? `<button type="button" onclick="downloadSignedAgreementPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:border-indigo-500 text-indigo-800 text-xs font-bold transition">Signed PDF</button>` : ''}
+                    ${(insp.agreementRequired !== false && insp.agreementSigned) ? `<button type="button" onclick="downloadSignedAgreementPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:border-indigo-500 text-indigo-800 text-xs font-bold transition">Agreement</button>` : ''}
                     ${!insp.paid
                       ? `<button type="button" onclick="protoMarkInspectionPaidManual('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:border-emerald-600 text-emerald-800 text-xs font-bold transition">Mark Paid</button>`
-                      : `<button type="button" onclick="dhiDownloadReceiptPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Receipt PDF</button>`}
+                      : `<button type="button" onclick="dhiDownloadReceiptPDF('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold transition">Receipt</button>`}
                     ${isScheduled ? `<button type="button" onclick="protoCopySewerText('${insp.id}')" class="px-2.5 py-1.5 rounded-lg border ${sewerBtnCls} text-xs font-bold transition">Scope Text</button>` : ''}
                     ${insp.gcalUrl ? `<a href="${insp.gcalUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:border-sky-500 text-sky-800 text-xs font-bold transition">Google Calendar &nearr;</a>` : ''}
                   </div>
@@ -9223,6 +9223,9 @@ async function dhiSaveEditInspModal() {
           protoToastMsg('Could not remove PDF: ' + error.message);
           return;
         }
+        if (doc.storagePath || doc.storage_path) {
+          dhiSupabase.storage.from('reports').remove([doc.storagePath || doc.storage_path]).then(() => {}, () => {});
+        }
       }
       insp.extraDocs = (insp.extraDocs || []).filter(d => String(d.id) !== String(docId));
       if (protoState.activeInspectionId === inspId && String(protoState.activeDocTab) === String(docId)) {
@@ -9343,12 +9346,20 @@ async function dhiSaveEditInspModal() {
             return;
           }
         }
-        const targetCusts = dhiGetInspCustomers(insp).filter(c => c.email);
-        const targetAgs = dhiGetInspAgents(insp).filter(a => a.email);
-        const recipients = targetCusts.length
-          ? targetCusts
-          : (insp.clientEmail ? [{ name: insp.clientName || 'Customer', email: insp.clientEmail }]
-            : (targetAgs.length ? targetAgs : (insp.agentEmail ? [{ name: insp.agentName || 'Agent', email: insp.agentEmail }] : [])));
+        const targetCusts = dhiGetInspCustomers(insp).filter(c => c.email).map(c => ({ name: c.name || insp.clientName || 'Customer', email: c.email, role: 'buyer' }));
+        if (!targetCusts.length && insp.clientEmail) targetCusts.push({ name: insp.clientName || 'Customer', email: insp.clientEmail, role: 'buyer' });
+        const targetAgs = dhiGetInspAgents(insp).filter(a => a.email).map(a => ({ name: a.name || insp.agentName || 'Agent', email: a.email, role: 'agent' }));
+        if (!targetAgs.length && insp.agentEmail) targetAgs.push({ name: insp.agentName || 'Agent', email: insp.agentEmail, role: 'agent' });
+        const rawList = isReportRelease ? targetCusts.concat(targetAgs) : (targetCusts.length ? targetCusts : targetAgs);
+        const seenRecs = new Set();
+        const recipients = [];
+        rawList.forEach(r => {
+          const low = String(r.email || '').trim().toLowerCase();
+          if (low && low.includes('@') && !seenRecs.has(low)) {
+            seenRecs.add(low);
+            recipients.push({ name: r.name, email: String(r.email).trim(), role: r.role });
+          }
+        });
         if (!recipients.length) {
           protoToastMsg('No customer or agent email address on this inspection.');
           return;
@@ -9358,7 +9369,10 @@ async function dhiSaveEditInspModal() {
             body: {
               type: emailType,
               to: rec.email,
-              recipientName: rec.name || insp.clientName || 'Customer',
+              recipientName: rec.name || (rec.role === 'agent' ? 'Agent' : 'Customer'),
+              recipientRole: rec.role,
+              clientPaid: !!insp.paid,
+              clientName: insp.clientName || '',
               address: insp.address,
               inspectionDate: insp.date || '',
               standalone: insp.agreementRequired === false,
@@ -9370,6 +9384,7 @@ async function dhiSaveEditInspModal() {
             return;
           }
         }
+        insp._lastNotifiedList = recipients.map(r => r.email).join(', ');
       }
       if (isReportRelease) {
         insp.reportUploaded = true;
@@ -9378,7 +9393,7 @@ async function dhiSaveEditInspModal() {
         protoState.adminTab = 'reports';
       }
       renderProtoPortal();
-      protoToastMsg((labels[emailType] || 'Dashboard') + ' email sent to ' + insp.clientEmail + '!');
+      protoToastMsg((labels[emailType] || 'Dashboard') + ' email sent to ' + (insp._lastNotifiedList || insp.clientEmail || insp.agentEmail || 'recipient') + '!');
     }
 
     async function protoReleaseReport(id) {
@@ -10717,6 +10732,12 @@ async function dhiSaveEditInspModal() {
                 <button type="button" onclick="dhiOpenForwardModal('${insp.id}')" class="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:border-davis-navy text-slate-700 text-xs font-bold text-center transition">Forward Report</button>
               </div>
             </div>
+            ${(isReportReady && !insp.paid) ? `
+              <div class="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 flex items-start gap-2">
+                <span class="font-extrabold text-amber-800 shrink-0">Client Access Locked:</span>
+                <span><strong>${escapeHtml(insp.clientName || 'Your client')}</strong> has not paid yet and cannot view this report until payment is completed.</span>
+              </div>
+            ` : ''}
             <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100">
               <span class="text-[11px] font-bold text-slate-400 uppercase mr-1">Additional Reports:</span>
               ${extraBtns || '<span class="text-xs text-slate-400 font-medium">None</span>'}
@@ -12900,13 +12921,13 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start no-print">
                   <div class="space-y-1.5">
                     ${activePhoto && activePhoto.mediaType === 'video' ? `
-                      <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-black">
-                        <video controls playsinline preload="metadata" ${activePhoto.posterUrl ? `poster="${activePhoto.posterUrl}"` : ''} src="${activePhoto.dataUrl}" class="w-full max-h-[360px] block"></video>
+                      <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-black flex items-center justify-center">
+                        <video controls playsinline preload="metadata" ${activePhoto.posterUrl ? `poster="${activePhoto.posterUrl}"` : ''} src="${activePhoto.dataUrl}" class="max-w-full max-h-full w-auto h-auto block"></video>
                       </div>
                       <div class="text-[11px] text-slate-500 font-semibold">${escapeHtml(activePhoto.label || 'Inspection Video Clip')}</div>
                     ` : (activePhoto && dhiIsGifPhoto(activePhoto, f.photoDataUrl)) ? `
-                      <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 group">
-                        <img src="${activePhoto.dataUrl || f.photoDataUrl}" alt="${escapeHtml(activePhoto.label || f.title || 'Inspection GIF')}" onclick="dhiOpenPhotoLightbox('${f.id}')" class="w-full h-auto block cursor-pointer" />
+                      <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-900 flex items-center justify-center group">
+                        <img src="${activePhoto.dataUrl || f.photoDataUrl}" alt="${escapeHtml(activePhoto.label || f.title || 'Inspection GIF')}" onclick="dhiOpenPhotoLightbox('${f.id}')" class="max-w-full max-h-full w-auto h-auto block cursor-pointer" />
                         <span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/80 text-white text-[10px] font-extrabold tracking-wide">GIF</span>
                         <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" title="Expand GIF to full view" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-bold shadow backdrop-blur-xs transition">Expand &#x2922;</button>
                       </div>
@@ -12915,12 +12936,12 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                         <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" class="text-davis-navy font-bold hover:underline shrink-0">Expand</button>
                       </div>
                     ` : `
-                      <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900 group">
-                        <canvas id="photoCanvas-${f.id}" width="320" height="220" class="w-full h-auto cursor-crosshair block" data-finding-id="${f.id}" data-label="${activePhoto.label}"></canvas>
+                      <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-900 flex items-center justify-center group">
+                        <canvas id="photoCanvas-${f.id}" width="320" height="220" class="max-w-full max-h-full w-auto h-auto ${dhiIsTouchPrimary() ? 'cursor-pointer' : 'cursor-crosshair'} block" data-finding-id="${f.id}" data-label="${activePhoto.label}"></canvas>
                         <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" title="Expand photo to full view" class="absolute top-2 right-2 px-2 py-1 rounded-lg bg-slate-900/75 hover:bg-slate-900 text-white text-[11px] font-bold shadow backdrop-blur-xs transition">Expand &#x2922;</button>
                       </div>
                       <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                        <span class="truncate">Tap or drag to circle (${escapeHtml(dhiGetLiveCollabFirstName())})</span>
+                        <span class="truncate">${dhiIsTouchPrimary() ? 'Tap photo to expand &amp; mark up' : ('Click or drag to circle (' + escapeHtml(dhiGetLiveCollabFirstName()) + ')')}</span>
                         <div class="flex items-center gap-2.5 shrink-0">
                           <button type="button" onclick="dhiOpenPhotoLightbox('${f.id}')" class="text-davis-navy font-bold hover:underline">Expand</button>
                           <button type="button" onclick="protoClearMarks('${f.id}')" class="text-sky-700 font-semibold hover:underline">Clear Marks</button>
@@ -13516,9 +13537,59 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       }
     }
 
+    function dhiIsTouchPrimary() {
+      try {
+        return !!(window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches));
+      } catch (_e) { return false; }
+    }
+
+    async function protoUndoLastMark(findingId) {
+      const f = (protoState.findings || []).find(x => x.id === findingId);
+      if (!f || !Array.isArray(f.marks) || !f.marks.length) return;
+      const activeIdx = f.activePhotoIdx || 0;
+      let removeIdx = -1;
+      for (let i = f.marks.length - 1; i >= 0; i--) {
+        if ((f.marks[i].photoIdx || 0) === activeIdx) { removeIdx = i; break; }
+      }
+      if (removeIdx < 0) return;
+      const [removed] = f.marks.splice(removeIdx, 1);
+      drawSingleReportCanvas(findingId);
+      if (dhiLightboxFindingId === findingId) dhiRedrawOpenLightbox();
+      if (dhiIsLiveSession() && protoState.activeInspectionId && protoState.activeInspectionId !== 'insp-demo') {
+        try {
+          let delId = removed && removed._dbId;
+          if (!delId) {
+            const { data: rows } = await dhiSupabase.from('report_markups')
+              .select('id')
+              .eq('inspection_id', protoState.activeInspectionId)
+              .eq('target_id', findingId)
+              .eq('page_num', activeIdx + 1)
+              .order('created_at', { ascending: false })
+              .limit(1);
+            if (rows && rows[0] && rows[0].id) delId = rows[0].id;
+          }
+          if (delId) {
+            const { error } = await dhiSupabase.from('report_markups').delete().eq('id', delId);
+            if (error) protoToastMsg('Could not undo mark in database: ' + error.message);
+            else dhiBroadcastCollabSync('markups');
+          }
+        } catch (e) {
+          protoToastMsg('Could not undo mark: ' + (e.message || e));
+        }
+      }
+    }
+
     function attachCanvasDraw(canvas, marksArr, redrawFn) {
       if (canvas._dhiDrawBound) return;
       canvas._dhiDrawBound = true;
+      const isInlinePhoto = String(canvas.id || '').startsWith('photoCanvas-');
+      if (isInlinePhoto && dhiIsTouchPrimary()) {
+        canvas.onclick = () => {
+          const fid = canvas.getAttribute('data-finding-id');
+          if (fid) dhiOpenPhotoLightbox(fid);
+        };
+        return;
+      }
       let drawing = false;
       let currentStroke = null;
       const isFindingCanvas = () => !!canvas.getAttribute('data-finding-id');
@@ -13574,17 +13645,22 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             author_name: dhiGetLiveCollabLabel(),
             author_color: finished.color || dhiGetLiveCollabColor(),
             strokes: [finished]
-          }).then(({ error }) => {
+          }).select('id').single().then(({ data, error }) => {
             if (error) protoToastMsg('Could not save photo markup: ' + error.message);
-            else dhiBroadcastCollabSync('markups');
+            else {
+              if (data && data.id) finished._dbId = data.id;
+              dhiBroadcastCollabSync('markups');
+            }
           }).catch((e) => { protoToastMsg('Could not save photo markup: ' + (e.message || e)); });
         }
       };
       canvas.onmousedown = startDraw;
       canvas.onmousemove = moveDraw;
-      canvas.ontouchstart = startDraw;
-      canvas.ontouchmove = moveDraw;
-      canvas.ontouchend = endDraw;
+      if (!isInlinePhoto) {
+        canvas.ontouchstart = startDraw;
+        canvas.ontouchmove = moveDraw;
+        canvas.ontouchend = endDraw;
+      }
       window.addEventListener('mouseup', endDraw);
     }
 
@@ -13835,6 +13911,12 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
       drawSingleReportCanvas(f.id);
     }
 
+    async function dhiUndoLightboxMark() {
+      if (!dhiLightboxFindingId) return;
+      await protoUndoLastMark(dhiLightboxFindingId);
+      dhiRedrawOpenLightbox();
+    }
+
     async function dhiClearLightboxMarks() {
       if (!dhiLightboxFindingId) return;
       await protoClearMarks(dhiLightboxFindingId);
@@ -13934,6 +14016,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           if (Array.isArray(m.strokes)) {
             m.strokes.forEach(st => marksByTarget[k].push({
               ...st,
+              _dbId: m.id,
               photoIdx: (typeof st.photoIdx === 'number') ? st.photoIdx : pIdx,
               color: m.author_color || st.color || '#ef4444'
             }));
@@ -14060,6 +14143,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             return {
               id: d.id,
               title: d.title,
+              storagePath: d.storage_path || '',
               badge: 'PDF',
               summary: d.summary || '',
               pdfPreviewUrl: url,
@@ -14214,6 +14298,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           if (Array.isArray(m.strokes)) {
             m.strokes.forEach(st => marksByTarget[k].push({
               ...st,
+              _dbId: m.id,
               photoIdx: (typeof st.photoIdx === 'number') ? st.photoIdx : pIdx,
               color: m.author_color || st.color || '#ef4444'
             }));
@@ -14487,7 +14572,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             (dAllRes.data || []).forEach(d => {
               if (!docsByInsp[d.inspection_id]) docsByInsp[d.inspection_id] = [];
               docsByInsp[d.inspection_id].push({
-                id: d.id, title: d.title, badge: 'PDF', summary: d.summary || '',
+                id: d.id, title: d.title, storagePath: d.storage_path || '', badge: 'PDF', summary: d.summary || '',
                 pdfPreviewUrl: d.storage_path, pdfViewUrl: d.storage_path,
                 currentPage: 1, totalPages: 1, marks: [], comments: []
               });
@@ -17045,6 +17130,7 @@ async function protoSavePersonEdit() {
         <div class="flex items-center gap-1.5 shrink-0">
           <button type="button" id="dhiLightboxPrevBtn" onclick="dhiStepLightboxPhoto(-1)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition">&larr; Prev</button>
           <button type="button" id="dhiLightboxNextBtn" onclick="dhiStepLightboxPhoto(1)" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold transition">Next &rarr;</button>
+          <button type="button" onclick="dhiUndoLightboxMark()" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 border border-sky-400/30 text-xs font-bold transition">Undo</button>
           <button type="button" onclick="dhiClearLightboxMarks()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/30 text-xs font-bold transition">Clear Marks</button>
           <button type="button" onclick="dhiClosePhotoLightbox()" class="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-100 text-xs font-bold transition">Close &times;</button>
         </div>
