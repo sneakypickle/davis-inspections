@@ -18,7 +18,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.84-ai',
+          release: 'dhi-portal@v2.0.86-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],

@@ -121,7 +121,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.84-ai',
+          release: 'dhi-field@v2.0.86-ai',
           environment: 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -3446,7 +3446,6 @@ For every item:
       dhiRememberAddrHistory({ city: pi.city, state: pi.state, county: pi.county, zip: pi.zip });
     }
 
-    let dhiSmUsageSaveTimer = null;
     function dhiSmUsageKey(secName, fieldLabel, optLabel) {
       return (String(secName || '').trim() + '||' + String(fieldLabel || '').trim() + '||' + dhiNormalizeSMOptionLabel(optLabel).trim()).toLowerCase();
     }
@@ -3456,21 +3455,60 @@ For every item:
       return Number(counts[dhiSmUsageKey(secName, fieldLabel, optLabel)] || 0);
     }
 
-    function dhiRecordSMUsage(secName, fieldLabel, optLabel) {
-      const key = dhiSmUsageKey(secName, fieldLabel, optLabel);
-      if (!key) return;
-      state.smUsageCounts = state.smUsageCounts || {};
-      state.smUsageCounts[key] = (Number(state.smUsageCounts[key]) || 0) + 1;
-      saveFieldMetaCache().catch(() => {});
-      if (dhiSmUsageSaveTimer) clearTimeout(dhiSmUsageSaveTimer);
-      dhiSmUsageSaveTimer = setTimeout(() => {
-        if (!navigator.onLine || !state.user) return;
-        sb.from('app_settings').upsert({
-          key: 'sm_option_usage_counts',
-          value: JSON.stringify(state.smUsageCounts || {}),
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'key' }).then(() => {}, () => {});
-      }, 1800);
+    async function dhiRecordPublishedSMUsage(draft) {
+      if (!draft || draft.smUsageRecorded || (draft.propertyInfo && draft.propertyInfo.smUsageRecorded)) return;
+      if (!navigator.onLine || !state.user || !sb) return;
+      try {
+        let merged = { ...(state.smUsageCounts || {}) };
+        try {
+          const { data: row } = await sb.from('app_settings').select('value').eq('key', 'sm_option_usage_counts').maybeSingle();
+          if (row && row.value) {
+            const parsed = JSON.parse(row.value);
+            if (parsed && typeof parsed === 'object') {
+              Object.keys(parsed).forEach(k => {
+                merged[k] = Math.max(Number(merged[k] || 0), Number(parsed[k] || 0));
+              });
+            }
+          }
+        } catch (_e) {}
+
+        let added = 0;
+        (draft.sections || []).forEach(sec => {
+          (sec.stylesMaterials || []).forEach(sm => {
+            if (!sm || sm.scanOnly) return;
+            const valStr = String(sm.value || '').trim();
+            if (!valStr) return;
+            const opts = Array.isArray(sm.options) ? sm.options : [];
+            if (!opts.length) return;
+            const normOptSet = new Set(opts.map(o => dhiNormalizeSMOptionLabel(o).trim().toLowerCase()));
+            const seenInField = new Set();
+            valStr.split(/[,/]/).map(x => dhiNormalizeSMOptionLabel(x).trim()).filter(Boolean).forEach(part => {
+              const lk = part.toLowerCase();
+              if (!normOptSet.has(lk) || seenInField.has(lk)) return;
+              seenInField.add(lk);
+              const key = dhiSmUsageKey(sec.name, sm.label, part);
+              if (key) {
+                merged[key] = (Number(merged[key]) || 0) + 1;
+                added++;
+              }
+            });
+          });
+        });
+
+        draft.smUsageRecorded = true;
+        if (draft.propertyInfo && typeof draft.propertyInfo === 'object') {
+          draft.propertyInfo.smUsageRecorded = true;
+        }
+        if (added > 0) {
+          state.smUsageCounts = merged;
+          await saveFieldMetaCache();
+          await sb.from('app_settings').upsert({
+            key: 'sm_option_usage_counts',
+            value: JSON.stringify(merged),
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'key' });
+        }
+      } catch (_e) {}
     }
 
     function dhiGetDisplaySMOptions(secName, sm) {
@@ -3493,7 +3531,6 @@ For every item:
         parts.splice(pos, 1);
       } else {
         parts.push(optVal);
-        dhiRecordSMUsage(sec.name, sm.label, optVal);
       }
       sm.value = parts.join(', ');
       saveDraftLocally(true);
@@ -3501,8 +3538,20 @@ For every item:
     }
 
     function setSMText(secIdx, smIdx, val) {
-      state.draft.sections[secIdx].stylesMaterials[smIdx].value = val;
+      const sm = state.draft?.sections?.[secIdx]?.stylesMaterials?.[smIdx];
+      if (!sm) return;
+      sm.value = val;
       saveDraftLocally(true);
+      if (!state.editTemplateMode && !sm.scanOnly) {
+        const card = document.getElementById('dhiSmCard-' + secIdx + '-' + smIdx);
+        if (card) {
+          const filled = !!String(val || '').trim();
+          card.classList.toggle('border-rose-300', !filled);
+          card.classList.toggle('bg-rose-50/30', !filled);
+          card.classList.toggle('border-slate-300', filled);
+          card.classList.toggle('bg-white', filled);
+        }
+      }
     }
 
     function getItemStatuses(it) {
@@ -3553,9 +3602,39 @@ For every item:
       render();
     }
 
+    function syncItemAiActionBtn(secIdx, itemIdx) {
+      const btn = document.getElementById('dhiAiActionBtn-' + secIdx + '-' + itemIdx);
+      const it = state.draft?.sections?.[secIdx]?.items?.[itemIdx];
+      if (!btn || !it) return;
+      if (state.aiBusyItemId === it.id) return;
+      const hasNotes = !!String(it.roughNotes || '').trim();
+      const hasPhotos = (it.photos || []).some(x => x && x.mediaType !== 'video');
+      const isPhotoOnly = hasPhotos && !hasNotes;
+      btn.textContent = isPhotoOnly ? 'Draft from Photo' : 'Rewrite with AI';
+      btn.classList.toggle('bg-indigo-600', isPhotoOnly);
+      btn.classList.toggle('hover:bg-indigo-700', isPhotoOnly);
+      btn.classList.toggle('bg-sky-700', !isPhotoOnly);
+      btn.classList.toggle('hover:bg-sky-800', !isPhotoOnly);
+    }
+
+    function handleItemAiButtonClick(secIdx, itemIdx) {
+      const it = state.draft?.sections?.[secIdx]?.items?.[itemIdx];
+      if (!it) return;
+      const hasNotes = !!String(it.roughNotes || '').trim();
+      const hasPhotos = (it.photos || []).some(x => x && x.mediaType !== 'video');
+      if (hasPhotos && !hasNotes) {
+        startPhotoFollowUpQA(secIdx, itemIdx);
+      } else {
+        openAiRewritePhotoPicker(secIdx, itemIdx);
+      }
+    }
+
     function setItemField(secIdx, itemIdx, field, val) {
       state.draft.sections[secIdx].items[itemIdx][field] = val;
       saveDraftLocally(true);
+      if (field === 'roughNotes') {
+        syncItemAiActionBtn(secIdx, itemIdx);
+      }
     }
 
     function getBaseItemCode(code) {
@@ -4511,7 +4590,7 @@ For every item:
         done++;
         state.taskProgressText = `Rewriting ${done} of ${queue.length}: ${job.title}...`;
         render();
-        await generateAINarrative(job.secIdx, job.itemIdx);
+        await generateAINarrative(job.secIdx, job.itemIdx, []);
       }
       state.taskRunning = false;
       state.taskProgressText = '';
@@ -6242,17 +6321,59 @@ For every item:
             reader.readAsDataURL(file);
           });
 
-          const existingLabels = (sec.stylesMaterials || []).filter(s => !s.scanOnly).map(s => s.label);
+          const dhiSnapScanValueToOptions = (rawVal, optionsList) => {
+            const cleaned = dhiNormalizeSMOptionLabel(String(rawVal || '').trim());
+            const opts = (Array.isArray(optionsList) ? optionsList : []).map(o => dhiNormalizeSMOptionLabel(o).trim()).filter(Boolean);
+            if (!cleaned || !opts.length) return cleaned;
+            const exact = opts.find(o => o.toLowerCase() === cleaned.toLowerCase());
+            if (exact) return exact;
+            const ampMatch = cleaned.match(/(\d+)\s*(?:a|amp|amps)\b/i);
+            if (ampMatch) {
+              const num = ampMatch[1];
+              const ampOpt = opts.find(o => new RegExp('^' + num + '\\s*amp$', 'i').test(o));
+              if (ampOpt) return ampOpt;
+            }
+            const galMatch = cleaned.match(/(\d+)\s*(?:gal|gallon|gallons)\b/i);
+            if (galMatch) {
+              const num = galMatch[1];
+              const galOpt = opts.find(o => new RegExp('^' + num + '\\s*gallon$', 'i').test(o));
+              if (galOpt) return galOpt;
+            }
+            if (/breaker|load\s*center|circuit/i.test(cleaned)) {
+              const brkOpt = opts.find(o => /circuit\s*breakers/i.test(o));
+              if (brkOpt) return brkOpt;
+            }
+            if (/fuse/i.test(cleaned)) {
+              const fuseOpt = opts.find(o => /^fuses$/i.test(o));
+              if (fuseOpt) return fuseOpt;
+            }
+            if (/^gas$/i.test(cleaned)) {
+              const ngOpt = opts.find(o => /^natural\s*gas$/i.test(o));
+              if (ngOpt) return ngOpt;
+            }
+            const normSimple = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            const cSimple = normSimple(cleaned);
+            const partial = opts.find(o => normSimple(o) === cSimple);
+            if (partial) return partial;
+            return cleaned;
+          };
+
+          const existingFields = (sec.stylesMaterials || []).filter(s => !s.scanOnly).map(s => ({
+            label: s.label,
+            options: (Array.isArray(s.options) ? s.options : []).map(o => dhiNormalizeSMOptionLabel(o).trim()).filter(Boolean)
+          }));
+          const existingLabels = existingFields.map(f => f.label);
           const { data, error } = await sb.functions.invoke('generate-narrative', {
             body: {
               action: 'scan_dataplate',
               sectionName: sec.name,
               existingLabels,
+              existingFields,
               photoBase64: dataUrl,
               model: state.aiModel || 'gemini-4-hydrogen'
             }
           });
-        if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
+          if (data && data.fallbackUsed) handleFieldAiFallbackResponse(data);
           if (error) throw new Error(error.message || 'Scan failed');
           if (!data || !data.ok) throw new Error((data && data.error) || 'Could not read data plate');
 
@@ -6261,16 +6382,16 @@ For every item:
           Object.keys(matched).forEach(lbl => {
             const val = String(matched[lbl] || '').trim();
             if (!val) return;
-            const normVal = dhiNormalizeSMOptionLabel(val);
             const target = (sec.stylesMaterials || []).find(s => String(s.label || '').trim().toLowerCase() === lbl.trim().toLowerCase());
             if (target) {
+              const snappedVal = dhiSnapScanValueToOptions(val, target.options);
               const cur = String(target.value || '').trim();
               if (!cur) {
-                target.value = normVal;
+                target.value = snappedVal;
               } else {
-                const parts = cur.split('/').map(x => x.trim().toLowerCase()).filter(Boolean);
-                if (!parts.includes(normVal.toLowerCase())) {
-                  target.value = cur + '/' + normVal;
+                const parts = cur.split(/[,/]/).map(x => x.trim().toLowerCase()).filter(Boolean);
+                if (!parts.includes(snappedVal.toLowerCase())) {
+                  target.value = cur + ', ' + snappedVal;
                 }
               }
               filledCount++;
@@ -6497,6 +6618,7 @@ For every item:
           inspectionId: inspId,
           address: state.draft.address,
           propertyInfo: state.draft.propertyInfo,
+          smUsageRecorded: !!(state.draft.smUsageRecorded || publishToPortal),
           updatedAt: new Date().toISOString(),
           sections: state.draft.sections.map(sec => ({
             num: sec.num,
@@ -6586,6 +6708,7 @@ For every item:
           if (publishToPortal) state.inspections[idxInList].report_sections = reportSections;
         }
         if (publishToPortal) {
+          await dhiRecordPublishedSMUsage(state.draft);
           closeActiveDraft();
           toast('Published live to Customer & Agent Dashboard! Opening Admin Dashboard...');
           const adminHref = document.getElementById('hdrAdminLink')?.href || './portal-test.html?view=portal';
@@ -7240,14 +7363,49 @@ For every item:
       return state.showSM !== false;
     }
 
+    function dhiGrowSingleTextarea(ta) {
+      if (!ta || ta.offsetParent === null) return;
+      ta.style.height = 'auto';
+      const h = Math.max(76, ta.scrollHeight + 4);
+      ta.style.height = h + 'px';
+      if (window.innerWidth >= 768) {
+        const key = ta.getAttribute('data-pair-ta');
+        if (key) {
+          const peers = Array.from(document.querySelectorAll(`textarea[data-pair-ta="${key}"]`));
+          let maxH = h;
+          peers.forEach(p => {
+            if (p !== ta && p.offsetParent !== null) {
+              p.style.height = 'auto';
+              maxH = Math.max(maxH, Math.max(76, p.scrollHeight + 4));
+            }
+          });
+          peers.forEach(p => { p.style.height = maxH + 'px'; });
+        }
+      }
+    }
+
     function dhiAutoResizeTextareas() {
       requestAnimationFrame(() => {
-        document.querySelectorAll('textarea[id^="dhiNarrativeTa-"], textarea[data-auto-resize="1"]').forEach(ta => {
+        const isDesktop = window.innerWidth >= 768;
+        const pairHeights = new Map();
+        document.querySelectorAll('textarea[id^="dhiNarrativeTa-"], textarea[id^="dhiRoughTa-"], textarea[data-auto-resize="1"]').forEach(ta => {
           if (!ta || ta.offsetParent === null) return;
           ta.style.height = 'auto';
           const h = Math.max(76, ta.scrollHeight + 4);
           ta.style.height = h + 'px';
+          if (isDesktop) {
+            const key = ta.getAttribute('data-pair-ta');
+            if (key) pairHeights.set(key, Math.max(pairHeights.get(key) || 76, h));
+          }
         });
+        if (isDesktop) {
+          pairHeights.forEach((maxH, key) => {
+            document.querySelectorAll(`textarea[data-pair-ta="${key}"]`).forEach(ta => {
+              ta.style.height = maxH + 'px';
+            });
+          });
+        }
+        bindPairedTextareaResize();
       });
     }
 
@@ -7325,14 +7483,18 @@ For every item:
                 <div class="text-xs text-slate-500">${esc(i.client_name)} &bull; ${esc(i.inspection_date || '')}</div>
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="w-full md:w-auto flex flex-wrap items-center justify-between md:justify-end gap-2">
               ${String(i.id || '').startsWith('local-scratch-')
-                ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-extrabold">Scratchpad (Local)</span>
-                   <button type="button" onclick="openInspectionDraft('${i.id}')" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold">Open &rarr;</button>
-                   <button type="button" onclick="deleteScratchpadDraft('${i.id}')" title="Delete local scratchpad" class="px-2.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>`
-                : `<button type="button" data-url="${esc(permitInfo.url)}" data-street="${esc(permitInfo.streetText || pInfo.street || (i.address || '').split(',')[0].trim())}" onclick="dhiOpenFieldPermitLookup(this)" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:border-davis-navy hover:bg-sky-50 text-davis-navy text-xs font-bold transition">${esc(permitInfo.label)} &nearr;</button>
-                   <button type="button" onclick="openInspectionDraft('${i.id}')" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold">Open in editor &rarr;</button>
-                   <button type="button" onclick="hideInspectionFromFieldApp('${i.id}')" title="Remove from Field App list" class="px-2 py-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 text-xs font-bold transition">&times;</button>`}
+                ? `<div class="flex flex-wrap items-center gap-2">
+                     <span class="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-extrabold">Scratchpad (Local)</span>
+                     <button type="button" onclick="openInspectionDraft('${i.id}')" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold">Open &rarr;</button>
+                   </div>
+                   <button type="button" onclick="deleteScratchpadDraft('${i.id}')" title="Delete local scratchpad" class="ml-auto md:ml-4 px-2.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">Delete</button>`
+                : `<div class="flex flex-wrap items-center gap-2">
+                     <button type="button" data-url="${esc(permitInfo.url)}" data-street="${esc(permitInfo.streetText || pInfo.street || (i.address || '').split(',')[0].trim())}" onclick="dhiOpenFieldPermitLookup(this)" class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:border-davis-navy hover:bg-sky-50 text-davis-navy text-xs font-bold transition">${esc(permitInfo.label)} &nearr;</button>
+                     <button type="button" onclick="openInspectionDraft('${i.id}')" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold">Open in editor &rarr;</button>
+                   </div>
+                   <button type="button" onclick="hideInspectionFromFieldApp('${i.id}')" title="Remove from Field App list" aria-label="Remove from Field App list" class="ml-auto md:ml-4 px-2.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold leading-none transition">&times;</button>`}
             </div>
           </div>`;
         }).join('');
@@ -7363,14 +7525,18 @@ For every item:
                 <h1 class="text-lg font-extrabold text-slate-900">Select an inspection</h1>
                 <p class="text-xs text-slate-500">Work offline (auto-backed up every 2 minutes), then upload when done and polish photos/narratives at home.</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <label class="text-xs font-bold text-slate-600">Default template:</label>
-                <select onchange="applyTemplateToNewInspection(this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
-                  ${(state.templates || []).map(t => `<option value="${esc(t.id)}" ${String(t.id) === String(state.activeTemplateId) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
-                </select>
-                <button type="button" onclick="refreshFieldInspectionsList()" ${state.refreshingList ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-davis-navy disabled:opacity-60 text-xs font-bold text-slate-700 transition">${state.refreshingList ? 'Refreshing...' : 'Refresh'}</button>
-                ${hiddenInsps.length ? `<button type="button" onclick="state.showHiddenInspections=!state.showHiddenInspections; render();" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${state.showHiddenInspections ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.showHiddenInspections ? `Hide hidden (${hiddenInsps.length})` : `Show hidden (${hiddenInsps.length})`}</button>` : ''}
-                <button type="button" onclick="openBlankScratchpadInspection()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">+ Blank Inspection</button>
+              <div class="w-full md:w-auto flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+                <div class="flex items-center gap-2">
+                  <label class="text-xs font-bold text-slate-600 shrink-0">Default template:</label>
+                  <select onchange="applyTemplateToNewInspection(this.value)" class="flex-1 sm:flex-none px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800">
+                    ${(state.templates || []).map(t => `<option value="${esc(t.id)}" ${String(t.id) === String(state.activeTemplateId) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="refreshFieldInspectionsList()" ${state.refreshingList ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:border-davis-navy disabled:opacity-60 text-xs font-bold text-slate-700 transition">${state.refreshingList ? 'Refreshing...' : 'Refresh'}</button>
+                  ${hiddenInsps.length ? `<button type="button" onclick="state.showHiddenInspections=!state.showHiddenInspections; render();" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition ${state.showHiddenInspections ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${state.showHiddenInspections ? `Hide hidden (${hiddenInsps.length})` : `Show hidden (${hiddenInsps.length})`}</button>` : ''}
+                  <button type="button" onclick="openBlankScratchpadInspection()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">+ Blank Inspection</button>
+                </div>
               </div>
             </div>
             <div class="space-y-2.5">${cards || '<div class="text-xs text-slate-400 text-center py-8">No scheduled inspections found yet. Create one in the Admin Dashboard first.</div>'}</div>
@@ -7522,7 +7688,7 @@ For every item:
                 <button type="button" data-val="${esc(rawOpt)}" onclick="removeSMOptionChip(${state.activeSecIdx}, ${smIdx}, this.dataset.val)" class="text-rose-600 hover:text-rose-800 font-bold ml-0.5">&times;</button>
               </span>`;
           }
-          return `<button type="button" data-val="${esc(opt)}" onclick="toggleSMOption(${state.activeSecIdx}, ${smIdx}, this.dataset.val)" class="px-2 py-0.5 sm:py-1 rounded-lg text-[11px] font-semibold border transition ${selected.has(opt.toLowerCase()) ? 'bg-davis-navy text-white border-davis-navy' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-davis-navy'}">${esc(opt)}</button>`;
+          return `<button type="button" data-val="${esc(opt)}" onclick="toggleSMOption(${state.activeSecIdx}, ${smIdx}, this.dataset.val)" class="px-2.5 py-1.5 rounded-lg text-xs sm:text-[11px] font-semibold border transition ${selected.has(opt.toLowerCase()) ? 'bg-davis-navy text-white border-davis-navy' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-davis-navy'}">${esc(opt)}</button>`;
         }).join('');
         const smBorderCls = state.editTemplateMode
           ? 'border-amber-300 bg-amber-50/30'
@@ -7553,7 +7719,7 @@ For every item:
                 </div>
               ` : `
                 <div class="flex items-center gap-1">
-                  <input type="text" value="${esc(sm.value || '')}" oninput="setSMText(${state.activeSecIdx}, ${smIdx}, this.value)" placeholder="${isFridgeMeasure ? (/width/i.test(sm.label) ? 'e.g. 36 1/2 in.' : 'e.g. 70 in.') : 'Custom or selected...'}" class="w-40 sm:w-44 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" />
+                  <input type="text" value="${esc(sm.value || '')}" oninput="setSMText(${state.activeSecIdx}, ${smIdx}, this.value)" onblur="render()" placeholder="${isFridgeMeasure ? (/width/i.test(sm.label) ? 'e.g. 36 1/2 in.' : 'e.g. 70 in.') : 'Custom or selected...'}" class="w-40 sm:w-44 px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs" />
                   <button type="button" onclick="removeSMCardFromReport(${state.activeSecIdx}, ${smIdx})" title="Remove from this report" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition">&times;</button>
                 </div>
               `)}
@@ -7664,12 +7830,13 @@ For every item:
                   <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Field notes (for AI)</label>
                   <div class="flex items-center gap-1.5">
                     <button type="button" id="dhiMicBtn-${state.activeSecIdx}-${itemIdx}" onclick="toggleItemVoiceDictation(${state.activeSecIdx}, ${itemIdx})" title="Dictate field notes by voice" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition ${(state.voiceTarget && state.voiceTarget.secIdx === state.activeSecIdx && state.voiceTarget.itemIdx === itemIdx) ? 'bg-rose-600 border-rose-600 text-white animate-pulse' : 'border-slate-300 bg-white hover:border-davis-navy text-slate-700'}">${(state.voiceTarget && state.voiceTarget.secIdx === state.activeSecIdx && state.voiceTarget.itemIdx === itemIdx) ? 'Stop Mic' : 'Mic'}</button>
-                    ${((it.photos || []).length > 0 && !String(it.roughNotes || '').trim())
-                      ? `<button type="button" onclick="startPhotoFollowUpQA(${state.activeSecIdx}, ${itemIdx})" ${isBusy ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[11px] font-bold transition">${isBusy ? 'Looking...' : 'Draft from Photo'}</button>`
-                      : `<button type="button" onclick="openAiRewritePhotoPicker(${state.activeSecIdx}, ${itemIdx})" ${isBusy ? 'disabled' : ''} class="px-3 py-1 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-[11px] font-bold transition">${isBusy ? 'Rewriting...' : 'Rewrite with AI'}</button>`}
+                    ${(() => {
+                      const _photoOnly = (it.photos || []).some(x => x && x.mediaType !== 'video') && !String(it.roughNotes || '').trim();
+                      return `<button type="button" id="dhiAiActionBtn-${state.activeSecIdx}-${itemIdx}" onclick="handleItemAiButtonClick(${state.activeSecIdx}, ${itemIdx})" ${isBusy ? 'disabled' : ''} class="px-3 py-1 rounded-lg ${_photoOnly ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-sky-700 hover:bg-sky-800'} disabled:opacity-60 text-white text-[11px] font-bold transition">${isBusy ? (_photoOnly ? 'Looking...' : 'Rewriting...') : (_photoOnly ? 'Draft from Photo' : 'Rewrite with AI')}</button>`;
+                    })()}
                   </div>
                 </div>
-                <textarea id="dhiRoughTa-${state.activeSecIdx}-${itemIdx}" data-pair-ta="item-${state.activeSecIdx}-${itemIdx}" rows="3" oninput="setItemField(${state.activeSecIdx}, ${itemIdx}, 'roughNotes', this.value); updateInlineSmartMatch(${state.activeSecIdx}, ${itemIdx}, this.value);" placeholder="Quick field notes (or tap Mic to dictate)..." class="w-full p-2.5 rounded-xl border border-slate-300 text-xs leading-relaxed resize-y">${esc(it.roughNotes || '')}</textarea>
+                <textarea id="dhiRoughTa-${state.activeSecIdx}-${itemIdx}" data-pair-ta="item-${state.activeSecIdx}-${itemIdx}" data-auto-resize="1" rows="3" oninput="setItemField(${state.activeSecIdx}, ${itemIdx}, 'roughNotes', this.value); updateInlineSmartMatch(${state.activeSecIdx}, ${itemIdx}, this.value); dhiGrowSingleTextarea(this);" placeholder="Quick field notes (or tap Mic to dictate)..." class="w-full p-2.5 rounded-xl border border-slate-300 text-xs leading-relaxed resize-y">${esc(it.roughNotes || '')}</textarea>
                 <div id="dhiSmartMatch-${state.activeSecIdx}-${itemIdx}">${renderSmartMatchHTML(state.activeSecIdx, itemIdx, it.roughNotes || '')}</div>
                 ${(state.photoQA && state.photoQA.itemId === it.id) ? renderPhotoQABoxHTML(state.activeSecIdx, itemIdx, state.photoQA) : ''}
                 ${(it._aiSuggestDefect && !(selectedRatings.includes('RR') && it.isSummary)) ? `
@@ -7689,7 +7856,7 @@ For every item:
                     <button type="button" onclick="saveNarrativeToLibrary(${state.activeSecIdx}, ${itemIdx})" class="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold">+ Save to library</button>
                   </div>
                 </div>
-                <textarea id="dhiNarrativeTa-${state.activeSecIdx}-${itemIdx}" data-ai-narrative-item="${esc(it.id)}" data-pair-ta="item-${state.activeSecIdx}-${itemIdx}" data-auto-resize="1" rows="3" oninput="setItemField(${state.activeSecIdx}, ${itemIdx}, 'narrative', this.value); this.style.height='auto'; this.style.height=Math.max(76, this.scrollHeight+4)+'px';" placeholder="Final 3-sentence narrative (edit freely or click Rewrite with AI / Library)..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-xs leading-relaxed resize-y">${esc(it.narrative || '')}</textarea>
+                <textarea id="dhiNarrativeTa-${state.activeSecIdx}-${itemIdx}" data-ai-narrative-item="${esc(it.id)}" data-pair-ta="item-${state.activeSecIdx}-${itemIdx}" data-auto-resize="1" rows="3" oninput="setItemField(${state.activeSecIdx}, ${itemIdx}, 'narrative', this.value); dhiGrowSingleTextarea(this);" placeholder="Final 3-sentence narrative (edit freely or click Rewrite with AI / Library)..." class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50/50 text-xs leading-relaxed resize-y">${esc(it.narrative || '')}</textarea>
               </div>
             </div>`}
           </div>
@@ -7939,29 +8106,36 @@ For every item:
       `;
       const _nextTrayScrollEl = document.getElementById('dhiPhotoTrayScroll');
       if (_nextTrayScrollEl && _savedTrayScrollTop > 0) _nextTrayScrollEl.scrollTop = _savedTrayScrollTop;
-      bindPairedTextareaResize();
       dhiAutoResizeTextareas();
     }
 
 
     let dhiTaResizeObserver = null;
     function bindPairedTextareaResize() {
-      if (typeof ResizeObserver === 'undefined') return;
-      if (dhiTaResizeObserver) dhiTaResizeObserver.disconnect();
+      if (dhiTaResizeObserver) {
+        dhiTaResizeObserver.disconnect();
+        dhiTaResizeObserver = null;
+      }
+      if (typeof ResizeObserver === 'undefined' || window.innerWidth < 768) return;
+      const lastHeights = new WeakMap();
       let syncing = false;
       dhiTaResizeObserver = new ResizeObserver((entries) => {
-        if (syncing) return;
+        if (syncing || window.innerWidth < 768) return;
         syncing = true;
         try {
           for (const entry of entries) {
             const el = entry.target;
-            const key = el.getAttribute('data-pair-ta');
-            if (!key) continue;
             const h = el.offsetHeight;
             if (!h) continue;
+            const prev = lastHeights.get(el);
+            lastHeights.set(el, h);
+            if (prev === undefined || Math.abs(prev - h) <= 2) continue;
+            const key = el.getAttribute('data-pair-ta');
+            if (!key) continue;
             document.querySelectorAll(`textarea[data-pair-ta="${key}"]`).forEach(peer => {
               if (peer !== el && Math.abs(peer.offsetHeight - h) > 2) {
                 peer.style.height = h + 'px';
+                lastHeights.set(peer, h);
               }
             });
           }
@@ -7969,22 +8143,10 @@ For every item:
           requestAnimationFrame(() => { syncing = false; });
         }
       });
-      if (window.innerWidth >= 768 && state.aiExpandedItems) {
-        document.querySelectorAll('textarea[data-ai-narrative-item]').forEach(narTa => {
-          const itemId = narTa.getAttribute('data-ai-narrative-item');
-          if (!itemId || !state.aiExpandedItems[itemId]) return;
-          narTa.style.height = 'auto';
-          const h = Math.max(narTa.scrollHeight + 8, 96);
-          narTa.style.height = h + 'px';
-          const pairKey = narTa.getAttribute('data-pair-ta');
-          if (pairKey) {
-            document.querySelectorAll(`textarea[data-pair-ta="${pairKey}"]`).forEach(peer => {
-              if (peer !== narTa) peer.style.height = h + 'px';
-            });
-          }
-        });
-      }
-      document.querySelectorAll('textarea[data-pair-ta]').forEach(ta => dhiTaResizeObserver.observe(ta));
+      document.querySelectorAll('textarea[data-pair-ta]').forEach(ta => {
+        lastHeights.set(ta, ta.offsetHeight);
+        dhiTaResizeObserver.observe(ta);
+      });
     }
 
     function applyFieldDesktopTheme(theme) {
@@ -8256,7 +8418,8 @@ For every item:
           if (ans) parts.push(q + ' ' + ans);
         });
         if (parts.length) {
-          it.roughNotes = parts.join('\n');
+          const existingNotes = String(it.roughNotes || '').trim();
+          it.roughNotes = existingNotes ? (existingNotes + '\n' + parts.join('\n')) : parts.join('\n');
           saveDraftLocally(true);
         }
       }
