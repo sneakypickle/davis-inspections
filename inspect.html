@@ -121,7 +121,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.86-ai',
+          release: 'dhi-field@v2.0.87-ai',
           environment: 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -1497,6 +1497,7 @@ For every item:
       const parsedAddr = isScratchInsp ? { street: '', city: '', state: 'CO', zip: '' } : parseAddressString(insp.address || '');
       const basePInfo = (insp.property_info && Object.keys(insp.property_info).length) ? insp.property_info : {};
       const pInfo = {
+        ...basePInfo,
         street: basePInfo.street || parsedAddr.street,
         city: basePInfo.city || parsedAddr.city,
         state: basePInfo.state || parsedAddr.state || 'CO',
@@ -2291,6 +2292,13 @@ For every item:
         const photoItems = allItems.filter(it => {
           const mf = it && it.mediaFile;
           return mf && mf.baseUrl && (it.type === 'PHOTO' || String(mf.mimeType || '').startsWith('image/'));
+        }).sort((a, b) => {
+          const ta = Date.parse(a.createTime || (a.mediaFile && a.mediaFile.mediaFileMetadata && a.mediaFile.mediaFileMetadata.creationTime) || '');
+          const tb = Date.parse(b.createTime || (b.mediaFile && b.mediaFile.mediaFileMetadata && b.mediaFile.mediaFileMetadata.creationTime) || '');
+          if (!isNaN(ta) && !isNaN(tb) && ta !== tb) return ta - tb;
+          const na = String((a.mediaFile && a.mediaFile.filename) || a.id || '');
+          const nb = String((b.mediaFile && b.mediaFile.filename) || b.id || '');
+          return na.localeCompare(nb, undefined, { numeric: true, sensitivity: 'base' });
         });
         if (!photoItems.length) {
           closeGooglePhotosModal();
@@ -2357,6 +2365,10 @@ For every item:
       if (!trayId) return;
       const trayItem = (state.photoTray || []).find(x => x.id === trayId);
       if (!trayItem) return;
+      const cardId = 'dhiItemCard-' + secIdx + '-' + itemIdx;
+      const prevCardEl = document.getElementById(cardId) || e.currentTarget;
+      const prevTop = prevCardEl ? prevCardEl.getBoundingClientRect().top : null;
+      const savedWinY = window.scrollY || window.pageYOffset || 0;
       const it = state.draft.sections[secIdx].items[itemIdx];
       it.photos.push({
         id: 'ph-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -2368,6 +2380,17 @@ For every item:
       state.dragPhotoTrayId = null;
       await saveDraftLocally(true);
       render();
+      const restoreDropPosition = () => {
+        const nextCardEl = document.getElementById(cardId);
+        if (nextCardEl && prevTop !== null) {
+          const delta = nextCardEl.getBoundingClientRect().top - prevTop;
+          if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+        } else if (Math.abs((window.scrollY || 0) - savedWinY) > 1) {
+          window.scrollTo(0, savedWinY);
+        }
+      };
+      restoreDropPosition();
+      requestAnimationFrame(restoreDropPosition);
       // Open the photo editor immediately for the dropped image
       openPhotoEditor(secIdx, itemIdx, it.photos.length - 1);
     }
@@ -6638,31 +6661,54 @@ For every item:
           stylesMaterials: (sec.stylesMaterials || []).filter(sm => sm.value && sm.value.trim()).map(sm => ({ label: sm.label, value: sm.value.trim() }))
         }));
 
-        const cleanPropInfo = { ...(state.draft.propertyInfo || {}) };
+        // Fetch latest server row first so signatures, co-buyers/agents, booking tokens, Helcim receipts, and Admin edits are never overwritten
+        let serverRow = null;
+        try {
+          const { data: freshSrv } = await sb
+            .from('inspections')
+            .select('property_info, client_first_name, client_last_name, client_name, client_email, agent_first_name, agent_last_name, agent_name, agent_email')
+            .eq('id', inspId)
+            .maybeSingle();
+          if (freshSrv) serverRow = freshSrv;
+        } catch (_srvErr) {}
+        const serverPropInfo = (serverRow && serverRow.property_info && typeof serverRow.property_info === 'object') ? serverRow.property_info : {};
+
+        const cleanPropInfo = { ...serverPropInfo, ...(state.draft.propertyInfo || {}) };
+        // Always keep authoritative server-managed keys intact if present on server
+        ['buyerSigDataUrl', 'customers', 'agents', 'forAgentOnly', 'agreementReminderSentAt',
+         'bookingToken', 'bookingOffer', 'bookingConfirmedAt', 'bookingSelectedAddons',
+         'addressConfirmed', 'addressConfirmedAt', 'customerViewedReportAt', 'followup',
+         'helcimTransactionId', 'helcimApprovalCode', 'helcimCardType', 'helcimCardLast4',
+         'helcimInvoiceNumber', 'pendingHelcimCheckoutToken', 'pendingHelcimSecretToken',
+         'manualPaymentMethod', 'manualPaymentRef', 'migratedFromHomeGauge'].forEach(k => {
+          if (serverPropInfo[k] !== undefined) cleanPropInfo[k] = serverPropInfo[k];
+        });
         delete cleanPropInfo.coverPhoto;
         delete cleanPropInfo.coverPhotoSignedUrl;
         const cInfo = state.draft.contacts || {};
-        cleanPropInfo.clientPhone = cInfo.clientPhone || '';
-        cleanPropInfo.agentBrokerage = cInfo.agentBrokerage || '';
+        cleanPropInfo.clientPhone = cInfo.clientPhone || serverPropInfo.clientPhone || '';
+        cleanPropInfo.agentBrokerage = cInfo.agentBrokerage || serverPropInfo.agentBrokerage || '';
         const fullAddr = formatFullAddress(cleanPropInfo) || state.draft.address;
         const clientFull = ((cInfo.clientFirstName || '') + ' ' + (cInfo.clientLastName || '')).trim();
         const agentFull = ((cInfo.agentFirstName || '') + ' ' + (cInfo.agentLastName || '')).trim();
 
         const updPayload = {
           address: fullAddr,
-          client_first_name: cInfo.clientFirstName || '',
-          client_last_name: cInfo.clientLastName || '',
-          client_name: clientFull || undefined,
-          client_email: cInfo.clientEmail ? cInfo.clientEmail.trim().toLowerCase() : undefined,
-          agent_first_name: cInfo.agentFirstName || '',
-          agent_last_name: cInfo.agentLastName || '',
-          agent_name: agentFull,
-          agent_email: cInfo.agentEmail ? cInfo.agentEmail.trim().toLowerCase() : null,
           property_info: { ...cleanPropInfo, reportType: state.draft.templateMode === 'prelisting' ? 'prelisting' : 'residential' },
           draft_data: cloudDraft
         };
-        if (!updPayload.client_name) delete updPayload.client_name;
-        if (!updPayload.client_email) delete updPayload.client_email;
+        if (cInfo.clientFirstName || !(serverRow && serverRow.client_first_name)) updPayload.client_first_name = cInfo.clientFirstName || '';
+        if (cInfo.clientLastName || !(serverRow && serverRow.client_last_name)) updPayload.client_last_name = cInfo.clientLastName || '';
+        if (clientFull) updPayload.client_name = clientFull;
+        if (cInfo.clientEmail && cInfo.clientEmail.trim()) updPayload.client_email = cInfo.clientEmail.trim().toLowerCase();
+        if (cInfo.agentFirstName || !(serverRow && serverRow.agent_first_name)) updPayload.agent_first_name = cInfo.agentFirstName || '';
+        if (cInfo.agentLastName || !(serverRow && serverRow.agent_last_name)) updPayload.agent_last_name = cInfo.agentLastName || '';
+        if (agentFull || !(serverRow && serverRow.agent_name)) updPayload.agent_name = agentFull;
+        if (cInfo.agentEmail && cInfo.agentEmail.trim()) {
+          updPayload.agent_email = cInfo.agentEmail.trim().toLowerCase();
+        } else if (!(serverRow && serverRow.agent_email)) {
+          updPayload.agent_email = null;
+        }
         if (publishToPortal) updPayload.report_sections = reportSections;
 
         const { error: updErr } = await sb.from('inspections').update(updPayload).eq('id', inspId);
@@ -6987,10 +7033,10 @@ For every item:
           </div>
           <div id="dhiPhotoTrayScroll" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(${szCfg.min}px, 1fr)); gap: 0.625rem;" class="max-h-[78vh] overflow-y-auto pr-1">
             ${state.photoTray.map(p => `
-              <div draggable="true" ondragstart="handleTrayDragStart(event, '${p.id}')" ondragend="handleTrayDragEnd()" class="relative cursor-grab active:cursor-grabbing rounded-xl overflow-hidden border ${p.used ? 'border-emerald-400 opacity-75' : 'border-slate-300 hover:border-davis-navy'} bg-slate-100 shadow-sm">
+              <div draggable="true" ondragstart="handleTrayDragStart(event, '${p.id}')" ondragend="handleTrayDragEnd()" class="relative cursor-grab active:cursor-grabbing rounded-xl overflow-hidden ${p.used ? 'border-4 border-emerald-500 opacity-85' : 'border border-slate-300 hover:border-davis-navy'} bg-slate-100 shadow-sm">
                 <img src="${p.dataUrl}" class="w-full ${szCfg.h} object-cover pointer-events-none" />
                 
-                ${p.used ? '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold shadow">Used</span>' : ''}
+                ${p.used ? '<span class="absolute top-1.5 right-1.5 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-extrabold shadow-md tracking-wide">Used</span>' : ''}
               </div>
             `).join('') || '<div style="grid-column:1/-1" class="text-xs text-slate-400 text-center py-10 border border-dashed border-slate-200 rounded-xl">Click <strong>Load folder</strong> or drag a photo folder here.</div>'}
           </div>
@@ -7412,6 +7458,7 @@ For every item:
     function render() {
       const _prevTrayScrollEl = document.getElementById('dhiPhotoTrayScroll');
       const _savedTrayScrollTop = _prevTrayScrollEl ? _prevTrayScrollEl.scrollTop : 0;
+      const _savedWinScrollY = window.scrollY || window.pageYOffset || 0;
       const root = document.getElementById('appRoot');
       const authedTools = document.getElementById('hdrAuthedTools');
       if (authedTools) authedTools.classList.toggle('hidden', !state.user);
@@ -8092,10 +8139,10 @@ For every item:
                 </div>
                 <div id="dhiPhotoTrayScroll" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(${szCfg.min}px, 1fr)); gap: 0.625rem;" class="max-h-[78vh] overflow-y-auto pr-1">
                   ${state.photoTray.map(p => `
-                    <div draggable="true" ondragstart="handleTrayDragStart(event, '${p.id}')" ondragend="handleTrayDragEnd()" class="relative cursor-grab active:cursor-grabbing rounded-xl overflow-hidden border ${p.used ? 'border-emerald-400 opacity-75' : 'border-slate-300 hover:border-davis-navy'} bg-slate-100 shadow-sm">
+                    <div draggable="true" ondragstart="handleTrayDragStart(event, '${p.id}')" ondragend="handleTrayDragEnd()" class="relative cursor-grab active:cursor-grabbing rounded-xl overflow-hidden ${p.used ? 'border-4 border-emerald-500 opacity-85' : 'border border-slate-300 hover:border-davis-navy'} bg-slate-100 shadow-sm">
                       <img src="${p.dataUrl}" class="w-full ${szCfg.h} object-cover pointer-events-none" />
                       
-                      ${p.used ? '<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-bold shadow">Used</span>' : ''}
+                      ${p.used ? '<span class="absolute top-1.5 right-1.5 px-2.5 py-1 rounded-md bg-emerald-600 text-white text-xs font-extrabold shadow-md tracking-wide">Used</span>' : ''}
                     </div>
                   `).join('') || '<div style="grid-column:1/-1" class="text-xs text-slate-400 text-center py-10 border border-dashed border-slate-200 rounded-xl">Click <strong>Load folder</strong> or drag a photo folder here.</div>'}
                 </div>
@@ -8107,6 +8154,9 @@ For every item:
       const _nextTrayScrollEl = document.getElementById('dhiPhotoTrayScroll');
       if (_nextTrayScrollEl && _savedTrayScrollTop > 0) _nextTrayScrollEl.scrollTop = _savedTrayScrollTop;
       dhiAutoResizeTextareas();
+      if (_savedWinScrollY > 0 && Math.abs((window.scrollY || window.pageYOffset || 0) - _savedWinScrollY) > 2) {
+        window.scrollTo(0, _savedWinScrollY);
+      }
     }
 
 

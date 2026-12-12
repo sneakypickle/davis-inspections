@@ -18,7 +18,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.86-ai',
+          release: 'dhi-portal@v2.0.87-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -4312,7 +4312,10 @@
         list.push({ name: rawName || primaryEmail, email: primaryEmail || exactDirEmail });
         extraEmails.forEach(em => {
           const ce = String(em || '').trim().toLowerCase();
-          if (ce && !list.some(x => (x.email || '').toLowerCase() === ce)) list.push({ name: ce, email: ce });
+          if (ce && !list.some(x => (x.email || '').toLowerCase() === ce)) {
+            const dirName = (typeof dhiLookupDirectoryNameByEmail === 'function') ? dhiLookupDirectoryNameByEmail(ce, 'customer') : '';
+            list.push({ name: dirName || ce, email: ce });
+          }
         });
       }
       return list;
@@ -4339,7 +4342,10 @@
         list.push({ name: rawName || primaryEmail, email: primaryEmail });
         extraEmails.forEach(em => {
           const ce = String(em || '').trim().toLowerCase();
-          if (ce && !list.some(x => (x.email || '').toLowerCase() === ce)) list.push({ name: ce, email: ce });
+          if (ce && !list.some(x => (x.email || '').toLowerCase() === ce)) {
+            const dirName = (typeof dhiLookupDirectoryNameByEmail === 'function') ? dhiLookupDirectoryNameByEmail(ce, 'agent') : '';
+            list.push({ name: dirName || ce, email: ce });
+          }
         });
       }
       return list;
@@ -5819,7 +5825,9 @@
       renderProtoPortal();
       if (dhiIsLiveSession() && inspId !== 'insp-demo') {
         try {
-          const { error } = await dhiSupabase.from('inspections').update({ property_info: insp.propertyInfo }).eq('id', inspId);
+          const mergedPermitProp = await dhiMergeLatestPropInfo(inspId, insp.propertyInfo, { permitShare: insp.propertyInfo.permitShare });
+          insp.propertyInfo = mergedPermitProp;
+          const { error } = await dhiSupabase.from('inspections').update({ property_info: mergedPermitProp }).eq('id', inspId);
           if (error) protoToastMsg('Could not save permit visibility: ' + error.message);
           else protoToastMsg('Updated permit link visibility.');
         } catch (e) {
@@ -5998,10 +6006,12 @@
       const btn = document.getElementById('dhiMarkPaidConfirmBtn');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       try {
+        let finalPaidProp = nextPropInfo;
         if (dhiIsLiveSession() && inspId !== 'insp-demo') {
+          finalPaidProp = await dhiMergeLatestPropInfo(inspId, insp.propertyInfo, { manualPaymentMethod: cleanMethod, manualPaymentRef: refVal });
           const { error } = await dhiSupabase
             .from('inspections')
-            .update({ paid: true, paid_at: paidAt, property_info: nextPropInfo })
+            .update({ paid: true, paid_at: paidAt, property_info: finalPaidProp })
             .eq('id', inspId);
           if (error) { protoToastMsg('Could not mark paid: ' + error.message); return; }
           const refNote = refVal ? (' [' + refVal + ']') : '';
@@ -6009,7 +6019,7 @@
         }
         insp.paid = true;
         insp.paidAt = paidAt;
-        insp.propertyInfo = nextPropInfo;
+        insp.propertyInfo = finalPaidProp;
         dhiCloseMarkPaidModal();
         renderProtoPortal();
         protoToastMsg('Marked as Paid (' + cleanMethod + '). Report is now unlocked.');
@@ -6452,6 +6462,8 @@ async function dhiSaveEditInspModal() {
       const aSplit = dhiSplitFullName(agentName);
 
       if (dhiIsLiveSession() && insp.id !== 'insp-demo') {
+        const latestEditProp = await dhiMergeLatestPropInfo(insp.id, {}, mergedPropInfo);
+        Object.assign(mergedPropInfo, latestEditProp);
         const editPayload = {
           address: fullAddr,
           inspection_date: dateStr,
@@ -8177,7 +8189,8 @@ async function dhiSaveEditInspModal() {
                   </label>
                 </div>
                 ${protoState.convertingRequestId ? `<button type="button" onclick="dhiSaveChangesToRequest()" class="px-4 py-2.5 rounded-xl border border-davis-navy bg-white hover:bg-davis-light text-davis-navy text-xs font-bold transition">Save Changes to Request</button>` : ''}
-                <button type="button" id="dhiNewCreateInspBtn" onclick="protoCreateInspection()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Create Inspection</button>
+                <button type="button" id="dhiNewCreateSilentBtn" onclick="protoCreateInspection({ skipEmail: true })" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">Create Inspection</button>
+                <button type="button" id="dhiNewCreateInspBtn" onclick="protoCreateInspection()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Create &amp; Send Notification</button>
                 <span class="hidden sm:inline-block w-px h-6 bg-slate-300" aria-hidden="true"></span>
                 <button type="button" id="dhiNewCreateBookingLinkBtn" onclick="protoCreateInspection({ openBookingLink: true })" class="px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Create &amp; Send Booking Link</button>
               </div>
@@ -8667,6 +8680,7 @@ async function dhiSaveEditInspModal() {
 
     async function _protoCreateInspectionInner(opts) {
       const openBookingLink = !!(opts && opts.openBookingLink);
+      const skipEmail = !!(opts && opts.skipEmail);
       const street = (document.getElementById('protoNewStreet')?.value || '').trim();
       const city = (document.getElementById('protoNewCity')?.value || '').trim();
       const stateVal = (document.getElementById('protoNewState')?.value || 'CO').trim().toUpperCase();
@@ -8887,6 +8901,11 @@ async function dhiSaveEditInspModal() {
         if (typeof dhiOpenBookingLinkModal === 'function') {
           dhiOpenBookingLinkModal(newId);
         }
+        return;
+      }
+
+      if (skipEmail) {
+        protoToastMsg('Inspection created (no notification sent) & Google Calendar opened!');
         return;
       }
 
@@ -9852,6 +9871,40 @@ async function dhiSaveEditInspModal() {
         }
       }
       return '';
+    }
+
+    function dhiLookupDirectoryNameByEmail(email, roleType) {
+      const target = String(email || '').trim().toLowerCase();
+      if (!target) return '';
+      const list = roleType === 'agent' ? (protoState.agents || []) : (protoState.customers || []);
+      for (const p of list) {
+        if (String(p.email || '').trim().toLowerCase() === target) {
+          const full = dhiSplitFullName(p.name, p.firstName, p.lastName).name;
+          if (full) return full;
+        }
+      }
+      return '';
+    }
+
+    async function dhiMergeLatestPropInfo(inspId, localPropInfo, patchFields) {
+      let serverProp = {};
+      if (dhiIsLiveSession() && dhiSupabase && inspId && inspId !== 'insp-demo') {
+        try {
+          const { data } = await dhiSupabase
+            .from('inspections')
+            .select('property_info')
+            .eq('id', inspId)
+            .maybeSingle();
+          if (data && data.property_info && typeof data.property_info === 'object') {
+            serverProp = data.property_info;
+          }
+        } catch (_e) {}
+      }
+      return {
+        ...serverProp,
+        ...((localPropInfo && typeof localPropInfo === 'object') ? localPropInfo : {}),
+        ...((patchFields && typeof patchFields === 'object') ? patchFields : {})
+      };
     }
 
     function dhiExtractHomeGaugeCoverMeta(htmlText, folderName, fileLastModified) {
@@ -11234,10 +11287,11 @@ async function dhiSaveEditInspModal() {
       const hash = await dhiHashAgreement(rawText);
       const signedName = protoState.buyerSigText.trim();
       if (dhiIsLiveSession() && insp.id && insp.id !== 'insp-demo') {
-        const nextPropInfo = { ...(insp.propertyInfo || {}) };
+        const sigPatch = {};
         if (protoState.buyerSigDataUrl && protoState.buyerSigDataUrl.startsWith('data:image/png;base64,')) {
-          nextPropInfo.buyerSigDataUrl = protoState.buyerSigDataUrl;
+          sigPatch.buyerSigDataUrl = protoState.buyerSigDataUrl;
         }
+        const nextPropInfo = await dhiMergeLatestPropInfo(insp.id, insp.propertyInfo, sigPatch);
         const { error } = await dhiSupabase.from('inspections').update({
           agreement_signed: true,
           signed_at: signedAt,
@@ -17843,6 +17897,8 @@ async function protoSavePersonEdit() {
       const fu = dhiBuildAutoFollowupOnRelease(insp);
       const id = targetId || (insp && insp.id);
       if (!dhiSupabase || !id) return { error: null };
+      fu.property_info = await dhiMergeLatestPropInfo(id, {}, fu.property_info);
+      if (insp) insp.propertyInfo = fu.property_info;
       const res = await dhiSupabase
         .from('inspections')
         .update({
@@ -18560,8 +18616,10 @@ async function protoSavePersonEdit() {
       insp.propertyInfo.bookingOffer = offer;
 
       if (dhiIsLiveSession() && dhiSupabase && insp.id && insp.id !== 'insp-demo') {
+        const mergedBkProp = await dhiMergeLatestPropInfo(insp.id, insp.propertyInfo, { bookingToken: token, bookingOffer: offer });
+        insp.propertyInfo = mergedBkProp;
         const { error } = await dhiSupabase.from('inspections').update({
-          property_info: insp.propertyInfo
+          property_info: mergedBkProp
         }).eq('id', insp.id);
         if (error) throw new Error('Could not save booking link settings: ' + error.message);
       }
