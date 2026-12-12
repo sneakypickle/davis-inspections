@@ -18,7 +18,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.87-ai',
+          release: 'dhi-portal@v2.0.89-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -8174,25 +8174,8 @@ async function dhiSaveEditInspModal() {
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
               <div class="text-base font-extrabold text-slate-900">Invoice Total: <span id="protoNewTotalDisplay" class="text-davis-navy">${calcTotal < 0 ? '-$' + Math.abs(calcTotal).toFixed(2) : '$' + calcTotal.toFixed(2)}</span></div>
               <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
-                <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
-                  <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-                    <input id="protoCalTagRadon" type="checkbox" ${pre.calTagRadon ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs();" class="rounded border-slate-300 text-davis-navy" />
-                    <span>Radon</span>
-                  </label>
-                  <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-                    <input id="protoCalTagScope" type="checkbox" ${pre.calTagScope ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs();" class="rounded border-slate-300 text-davis-navy" />
-                    <span>Scope</span>
-                  </label>
-                  <label class="inline-flex items-center gap-1 cursor-pointer select-none">
-                    <input id="protoCalTagTermite" type="checkbox" ${pre.calTagTermite ? 'checked' : ''} onchange="protoSaveNewInspDraftInputs();" class="rounded border-slate-300 text-davis-navy" />
-                    <span>Termite</span>
-                  </label>
-                </div>
-                ${protoState.convertingRequestId ? `<button type="button" onclick="dhiSaveChangesToRequest()" class="px-4 py-2.5 rounded-xl border border-davis-navy bg-white hover:bg-davis-light text-davis-navy text-xs font-bold transition">Save Changes to Request</button>` : ''}
-                <button type="button" id="dhiNewCreateSilentBtn" onclick="protoCreateInspection({ skipEmail: true })" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">Create Inspection</button>
-                <button type="button" id="dhiNewCreateInspBtn" onclick="protoCreateInspection()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Create &amp; Send Notification</button>
-                <span class="hidden sm:inline-block w-px h-6 bg-slate-300" aria-hidden="true"></span>
-                <button type="button" id="dhiNewCreateBookingLinkBtn" onclick="protoCreateInspection({ openBookingLink: true })" class="px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 hover:bg-sky-100 text-davis-navy text-xs font-bold transition">Create &amp; Send Booking Link</button>
+                ${protoState.convertingRequestId ? `<button type="button" onclick="dhiSaveChangesToRequest()" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Save Changes to Request</button>` : ''}
+                <button type="button" id="dhiNewCreateInspBtn" onclick="dhiOpenCreateConfirmModal()" class="px-5 py-2.5 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold shadow-sm transition">Create Inspection</button>
               </div>
             </div>
           </div>
@@ -8394,9 +8377,9 @@ async function dhiSaveEditInspModal() {
         quoteSubject: document.getElementById('dhiQuoteSubject')?.value || prev.quoteSubject || '',
         quoteMessage: document.getElementById('dhiQuoteMessage')?.value || prev.quoteMessage || '',
         quoteRecipient: document.getElementById('dhiQuoteRecipient')?.value || prev.quoteRecipient || 'customer',
-        calTagRadon: !!document.getElementById('protoCalTagRadon')?.checked,
-        calTagScope: !!document.getElementById('protoCalTagScope')?.checked,
-        calTagTermite: !!document.getElementById('protoCalTagTermite')?.checked,
+        calTagRadon: document.getElementById('protoCalTagRadon') ? !!document.getElementById('protoCalTagRadon').checked : !!prev.calTagRadon,
+        calTagScope: document.getElementById('protoCalTagScope') ? !!document.getElementById('protoCalTagScope').checked : !!prev.calTagScope,
+        calTagTermite: document.getElementById('protoCalTagTermite') ? !!document.getElementById('protoCalTagTermite').checked : !!prev.calTagTermite,
         additionalCustomers: dhiReadNewInspExtraContacts('customer'),
         additionalAgents: dhiReadNewInspExtraContacts('agent')
       };
@@ -8664,11 +8647,178 @@ async function dhiSaveEditInspModal() {
       renderProtoPortal();
     }
 
+    function dhiCloseCreateConfirmModal() {
+      const m = document.getElementById('dhiCreateConfirmModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    function dhiSyncCreateModalStyles() {
+      const mode = document.querySelector('input[name="dhiCreateNotifyMode"]:checked')?.value || 'silent';
+      ['silent', 'notify', 'booking'].forEach(k => {
+        const card = document.getElementById('dhiCreateOpt_' + k);
+        if (!card) return;
+        const active = (k === mode);
+        card.classList.toggle('border-sky-300', active);
+        card.classList.toggle('bg-sky-50', active);
+        card.classList.toggle('border-slate-200', !active);
+        card.classList.toggle('bg-white', !active);
+      });
+      const openCal = !!document.getElementById('dhiCreateOpenCal')?.checked;
+      const tagsWrap = document.getElementById('dhiCreateCalTagsWrap');
+      if (tagsWrap) {
+        tagsWrap.classList.toggle('opacity-50', !openCal);
+        tagsWrap.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.disabled = !openCal; });
+      }
+    }
+
+    function dhiOpenCreateConfirmModal() {
+      const street = (document.getElementById('protoNewStreet')?.value || '').trim();
+      const city = (document.getElementById('protoNewCity')?.value || '').trim();
+      const stateVal = (document.getElementById('protoNewState')?.value || 'CO').trim().toUpperCase();
+      const zip = (document.getElementById('protoNewZip')?.value || '').trim();
+      const addr = protoComposeAdminAddress(street, city, stateVal, zip);
+      const dateOnly = (document.getElementById('protoNewDateOnly')?.value || '').trim();
+      const timeOnly = (document.getElementById('protoNewTimeOnly')?.value || '').trim();
+      const dateStr = protoFormatDisplayDateTime(dateOnly, timeOnly);
+      const clientFirst = (document.getElementById('protoNewClientFirst')?.value || '').trim();
+      const clientLast = (document.getElementById('protoNewClientLast')?.value || '').trim();
+      const client = dhiSplitFullName('', clientFirst, clientLast).name;
+      const email = (document.getElementById('protoNewClientEmail')?.value || '').trim();
+      const agentEmail = (document.getElementById('protoNewAgentEmail')?.value || '').trim();
+      const forAgentOnly = !!document.getElementById('protoNewForAgentOnly')?.checked;
+      if (forAgentOnly) {
+        if (!addr || !agentEmail) {
+          protoToastMsg('Please enter at least the Property Address and Agent Email.');
+          return;
+        }
+      } else if (!addr || !client || !email) {
+        protoToastMsg('Please enter at least the Property Address, Customer Name, and Customer Email.');
+        return;
+      }
+      if (document.getElementById('protoNewScheduleWithAgent')?.checked) {
+        protoToastMsg('Uncheck "Schedule with Agent" and enter the finalized Date & Time before creating the inspection.');
+        return;
+      }
+      if (!dateOnly || !timeOnly) {
+        protoToastMsg('Please select both an Inspection Date and Time.');
+        const missingEl = document.getElementById(!dateOnly ? 'protoNewDateOnly' : 'protoNewTimeOnly');
+        if (missingEl) missingEl.focus();
+        return;
+      }
+      const rawItems = (protoState.draftLineItems || []).filter(li => (li.name || '').trim());
+      if (!rawItems.length) {
+        protoToastMsg('Please add at least one service line item to the invoice.');
+        return;
+      }
+
+      const svcText = rawItems.map(li => String(li.name || '').toLowerCase()).join(' ');
+      const prevDraft = protoState.newInspDraft || {};
+      const autoRadon = prevDraft.calTagRadon || svcText.includes('radon');
+      const autoScope = prevDraft.calTagScope || svcText.includes('sewer') || svcText.includes('scope');
+      const autoTermite = prevDraft.calTagTermite || svcText.includes('termite') || svcText.includes('wdi') || svcText.includes('npma');
+      const calcTotal = rawItems.reduce((sum, li) => sum + ((Number(li.qty) || 1) * (Number(li.unitPrice) || 0)), 0);
+      const totalDisp = calcTotal < 0 ? ('-$' + Math.abs(calcTotal).toFixed(2)) : ('$' + calcTotal.toFixed(2));
+      const recipientDesc = forAgentOnly ? ('Agent: ' + agentEmail) : (client + ' (' + email + ')');
+
+      const modal = document.getElementById('dhiCreateConfirmModal');
+      const body = document.getElementById('dhiCreateConfirmModalBody');
+      if (!modal || !body) {
+        protoCreateInspection({ skipEmail: true, openCalendar: true });
+        return;
+      }
+
+      body.innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 space-y-1">
+          <div class="text-xs font-extrabold text-slate-900">${escapeHtml(addr)}</div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
+            <span>${escapeHtml(dateStr)}</span>
+            <span>&bull;</span>
+            <span>${escapeHtml(recipientDesc)}</span>
+            <span>&bull;</span>
+            <span class="font-extrabold text-davis-navy">${escapeHtml(totalDisp)}</span>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">1. Customer Notification</div>
+          <label id="dhiCreateOpt_silent" class="flex items-start gap-2.5 p-3 rounded-xl border border-sky-300 bg-sky-50 cursor-pointer transition">
+            <input type="radio" name="dhiCreateNotifyMode" value="silent" checked onchange="dhiSyncCreateModalStyles()" class="mt-0.5 text-davis-navy focus:ring-davis-navy" />
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900">Create only (do not send any email)</div>
+              <div class="text-[11px] text-slate-600 leading-snug mt-0.5">Saves the inspection in Admin without emailing anyone. You can email the customer later from the inspection card.</div>
+            </div>
+          </label>
+          <label id="dhiCreateOpt_notify" class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white cursor-pointer transition">
+            <input type="radio" name="dhiCreateNotifyMode" value="notify" onchange="dhiSyncCreateModalStyles()" class="mt-0.5 text-davis-navy focus:ring-davis-navy" />
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900">Send Confirmation &amp; Agreement Email</div>
+              <div class="text-[11px] text-slate-600 leading-snug mt-0.5">Immediately emails the customer(s) their appointment confirmation and dashboard link to sign the inspection agreement.</div>
+            </div>
+          </label>
+          <label id="dhiCreateOpt_booking" class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-white cursor-pointer transition">
+            <input type="radio" name="dhiCreateNotifyMode" value="booking" onchange="dhiSyncCreateModalStyles()" class="mt-0.5 text-davis-navy focus:ring-davis-navy" />
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900">Open Booking Link Setup</div>
+              <div class="text-[11px] text-slate-600 leading-snug mt-0.5">Saves the inspection and opens the Booking Link modal so you can pick optional add-ons and copy or email the link.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-slate-200">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">2. Google Calendar</div>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input id="dhiCreateOpenCal" type="checkbox" checked onchange="dhiSyncCreateModalStyles()" class="rounded border-slate-300 text-davis-navy focus:ring-davis-navy" />
+            <span class="text-xs font-bold text-slate-800">Open Google Calendar event after creating</span>
+          </label>
+          <div id="dhiCreateCalTagsWrap" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 space-y-1.5 transition">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-bold text-slate-800">
+              <span class="text-[11px] font-extrabold text-slate-600">Calendar title tags:</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="protoCalTagRadon" type="checkbox" ${autoRadon ? 'checked' : ''} class="rounded border-slate-300 text-davis-navy" />
+                <span>Radon</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="protoCalTagScope" type="checkbox" ${autoScope ? 'checked' : ''} class="rounded border-slate-300 text-davis-navy" />
+                <span>Scope</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="protoCalTagTermite" type="checkbox" ${autoTermite ? 'checked' : ''} class="rounded border-slate-300 text-davis-navy" />
+                <span>Termite</span>
+              </label>
+            </div>
+            <div class="text-[11px] text-slate-500">Adds these tags to the Google Calendar event title only. Does not change invoice services or pricing.</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="dhiCloseCreateConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Cancel</button>
+          <button type="button" id="dhiConfirmCreateInspBtn" onclick="dhiSubmitCreateConfirmModal()" class="px-5 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold shadow-sm transition">Confirm &amp; Create Inspection</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+      dhiSyncCreateModalStyles();
+    }
+
+    async function dhiSubmitCreateConfirmModal() {
+      const mode = document.querySelector('input[name="dhiCreateNotifyMode"]:checked')?.value || 'silent';
+      const openCalendar = !!document.getElementById('dhiCreateOpenCal')?.checked;
+      protoState.newInspDraft = protoState.newInspDraft || {};
+      protoState.newInspDraft.calTagRadon = !!document.getElementById('protoCalTagRadon')?.checked;
+      protoState.newInspDraft.calTagScope = !!document.getElementById('protoCalTagScope')?.checked;
+      protoState.newInspDraft.calTagTermite = !!document.getElementById('protoCalTagTermite')?.checked;
+      dhiCloseCreateConfirmModal();
+      await protoCreateInspection({
+        skipEmail: mode === 'silent',
+        openBookingLink: mode === 'booking',
+        openCalendar
+      });
+    }
+
     let dhiCreatingInspection = false;
     async function protoCreateInspection(opts) {
       if (dhiCreatingInspection) return;
       dhiCreatingInspection = true;
-      const _cBtns = ['dhiNewCreateInspBtn', 'dhiNewCreateBookingLinkBtn'].map(id => document.getElementById(id)).filter(Boolean);
+      const _cBtns = ['dhiNewCreateInspBtn', 'dhiConfirmCreateInspBtn'].map(id => document.getElementById(id)).filter(Boolean);
       _cBtns.forEach(b => { b.disabled = true; b.classList.add('opacity-60'); });
       try {
         return await _protoCreateInspectionInner(opts);
@@ -8681,6 +8831,7 @@ async function dhiSaveEditInspModal() {
     async function _protoCreateInspectionInner(opts) {
       const openBookingLink = !!(opts && opts.openBookingLink);
       const skipEmail = !!(opts && opts.skipEmail);
+      const openCalendar = !(opts && opts.openCalendar === false);
       const street = (document.getElementById('protoNewStreet')?.value || '').trim();
       const city = (document.getElementById('protoNewCity')?.value || '').trim();
       const stateVal = (document.getElementById('protoNewState')?.value || 'CO').trim().toUpperCase();
@@ -8892,7 +9043,7 @@ async function dhiSaveEditInspModal() {
       protoState.adminTab = 'scheduled';
       renderProtoPortal();
 
-      if (gcalUrl) {
+      if (openCalendar && gcalUrl) {
         window.open(gcalUrl, '_blank', 'noopener,noreferrer');
       }
 
@@ -8905,7 +9056,9 @@ async function dhiSaveEditInspModal() {
       }
 
       if (skipEmail) {
-        protoToastMsg('Inspection created (no notification sent) & Google Calendar opened!');
+        protoToastMsg(openCalendar && gcalUrl
+          ? 'Inspection created (no email sent) & Google Calendar opened!'
+          : 'Inspection created (no email sent).');
         return;
       }
 
@@ -17490,6 +17643,20 @@ async function protoSavePersonEdit() {
       <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
         <button type="button" onclick="dhiCloseOutreachInstructionsModal()" class="px-4 py-2 rounded-xl bg-davis-navy hover:bg-davis-dark text-white text-xs font-bold transition">Got It</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin Confirm Create Inspection Options Modal (v2.0.89-ai) -->
+  <div id="dhiCreateConfirmModal" class="hidden fixed inset-0 z-[9993] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) dhiCloseCreateConfirmModal()">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-davis-navy text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-sky-300">Before You Save</div>
+          <h3 class="text-base font-extrabold">Create Inspection Options</h3>
+        </div>
+        <button type="button" onclick="dhiCloseCreateConfirmModal()" class="text-white/80 hover:text-white text-xl font-bold px-2">&times;</button>
+      </div>
+      <div id="dhiCreateConfirmModalBody" class="p-5 space-y-4 overflow-y-auto text-xs sm:text-sm text-slate-700"></div>
     </div>
   </div>
 

@@ -121,7 +121,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.87-ai',
+          release: 'dhi-field@v2.0.89-ai',
           environment: 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -1640,7 +1640,27 @@ For every item:
       }
 
       chosen._openedFromCloud = !!(insp && insp.draft_data);
-      state.smExpandedBySec = {};
+      state.smExpandedBySec = (function() {
+        try {
+          const raw = dhiFieldLsGet('dhi_sm_open_' + inspId);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') return parsed;
+          }
+        } catch (_e) {}
+        return {};
+      })();
+      state.showPropInfo = (function() {
+        try {
+          const raw = dhiFieldLsGet('dhi_prop_info_open_' + inspId);
+          if (raw === '0') return false;
+          if (raw === '1') return true;
+        } catch (_e) {}
+        if (chosen && chosen.propertyInfo && typeof chosen.propertyInfo.propInfoCollapsed === 'boolean') {
+          return !chosen.propertyInfo.propInfoCollapsed;
+        }
+        return true;
+      })();
       state.activeId = inspId;
       state.draft = chosen;
       let nextSec = 0;
@@ -6819,7 +6839,7 @@ For every item:
       return `
           <!-- Property Info Card (Full Address, MLS, Cover Photo, Building Type, In Attendance) -->
           <div class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
-            <button type="button" onclick="state.showPropInfo=!state.showPropInfo; render();" class="w-full px-4 py-3 flex items-center justify-between text-xs font-extrabold text-slate-800 bg-slate-50 border-b border-slate-200">
+            <button type="button" onclick="dhiTogglePropInfo()" class="w-full px-4 py-3 flex items-center justify-between text-xs font-extrabold text-slate-800 bg-slate-50 border-b border-slate-200">
               <span>Property info &amp; cover photo (feeds AI context)</span>
               <span>${state.showPropInfo ? 'Hide' : 'Show'}</span>
             </button>
@@ -7399,6 +7419,30 @@ For every item:
       scrollToFieldStickyTop();
     }
 
+    function dhiTogglePropInfo() {
+      state.showPropInfo = !state.showPropInfo;
+      const id = state.activeId || (state.draft && state.draft.inspectionId);
+      if (id) {
+        try { dhiFieldLsSet('dhi_prop_info_open_' + id, state.showPropInfo ? '1' : '0'); } catch (_e) {}
+      }
+      if (state.draft) {
+        state.draft.propertyInfo = state.draft.propertyInfo || {};
+        state.draft.propertyInfo.propInfoCollapsed = !state.showPropInfo;
+        saveDraftLocally(true);
+      }
+      render();
+    }
+
+    function dhiToggleSMExpanded(secIdx, currentlyOpen) {
+      state.smExpandedBySec = state.smExpandedBySec || {};
+      state.smExpandedBySec[secIdx] = !currentlyOpen;
+      const id = state.activeId || (state.draft && state.draft.inspectionId);
+      if (id) {
+        try { dhiFieldLsSet('dhi_sm_open_' + id, JSON.stringify(state.smExpandedBySec)); } catch (_e) {}
+      }
+      render();
+    }
+
     function dhiIsSMExpanded(secIdx, sec) {
       state.smExpandedBySec = state.smExpandedBySec || {};
       if (typeof state.smExpandedBySec[secIdx] === 'boolean') return state.smExpandedBySec[secIdx];
@@ -7826,12 +7870,12 @@ For every item:
           } shadow-sm p-3 sm:p-4 ${isCollapsed ? '' : 'space-y-2.5 sm:space-y-3'} transition">
             <div class="grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-2 ${isCollapsed ? '' : 'pb-2 border-b border-slate-200'}">
               <div class="min-w-0 flex flex-wrap items-center gap-1.5">
-                <span class="text-[11px] font-mono font-bold text-slate-400">${esc(it.code)}</span>
-                <span class="text-xs sm:text-sm font-extrabold text-slate-900">${esc(it.title)}</span>
+                <span class="text-[13px] md:text-[11px] font-mono font-bold text-slate-400">${esc(it.code)}</span>
+                <span class="text-[15px] md:text-sm leading-snug font-extrabold text-slate-900">${esc(it.title)}</span>
                 ${photoMissingNarr ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">Photo missing narrative</span>' : ((selectedRatings.includes('RR') || !!it.isSummary) && !String(it.narrative || '').trim() ? '<span class="px-1.5 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-extrabold">Missing narrative</span>' : '')}
               </div>
               <div class="justify-self-end md:justify-self-center">
-                <button type="button" onclick="toggleItemCollapse(${state.activeSecIdx}, ${itemIdx})" ${hasBaseRating ? '' : 'disabled title="Choose IN, NI, or NP first to hide this item"'} class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition shrink-0 ${hasBaseRating ? 'border-slate-300 bg-slate-50 hover:border-davis-navy text-slate-700' : 'border-slate-200 bg-slate-50 text-slate-400 opacity-45 cursor-not-allowed'}">${isCollapsed ? 'Show' : 'Hide'}</button>
+                <button type="button" onclick="toggleItemCollapse(${state.activeSecIdx}, ${itemIdx})" ${hasBaseRating ? '' : 'disabled title="Choose IN, NI, or NP first to hide this item"'} class="px-2.5 py-0.5 md:py-1.5 rounded-lg border text-xs font-bold transition shrink-0 ${hasBaseRating ? 'border-slate-300 bg-slate-50 hover:border-davis-navy text-slate-700' : 'border-slate-200 bg-slate-50 text-slate-400 opacity-45 cursor-not-allowed'}">${isCollapsed ? 'Show' : 'Hide'}</button>
               </div>
               <div class="col-span-2 md:col-span-1 flex flex-wrap items-center gap-1.5 md:justify-end">
                 ${ratings}
@@ -8099,7 +8143,7 @@ For every item:
           ${(sec.stylesMaterials && sec.stylesMaterials.length) ? (() => { const smOpen = dhiIsSMExpanded(state.activeSecIdx, sec); return `
             <div class="${state.mobileViewMode === 'styles' ? 'block' : 'hidden md:block'} bg-slate-100/90 rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
               <div class="px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
-                <button type="button" onclick="state.smExpandedBySec=state.smExpandedBySec||{}; state.smExpandedBySec[${state.activeSecIdx}]=!${smOpen}; render();" class="flex-1 text-left flex items-center justify-between text-xs font-extrabold text-slate-800">
+                <button type="button" onclick="dhiToggleSMExpanded(${state.activeSecIdx}, ${smOpen})" class="flex-1 text-left flex items-center justify-between text-xs font-extrabold text-slate-800">
                   <span>${sec.num}. ${esc(sec.name)} - Styles &amp; Materials (${sec.stylesMaterials.length})</span>
                   <span class="text-slate-500 ml-2">${smOpen ? 'Hide' : 'Show'}</span>
                 </button>
