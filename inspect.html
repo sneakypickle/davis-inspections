@@ -121,7 +121,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-field@v2.0.89-ai',
+          release: 'dhi-field@v2.0.90-ai',
           environment: 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -7084,6 +7084,8 @@ For every item:
       state.activeId = scratchId;
       state.activeSecIdx = 0;
       state.aiExpandedItems = {};
+      state.showPropInfo = true;
+      state.smExpandedBySec = {};
       await saveDraftLocally(true);
       try { localStorage.setItem('dhi_field_active_insp_id', scratchId); } catch (_e) {}
       render();

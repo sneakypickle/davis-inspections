@@ -18,7 +18,7 @@
     window.sentryOnLoad = function () {
       if (window.Sentry && typeof window.Sentry.init === 'function') {
         window.Sentry.init({
-          release: 'dhi-portal@v2.0.89-ai',
+          release: 'dhi-portal@v2.0.90-ai',
           environment: (window.location.pathname || '').includes('portal-test') ? 'staging' : 'production',
           sendDefaultPii: false,
           ignoreErrors: [/ResizeObserver loop/i, /Script error\.?/i],
@@ -13243,9 +13243,17 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             </div>
           ` : '';
 
-          const narrativeHTML = f.narrative
+          const rawNarrTrim = String(f.narrative || '').trim();
+          const statusNorm = String(f.status || 'Inspected').trim().toLowerCase();
+          const isRedundantStatusNarr = !rawNarrTrim || rawNarrTrim.toLowerCase() === statusNorm || /^(inspected|not\s+inspected|not\s+present)$/i.test(rawNarrTrim);
+          const hasRealNarrative = !isRedundantStatusNarr;
+          const hasComments = !isCleanGuest && Array.isArray(f.comments) && f.comments.length > 0;
+          const isCleanStatus = /^(inspected|not\s+inspected|not\s+present)$/i.test(statusNorm);
+          const isCompactCleanItem = !hasPhotos && !hasComments && !f.isSummary && isCleanStatus && !hasRealNarrative;
+
+          const narrativeHTML = hasRealNarrative
             ? `<p class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${f.narrative}</p>`
-            : `<p class="text-xs text-slate-500 italic">Status: ${f.status} - no additional comments noted.</p>`;
+            : '';
 
           const printPhotoGridHTML = hasPhotos ? `
             <div class="hidden print:grid print:grid-cols-2 gap-3 pt-1">
@@ -13263,6 +13271,32 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
             </div>
           ` : '';
 
+          if (isCompactCleanItem) {
+            return `
+              <div id="dhiFindingCard-${f.id}" class="dhi-finding-card dhi-finding-card-compact scroll-mt-32 sm:scroll-mt-28 bg-white rounded-xl border border-slate-200 shadow-sm px-3.5 sm:px-4 py-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                  <div class="flex items-baseline gap-2 min-w-0">
+                    <span class="text-[11px] font-mono font-bold text-slate-500 shrink-0">${f.code || f.id}</span>
+                    <h4 class="text-sm font-bold text-slate-900 leading-snug">${f.title}</h4>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    ${tagsHTML}
+                    ${protoState.role !== 'third_party' && !isCleanGuest ? `
+                      <button type="button" onclick="dhiToggleCompactNote('${f.id}')" class="no-print text-[11px] font-semibold text-slate-500 hover:text-davis-navy px-2 py-0.5 rounded-md border border-slate-200 hover:border-slate-300 bg-slate-50 transition">+ Note</button>
+                    ` : ''}
+                  </div>
+                </div>
+                <div id="dhiCommentsList-${f.id}" class="space-y-1.5 no-print empty:hidden mt-2"></div>
+                ${protoState.role !== 'third_party' && !isCleanGuest ? `
+                  <div id="dhiCompactNoteBox-${f.id}" class="hidden flex gap-2 pt-2 mt-2 border-t border-slate-200 no-print">
+                    <input type="text" id="commentInput-${f.id}" placeholder="Add a live note as ${escapeHtml(dhiGetLiveCollabFirstName())}..." onkeydown="if(event.key==='Enter'){event.preventDefault();protoAddComment('${f.id}');}" class="flex-grow px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
+                    <button type="button" onclick="protoAddComment('${f.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold">Post</button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }
+
           return `
             <div id="dhiFindingCard-${f.id}" class="dhi-finding-card scroll-mt-32 sm:scroll-mt-28 ${hasPhotos ? '' : 'dhi-finding-card-compact'} bg-white rounded-2xl border ${f.isSummary ? 'border-amber-200/90' : 'border-slate-200'} shadow-sm p-4 sm:p-5 space-y-3.5">
               <div class="flex flex-wrap items-start justify-between gap-2">
@@ -13273,7 +13307,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                   </div>
                   <h4 class="text-base font-extrabold text-slate-900">${f.title}</h4>
                 </div>
-                ${(f.isSummary || (f.narrative && !/^\s*(inspected|in)\s*$/i.test(String(f.status || 'Inspected')))) && protoState.role !== 'third_party' && !isPrelistingReport ? `
+                ${(f.isSummary || (hasRealNarrative && !/^\s*(inspected|in)\s*$/i.test(String(f.status || 'Inspected')))) && protoState.role !== 'third_party' && !isPrelistingReport ? `
                   <button type="button" id="dhiObjBtn-${f.id}" onclick="protoToggleObjection('${f.id}')" class="no-print px-3 py-1.5 rounded-xl text-xs font-bold transition ${inObj ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200'}">
                     ${inObj ? (isBuyerView ? '✓ Requested for Agent Review' : '✓ On Objection List') : (isBuyerView ? '+ Request for Objection List' : '+ Add to Objection List')}
                   </button>
@@ -13334,7 +13368,7 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
                 <div class="space-y-2.5">
                   ${narrativeHTML}
                   <div id="dhiCommentsList-${f.id}" class="space-y-1.5 no-print">${commentsHTML}</div>
-                  ${(f.isSummary || f.narrative) && protoState.role !== 'third_party' ? `
+                  ${(f.isSummary || hasRealNarrative || hasComments) && protoState.role !== 'third_party' ? `
                     <div class="flex gap-2 pt-1 no-print">
                       <input type="text" id="commentInput-${f.id}" placeholder="Add a live note as ${escapeHtml(dhiGetLiveCollabFirstName())}..." onkeydown="if(event.key==='Enter'){event.preventDefault();protoAddComment('${f.id}');}" class="flex-grow px-3 py-1.5 rounded-lg border border-slate-200 text-xs" />
                       <button type="button" onclick="protoAddComment('${f.id}')" class="px-3.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold">Post</button>
@@ -13841,6 +13875,17 @@ function dhiOnAddressAutocompleteInput(ctxKey, rawVal) {
           const ps = panel.querySelectorAll('p.text-xs.text-slate-800');
           if (ps[idx]) ps[idx].textContent = protoFormatObjectionLine(f, item, idx);
         }
+      }
+    }
+
+    function dhiToggleCompactNote(findingId) {
+      const box = document.getElementById('dhiCompactNoteBox-' + findingId);
+      if (!box) return;
+      const opening = box.classList.contains('hidden');
+      box.classList.toggle('hidden');
+      if (opening) {
+        const inp = document.getElementById('commentInput-' + findingId);
+        if (inp) setTimeout(() => inp.focus(), 20);
       }
     }
 
@@ -17646,7 +17691,7 @@ async function protoSavePersonEdit() {
     </div>
   </div>
 
-  <!-- Admin Confirm Create Inspection Options Modal (v2.0.89-ai) -->
+  <!-- Admin Confirm Create Inspection Options Modal (v2.0.90-ai) -->
   <div id="dhiCreateConfirmModal" class="hidden fixed inset-0 z-[9993] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) dhiCloseCreateConfirmModal()">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden max-h-[90vh] flex flex-col">
       <div class="bg-davis-navy text-white px-5 py-4 flex items-center justify-between shrink-0">
